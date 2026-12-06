@@ -447,17 +447,30 @@ def resources(config: dict[str, Any], zone: str, host: str, image: str) -> list[
         if d["kind"] != "Deployment":
             continue
         # This functional fixture integrates all three sensor streams. Two
-        # serial pipeline consumers keep observations fresh on the local host;
-        # this fixed allocation is not an E1 scaling result.
-        if name == "uns-contextualizer-orchestrator":
+        # replicas have bounded parallel callbacks; this functional allocation
+        # is not an E1 scaling result.
+        if name in {"uns-contextualizer-orchestrator", "uns-auto-contextualizer"}:
             d["spec"]["replicas"] = 2
+        if name == "nats":
+            # This profile runs one independent NATS server per cluster.
+            # Replacing it must not temporarily form two disconnected buses.
+            d["spec"]["strategy"] = {"type": "Recreate"}
         spec = d["spec"]["template"]["spec"]
         for c in spec["containers"]:
+            if name == "nats" and c["name"] == "nats" and zone == "edge":
+                c["resources"]["limits"]["cpu"] = "1000m"
+                c["resources"]["requests"]["cpu"] = "100m"
             if name in set(EDGE + CLOUD) - {"rabbitmq", "mosquitto", "nats"}:
                 c["image"] = image
                 c["command"] = ["/workspace/.venv/bin/python", "-m", name.replace("-", "_")]
                 # Explicit command supersedes any image-specific entrypoint.
                 c.pop("args", None)
+            parallelism = {
+                "uns-contextualizer-orchestrator": "UNS_CONTEXTUALIZER_ORCHESTRATOR_PIPELINE_CONCURRENCY",
+                "mqtt-uns-publisher": "MQTT_UNS_PUBLISHER_PUBLISH_CONCURRENCY",
+            }
+            if name in parallelism:
+                c.setdefault("env", []).append({"name": parallelism[name], "value": "4"})
             for e in c.get("env", []):
                 if e["name"].endswith("_NATS_SERVERS"):
                     e["value"] = '["nats://nats:4222"]'

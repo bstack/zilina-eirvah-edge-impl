@@ -375,3 +375,87 @@ and controller logs will now be retained. The earlier failed package is unchange
 Its conformance assessment is
 `results/conformance/2026-12-06T21-00-04-653079Z/report.md`: 21 selected checks pass,
 with deadline timing still unknown. The whole-study result remains unknown.
+
+## Two-cluster timing capture and evaluator integration
+
+The rehearsal now collects bounded clock probes through one persistent, authenticated
+`kubectl exec` session in the selected writer pod. The remote probe uses only the
+Python standard library: importing application instrumentation would initialize a
+journal and must not be used by a read-only probe. The collector includes the
+reference clock's monotonic resolution in its causal brackets.
+
+`config/architecture/two-cluster-timing.json` pins the method, assumptions,
+250 ms sampling interval, five-second maximum probe gap and sample capacity.
+These are evidence-collection settings, not command deadlines or industrial SLAs.
+The reference is the capture client's UTC coordinate. External UTC accuracy and
+unobserved excursions outside the measured envelope are not established.
+
+The evaluator validates the timing profile and writer pod/UID, the complete writer
+journal fence, probe sequence/ordering and clock-domain continuity. Each writer
+record must have nearby probes on both sides. It reuses the causal-envelope
+calibration to derive a timestamp interval. The existing C08 rule then compares
+that complete interval with the unchanged command deadline. Missing or ambiguous
+bounds remain unknown; sufficiently late intervals fail. No numeric tolerance is
+invented to obtain a pass.
+
+Raw probes are retained in `clock-probes.json` and the rehearsal report. Original
+execution records remain unchanged. The assessment writes fingerprinted
+`calibrated-records.json`, the timing model, per-record bounds and source input
+hashes alongside its normal report. Older captures without this paired timing
+package retain their unknown timing result.
+
+For a command/timing rehearsal independent of automatic process settling:
+
+```powershell
+uv run python scripts/two_cluster_rehearsal.py --deployment PATH_TO_DEPLOYMENT --command-timing-only
+uv run python scripts/conformance.py --deployment-evidence PATH_TO_NEW_REHEARSAL
+```
+
+This explicit profile exercises the five controls, a valid two-second-deadline
+command, invalid approval refusal, replay, broker recovery and gateway restart.
+It marks automatic warmer settling and automatic bottle rejection as not run.
+Omit `--command-timing-only` to run the full functional profile. A scoped passing
+command case does not override a failed full-functional rehearsal.
+
+This change integrates timing evidence into the existing two-cluster evaluator.
+Recovery/contract, E2 and mixed-traffic evidence integration remains subsequent
+work; older single-cluster packages are not silently merged into this realization.
+
+### Timing verification, 6 December 2026
+
+The command-timing capture is
+`results/two-cluster/2026-12-06T20-54-59-864129Z/rehearsal-2026-12-06T21-24-46-840452Z`.
+It passes 29 selected functional checks, including a valid two-second-deadline
+command, with 630 retained clock probes and no sampler errors. Its assessment is
+`results/conformance/2026-12-06T21-28-02-929175Z/report.md`.
+All 60 writer records calibrate; uncertainty bounds are approximately 50-62 ms.
+All 22 selected deployment-command checks, including C08, pass under the recorded
+local reference-clock assumptions. Six rule families pass and seven retain wider
+obligations; whole-study and universal conformance remain unestablished.
+
+The full-functional attempt at
+`results/two-cluster/2026-12-06T20-54-59-864129Z/rehearsal-2026-12-06T21-17-22-724992Z`
+remains failed. Its temperature samples show the recipe stayed at 25 C, and a
+subsequent consumer audit found conveyor observations approximately 425 seconds
+old and refused as stale. The earlier two-replica change did not establish stable
+long-running freshness; that pipeline backlog remains a separate functional issue.
+Its timing capture also used the first probe implementation, which imported
+application instrumentation and changed the current journal pointer. The evaluator
+correctly rejected the resulting process-instance mismatch. The probe now uses
+only the standard library, with a regression verifying no application import or
+journal write. No old journal files or failed reports were deleted or rewritten.
+
+Automatic warmer/rejection checks were explicitly not run in the passing
+command-timing profile; its pass does not replace the full-functional failure.
+The earlier original passing full rehearsal remains evidence for that earlier
+finite run, not a guarantee of later long-running behaviour.
+
+Validation: 113 focused regressions pass, including CLI input/output integration,
+raw evidence immutability, deadline pass/fail/unknown, wrong pod/domain, missing or
+reordered probes, broad/gapped brackets and coarse reference-clock resolution.
+Ruff, configured mypy and diff checks pass. No application image rebuild was needed.
+
+
+### Passing full rehearsal after observation-flow repair
+
+The final full-functional capture is results/two-cluster/2026-12-06T22-20-52-369007Z/rehearsal-2026-12-06T22-30-37-609134Z: all 37 checks pass and no automatic process checks are omitted. The corresponding assessment at results/conformance/2026-12-06T22-36-38-948245Z/report.md passes all 22 selected checks, including C08, under the recorded timing assumptions. The separate five-minute freshness check passes across 4,542 observations (median 0.432 s; p95 0.842 s; maximum 2.373 s). See two-cluster-local.md for the constrained callback processing, NATS CPU budget, contextualizer capacity and OPC UA reconnect repairs, final resource settings and retained failed runs. Wider E0/study obligations remain unknown.

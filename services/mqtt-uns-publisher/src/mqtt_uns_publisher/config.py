@@ -19,6 +19,7 @@ class MqttPublisherSettings(BaseSettings):
     mqtt_username: str = "eirvah"
     mqtt_password: str = "eirvah-dev-password"
     mqtt_client_id: str = "mqtt-uns-publisher"
+    publish_concurrency: int = Field(default=1, ge=1, le=64)
     qos: int = Field(default=1, ge=0, le=2)
     retain: bool = False
     http_port: int = Field(default=8080, ge=1024, le=65535)

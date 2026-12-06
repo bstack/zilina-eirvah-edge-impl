@@ -17,7 +17,9 @@ from eirvah_contracts.sosa import SOSAObservation
 from eirvah_observability.health import HealthApp
 from eirvah_observability.logging import configure_logging
 from eirvah_observability.metrics import make_counter, make_gauge
+from nats.aio.client import Client as NATSClient
 from nats.aio.msg import Msg
+from nats.aio.subscription import Subscription
 
 from mqtt_uns_publisher.config import MqttPublisherSettings
 
@@ -47,6 +49,15 @@ class MqttPublisherWorker:
         self._nats_ready = False
         self._mqtt_ready = False
         self._reconnect_event = asyncio.Event()
+        self._subscriptions: list[Subscription] = []
+        self._pending = make_gauge(
+            "worker_pending_messages",
+            "Messages waiting for a worker callback",
+            labelnames=["worker"],
+        )
+        self._pending.labels(worker="mqtt-uns-publisher").set_function(
+            lambda: sum(s.pending_msgs for s in self._subscriptions)
+        )
         self._handled = make_counter(
             "worker_handler_total",
             "Worker handler invocations",
@@ -64,7 +75,7 @@ class MqttPublisherWorker:
     async def run(self) -> None:
         bus = BusClient(servers=self._settings.nats_servers, name="mqtt-uns-publisher")
         await bus.connect()
-        await subscribe_queue_group(nc=bus.nc, subject=SUBJECT, handler=self._handle)
+        await self._subscribe(bus.nc)
         self._nats_ready = True
 
         while True:
@@ -91,6 +102,12 @@ class MqttPublisherWorker:
                 self._conn_state.labels(ingress="mqtt", state="disconnected").set(1)
                 _log.warning("mqtt_disconnected", error=str(exc))
                 await asyncio.sleep(self._settings.reconnect_delay_s)
+
+    async def _subscribe(self, nc: NATSClient) -> None:
+        for _ in range(self._settings.publish_concurrency):
+            self._subscriptions.append(
+                await subscribe_queue_group(nc=nc, subject=SUBJECT, handler=self._handle)
+            )
 
     async def _handle(self, msg: Msg) -> None:
         correlation_id = "UNKNOWN"

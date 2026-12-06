@@ -11,7 +11,9 @@ from eirvah_bus.consumer import subscribe_queue_group
 from eirvah_contracts.envelope import NATSEnvelope
 from eirvah_observability.health import HealthApp
 from eirvah_observability.logging import configure_logging
+from nats.aio.client import Client as NATSClient
 from nats.aio.msg import Msg
+from nats.aio.subscription import Subscription
 
 from uns_contextualizer_orchestrator.config import OrchestratorSettings
 from uns_contextualizer_orchestrator.metrics import PipelineMetrics
@@ -29,6 +31,8 @@ class OrchestratorRuntime:
         self._bus: BusClient | None = None
         self._cfg: PipelineConfig | None = None
         self._metrics = PipelineMetrics()
+        self._subscriptions: list[Subscription] = []
+        self._metrics.track_backlog(self._subscriptions)
         self._ready = False
 
     def is_ready(self) -> bool:
@@ -41,16 +45,23 @@ class OrchestratorRuntime:
             name="uns-contextualizer-orchestrator",
         )
         await self._bus.connect()
-        await subscribe_queue_group(
-            nc=self._bus.nc, subject=INGRESS_SUBJECT, handler=self._handle
-        )
+        await self._subscribe(self._bus.nc)
         self._ready = True
         _log.info(
             "orchestrator_ready",
             subject=INGRESS_SUBJECT,
+            pipeline_concurrency=self._settings.pipeline_concurrency,
             stages=[s.name for s in self._cfg.stages],
         )
         await asyncio.get_event_loop().create_future()
+
+    async def _subscribe(self, nc: NATSClient) -> None:
+        # Each NATS subscription owns one serial callback. Multiple members of
+        # the same queue group pipeline independent messages with a fixed bound.
+        for _ in range(self._settings.pipeline_concurrency):
+            self._subscriptions.append(
+                await subscribe_queue_group(nc=nc, subject=INGRESS_SUBJECT, handler=self._handle)
+            )
 
     async def _handle(self, msg: Msg) -> None:
         assert self._cfg is not None and self._bus is not None

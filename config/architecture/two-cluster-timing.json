@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-causal-clock-v1",
+  "reference": "capture-client UTC coordinate, not externally verified UTC accuracy",
+  "model": "bracketing_causal_envelope",
+  "interval_s": 0.25,
+  "maximum_bracket_s": 5.0,
+  "capacity": 4096,
+  "assumptions": [
+    "Collector reference clock is continuous within each measured bracket.",
+    "Clock offsets remain inside the measured causal envelope between the bracketing probes.",
+    "Command deadlines are interpreted in the declared capture-client UTC coordinate.",
+    "Authenticated administrative probes and retained execution journals are trusted evidence inputs."
+  ]
+}

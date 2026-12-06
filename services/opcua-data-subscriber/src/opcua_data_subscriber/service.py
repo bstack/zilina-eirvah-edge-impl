@@ -217,7 +217,14 @@ class SubscriberRuntime:
                 endpoint=cfg.endpoint,
             )
 
-            await asyncio.get_event_loop().create_future()  # run until exception
+            try:
+                while True:
+                    await asyncio.sleep(1)
+                    # asyncua reports transport/watchdog failures through this
+                    # method; an unrelated never-completing Future misses them.
+                    await client.check_connection()
+            finally:
+                self._ready = False
 
     async def _publish(self, envelope: NATSEnvelope) -> None:
         assert self._bus is not None

@@ -43,6 +43,10 @@ async def run_pipeline(
         )
         return
 
+    if raw.source_timestamp.tzinfo is not None:
+        metrics.observe_source_age(
+            path=_PATH, seconds=(ingress_at - raw.source_timestamp).total_seconds()
+        )
     ctx = PipelineContext(
         correlation_id=envelope.correlation_id,
         raw=raw,
@@ -82,14 +86,15 @@ async def run_pipeline(
                 correlation_id=ctx.correlation_id,
             )
             await _publish_dlq(
-                nc, cfg.dlq_subject, ctx,
-                failing_stage=stage.name, reason="timeout",
+                nc,
+                cfg.dlq_subject,
+                ctx,
+                failing_stage=stage.name,
+                reason="timeout",
             )
             return
         except Exception as exc:
-            metrics.inc_stage_error(
-                path=_PATH, stage=stage.name, reason=type(exc).__name__
-            )
+            metrics.inc_stage_error(path=_PATH, stage=stage.name, reason=type(exc).__name__)
             _log.warning(
                 "stage_error",
                 stage=stage.name,
@@ -97,8 +102,11 @@ async def run_pipeline(
                 correlation_id=ctx.correlation_id,
             )
             await _publish_dlq(
-                nc, cfg.dlq_subject, ctx,
-                failing_stage=stage.name, reason=type(exc).__name__,
+                nc,
+                cfg.dlq_subject,
+                ctx,
+                failing_stage=stage.name,
+                reason=type(exc).__name__,
             )
             return
 
@@ -107,8 +115,11 @@ async def run_pipeline(
         except Exception:
             metrics.inc_stage_error(path=_PATH, stage=stage.name, reason="BadReply")
             await _publish_dlq(
-                nc, cfg.dlq_subject, ctx,
-                failing_stage=stage.name, reason="BadReply",
+                nc,
+                cfg.dlq_subject,
+                ctx,
+                failing_stage=stage.name,
+                reason="BadReply",
             )
             return
 
@@ -122,8 +133,11 @@ async def run_pipeline(
                 correlation_id=ctx.correlation_id,
             )
             await _publish_dlq(
-                nc, cfg.dlq_subject, ctx,
-                failing_stage=stage.name, reason=reason,
+                nc,
+                cfg.dlq_subject,
+                ctx,
+                failing_stage=stage.name,
+                reason=reason,
             )
             return
 

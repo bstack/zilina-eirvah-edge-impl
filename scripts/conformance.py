@@ -1188,7 +1188,12 @@ def main() -> None:
             "outcome", "unknown"
         )
         report["functional_rehearsal_error"] = deployment_evidence.get("run", {}).get("error_type")
+        report["functional_rehearsal_profile"] = deployment_evidence.get("run", {}).get(
+            "profile", "not_recorded"
+        )
+        report["functional_checks_not_run"] = deployment_evidence.get("run", {}).get("not_run", [])
         report["deployment_profile"] = deployment_evidence.get("profile", {}).get("id")
+        report["deployment_timing"] = deployment_evidence.get("timing_summary", {})
     if deployment_evidence is not None:
         grouped_checks: dict[str, list[str]] = defaultdict(list)
         for rule in report["rules"]:
@@ -1239,6 +1244,8 @@ def main() -> None:
             ROOT / "scripts/fault_checks.py",
             ROOT / "scripts/assurance_checks.py",
             ROOT / "scripts/deployment_evidence.py",
+            ROOT / "scripts/deployment_timing.py",
+            ROOT / "config/architecture/two-cluster-timing.json",
             ROOT / "config/architecture/two-cluster-e0-case.json",
             ROOT / "config/architecture/assurance-case.json",
             ROOT / "config/architecture/contract-catalogue.json",
@@ -1265,6 +1272,15 @@ def main() -> None:
     )
     report["counts"] = dict(Counter(r["status"] for r in report["rules"]))
     output.mkdir(parents=True)
+    if deployment_evidence is not None:
+        derived = output / "calibrated-records.json"
+        derived.write_text(
+            json.dumps(deployment_evidence["records"], indent=2) + "\n", encoding="utf-8"
+        )
+        report["derived_records"] = {
+            "path": str(derived.resolve()),
+            "sha256": hashlib.sha256(derived.read_bytes()).hexdigest(),
+        }
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# Scoped E0 conformance report",
@@ -1294,10 +1310,21 @@ def main() -> None:
                 "Functional rehearsal outcome: **"
                 + str(report["functional_rehearsal_outcome"])
                 + "**. These checks assess retained command/placement evidence; they do not override a functional rehearsal failure.",
+                "Profile: **"
+                + str(report["functional_rehearsal_profile"])
+                + "**. Not run: "
+                + (", ".join(report["functional_checks_not_run"]) or "none declared"),
             ]
         )
         lines.extend(
             [
+                "",
+                "## Timing evidence",
+                "",
+                "Calibration: **"
+                + report["deployment_timing"].get("status", "unknown")
+                + "**. Uses the pinned capture-client causal clock model; external UTC accuracy is not established.",
+                "Raw journals and clock probes remain unchanged; only derived evaluator records are calibrated.",
                 "",
                 "## Selected two-cluster command checks",
                 "",

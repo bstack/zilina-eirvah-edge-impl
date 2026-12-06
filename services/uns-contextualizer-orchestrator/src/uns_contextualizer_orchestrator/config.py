@@ -19,5 +19,6 @@ class OrchestratorSettings(BaseSettings):
     pipeline_config_path: Path = Path(
         "/etc/uns-contextualizer-orchestrator/uns-contextualizer.yaml"
     )
+    pipeline_concurrency: int = Field(default=1, ge=1, le=64)
     http_port: int = Field(default=8080, ge=1024, le=65535)
     log_level: str = "INFO"

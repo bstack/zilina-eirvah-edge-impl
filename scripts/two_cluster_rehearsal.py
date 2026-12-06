@@ -24,9 +24,11 @@ import nats
 from asyncua import Client
 from control import build_command, send
 from deployment_evidence import capture_link, runtime_inventory
+from deployment_timing import ClockCapture
 from e0_capture import Cluster, native_matches
 from eirvah_contracts.authorization import ApprovedWriteRequest, sign_approval
 from eirvah_contracts.envelope import NATSEnvelope
+from observation_freshness import capture as capture_freshness
 from scenario import port_forward
 from two_cluster_deployment import DEFAULT_CONFIG, deb64, kube, load, owned_secret
 
@@ -139,6 +141,11 @@ def main() -> None:
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", required=True, type=Path)
+    parser.add_argument(
+        "--command-timing-only",
+        action="store_true",
+        help="Selected command/timing checks only; automatic process checks are explicitly not run",
+    )
     args = parser.parse_args()
     deployment = json.loads((args.deployment / "deployment.json").read_text())
     config = load(DEFAULT_CONFIG)
@@ -149,6 +156,10 @@ def main() -> None:
     report: dict[str, Any] = {
         "scope": "bounded functional tests across two local kind clusters on one physical Docker host",
         "outcome": "unknown",
+        "profile": "command-timing-only" if args.command_timing_only else "full-functional",
+        "not_run": ["automatic warmer response", "automatic bottle rejection"]
+        if args.command_timing_only
+        else [],
         "checks": [],
         "commands": [],
         "started_at": datetime.now(UTC).isoformat(),
@@ -169,6 +180,7 @@ def main() -> None:
     cloud_secret = owned_secret(config["cloud"])
     assert edge_secret and cloud_secret
     original_decision = None
+    clock_capture: ClockCapture | None = None
     gateway_starts: dict[str, Any] = {}
     report["gateway_segments"] = []
     try:
@@ -182,6 +194,13 @@ def main() -> None:
         report["journal_starts"] = starts
         report["runtime_inventory"] = {"start": runtime_inventory(config)}
         gateway_starts = {zone: capture_link(config, zone) for zone in ("edge", "cloud")}
+        writer_source = next(
+            info
+            for info in inventory["pods"].values()
+            if info["component"] == "actuation-signal-publisher"
+        )
+        clock_capture = ClockCapture(writer_source)
+        clock_capture.start()
         with ExitStack() as stack:
             ports = {
                 name: stack.enter_context(port_forward(edge.prefix, name, port))
@@ -226,6 +245,15 @@ def main() -> None:
                 sample["topic"].startswith("uniza/zilina/factory1/line_a/"),
                 sample,
             )
+            report["freshness_before"] = asyncio.run(
+                capture_freshness(mqtt, deb64(cloud_secret["data"]["mqtt-observer-password"]))
+            )
+            check(
+                report,
+                "Initial observation freshness",
+                report["freshness_before"]["status"] == "pass",
+                report["freshness_before"],
+            )
             original_decision = int(
                 json.loads(
                     kube(config["edge"], "get", "deployment", "decision-agent-stub", "-o", "json")
@@ -257,7 +285,7 @@ def main() -> None:
             ) -> dict[str, Any]:
                 req = request if request is not None else build_command(target, action, value)
                 report.setdefault("submitted_commands", []).append(req.model_dump(mode="json"))
-                for attempt in range(3 if recovery_retry else 1):
+                for attempt in range(8 if recovery_retry else 1):
                     try:
                         result = asyncio.run(send(req, amqp))
                         break
@@ -270,7 +298,7 @@ def main() -> None:
                                 "reason": "no reply within client window",
                             }
                         )
-                        if not recovery_retry or attempt == 2:
+                        if not recovery_retry or attempt == 7:
                             raise
                         time.sleep(2)
                 native = edge.native(target)
@@ -289,6 +317,10 @@ def main() -> None:
                 )
                 return row
 
+            short = build_command("temperature", "set", 23.0)
+            short = short.model_copy(update={"deadline": short.requested_at + timedelta(seconds=2)})
+            report["short_deadline_command"] = short.correlation_id
+            command("temperature", "set", request=short)
             first = command("temperature", "set", 24.0)
             replay = build_command("temperature", "set", 24.0).model_validate(first["command"])
             command("temperature", "set", request=replay)
@@ -401,64 +433,65 @@ def main() -> None:
                 and len(edge.ledger([replay.correlation_id])) == 1,
                 edge.ledger([replay.correlation_id]),
             )
-            # Restore fixed decision logic and demonstrate both automatic paths.
-            automatic_started_at = datetime.now(UTC).isoformat()
-            report["automatic_started_at"] = automatic_started_at
-            scale(config, "edge", "decision-agent-stub", original_decision)
-            original_decision = None
-            command("conveyor", "start")
-            for speed, expected in ((0.7, 26.0), (0.4, 22.0)):
-                command("conveyor", "speed", speed)
-                trial: dict[str, Any] = {
-                    "expected_setpoint": expected,
-                    "timeout_s": 60,
-                    "tolerance_c": 0.75,
-                    "required_polls": 3,
-                    "samples": [],
-                    "outcome": "unknown",
-                }
-                report.setdefault("warmer_trials", []).append(trial)
-                try:
-                    samples = asyncio.run(
-                        warmer(ports["opcua-simulator"], expected, samples=trial["samples"])
+            if not args.command_timing_only:
+                # Restore fixed decision logic and demonstrate both automatic paths.
+                automatic_started_at = datetime.now(UTC).isoformat()
+                report["automatic_started_at"] = automatic_started_at
+                scale(config, "edge", "decision-agent-stub", original_decision)
+                original_decision = None
+                command("conveyor", "start")
+                for speed, expected in ((0.7, 26.0), (0.4, 22.0)):
+                    command("conveyor", "speed", speed)
+                    trial: dict[str, Any] = {
+                        "expected_setpoint": expected,
+                        "timeout_s": 60,
+                        "tolerance_c": 0.75,
+                        "required_polls": 3,
+                        "samples": [],
+                        "outcome": "unknown",
+                    }
+                    report.setdefault("warmer_trials", []).append(trial)
+                    try:
+                        samples = asyncio.run(
+                            warmer(ports["opcua-simulator"], expected, samples=trial["samples"])
+                        )
+                    except Exception as exc:
+                        trial["outcome"] = "failed"
+                        trial["error_type"] = type(exc).__name__
+                        report["checks"].append(
+                            {
+                                "check": f"Automatic warmer {expected} C response",
+                                "status": "fail",
+                                "evidence": trial,
+                            }
+                        )
+                        raise
+                    trial["outcome"] = "pass"
+                    check(report, f"Automatic warmer {expected} C response", bool(samples), samples)
+                wait_until = time.monotonic() + 40
+                confirmed = []
+                while True:
+                    logs = kube(
+                        config["edge"],
+                        "logs",
+                        "deployment/decision-agent-stub",
+                        "--since-time=" + automatic_started_at,
                     )
-                except Exception as exc:
-                    trial["outcome"] = "failed"
-                    trial["error_type"] = type(exc).__name__
-                    report["checks"].append(
-                        {
-                            "check": f"Automatic warmer {expected} C response",
-                            "status": "fail",
-                            "evidence": trial,
-                        }
-                    )
-                    raise
-                trial["outcome"] = "pass"
-                check(report, f"Automatic warmer {expected} C response", bool(samples), samples)
-            wait_until = time.monotonic() + 40
-            confirmed = []
-            while True:
-                logs = kube(
-                    config["edge"],
-                    "logs",
-                    "deployment/decision-agent-stub",
-                    "--since-time=" + automatic_started_at,
+                    confirmed = [
+                        json.loads(line)
+                        for line in logs.splitlines()
+                        if '"automatic_rejection_outcome"' in line and '"confirmed"' in line
+                    ]
+                    if confirmed or time.monotonic() >= wait_until:
+                        break
+                    time.sleep(1)
+                report["automatic_decision_logs"] = logs
+                check(
+                    report,
+                    "Automatic bottle rejection confirmed across clusters",
+                    bool(confirmed),
+                    confirmed,
                 )
-                confirmed = [
-                    json.loads(line)
-                    for line in logs.splitlines()
-                    if '"automatic_rejection_outcome"' in line and '"confirmed"' in line
-                ]
-                if confirmed or time.monotonic() >= wait_until:
-                    break
-                time.sleep(1)
-            report["automatic_decision_logs"] = logs
-            check(
-                report,
-                "Automatic bottle rejection confirmed across clusters",
-                bool(confirmed),
-                confirmed,
-            )
             # Read runtime settings to demonstrate separate local NATS addresses.
             for zone in ("edge", "cloud"):
                 docs = json.loads(kube(config[zone], "get", "deployments", "-o", "json"))["items"]
@@ -476,6 +509,15 @@ def main() -> None:
                     and all(json.loads(v) == ["nats://nats:4222"] for v in nats_settings),
                     nats_settings,
                 )
+            report["freshness_after"] = asyncio.run(
+                capture_freshness(mqtt, deb64(cloud_secret["data"]["mqtt-observer-password"]))
+            )
+            check(
+                report,
+                "Final observation freshness",
+                report["freshness_after"]["status"] == "pass",
+                report["freshness_after"],
+            )
             # Leave this isolated fixture parked, with its decision consumer
             # running to receipt remaining inspections. Never purge history.
             command("conveyor", "stop")
@@ -571,6 +613,11 @@ def main() -> None:
             report["capture_error_type"] = type(exc).__name__
             if report["outcome"] == "pass":
                 report["outcome"] = "unknown"
+        if clock_capture is not None:
+            report["timing"] = clock_capture.stop()
+            (output / "clock-probes.json").write_text(
+                json.dumps(report["timing"], indent=2, allow_nan=False) + "\n"
+            )
         report["ended_at"] = datetime.now(UTC).isoformat()
         (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
         lines = [
@@ -584,6 +631,12 @@ def main() -> None:
             "| --- | --- |",
         ]
         lines += [f"| {c['check']} | {c['status']} |" for c in report["checks"]]
+        lines += [
+            "",
+            "Profile: " + report["profile"],
+            "",
+            "Not run: " + (", ".join(report["not_run"]) or "none"),
+        ]
         (output / "report.md").write_text("\n".join(lines) + "\n")
         print(f"[two-cluster] outcome={report['outcome']} output={output}", flush=True)
     if report["outcome"] != "pass":

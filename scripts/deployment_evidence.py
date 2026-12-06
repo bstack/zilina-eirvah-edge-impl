@@ -135,6 +135,11 @@ def extract(package: dict[str, Any]) -> None:
         except (ValueError, TypeError, KeyError):
             package["errors"].append("invalid direct-refusal command")
 
+    from deployment_timing import calibrate
+
+    package["raw_records"] = package["records"]
+    package["records"], package["timing_summary"] = calibrate(package)
+
 
 def check_package(
     package: dict[str, Any], manifest: dict[str, Any]
@@ -163,6 +168,16 @@ def check_package(
                 "The selected manifest does not match the paired deployment manifest",
             )
         ], closed
+    if "timing" in run:
+        timing = package.get("timing_summary", {})
+        checks.append(
+            item(
+                "C12.timing_calibration",
+                timing.get("status", "unknown"),
+                "Writer records calibrated from paired causal clock probes under the pinned assumptions",
+                timing,
+            )
+        )
     records = package["records"]
     commands = package["commands"]
     segments = package["segments"]

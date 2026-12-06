@@ -340,6 +340,16 @@ def test_local_fixture_has_two_pipeline_consumers_for_combined_sensor_streams():
         if d["kind"] == "Deployment" and d["metadata"]["name"] == "uns-contextualizer-orchestrator"
     )
     assert pipeline["spec"]["replicas"] == 2
+    contextualizer = next(
+        d
+        for d in docs
+        if d["kind"] == "Deployment" and d["metadata"]["name"] == "uns-auto-contextualizer"
+    )
+    assert contextualizer["spec"]["replicas"] == 2
+    nats = next(d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "nats")
+    server = next(c for c in nats["spec"]["template"]["spec"]["containers"] if c["name"] == "nats")
+    assert server["resources"]["limits"]["cpu"] == "1000m"
+    assert nats["spec"]["strategy"]["type"] == "Recreate"
 
 
 @pytest.mark.asyncio

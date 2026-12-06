@@ -126,3 +126,84 @@ The corresponding assessment is
 C08 deadline timing remains unknown without justified clock-uncertainty bounds.
 The wider study remains incomplete. This local repair is not a scalability result.
 Focused regression validation: 85 tests pass; Ruff and configured mypy pass.
+
+Clock capture is now integrated with the evaluator. See the two-cluster timing section in conformance.md. The optional --command-timing-only profile reports automatic process checks as not run and must not be cited as a full functional pass.
+
+6 December timing follow-up: the command-timing profile passed, but a new full-functional run timed out with stale conveyor observations. The two-replica allocation is not yet a demonstrated long-running fix. See conformance.md for both retained captures and their distinct outcomes.
+
+## Verified observation-flow repair - 6 December 2026
+
+The full protocol traffic exposed several constraints. One serial callback per
+NATS subscription forced pipeline and MQTT acknowledgement waits to occur in
+sequence. The edge NATS server also had only a 200m CPU limit: a live cgroup
+snapshot showed 49,217 throttled periods out of 93,915, and the node statistics
+showed it running at approximately that cap. The single contextualizer was also
+being throttled. Adding pipeline replicas alone did not remove these constraints.
+
+The selected local fixture now uses:
+
+| Service | Replicas | Concurrent callbacks per replica | CPU limit per replica |
+| --- | --- | --- | --- |
+| Edge NATS server | 1 | Not applicable | 1 CPU |
+| Integration orchestrator | 2 | 4 | 500m |
+| Contextualizer | 2 | 1 | 500m |
+| MQTT publisher | 1 | 4 | 500m |
+
+Concurrency is configurable and bounded from 1 to 64; the service defaults remain
+one callback outside this fixture. Multiple subscriptions join the same NATS queue
+group, so they share work rather than intentionally broadcasting copies. MQTT QoS
+remains 1. Different observations may finish out of order; the existing consumer
+position/freshness guards remain active. Standalone NATS deployments use Recreate
+so an update does not temporarily create two independent buses behind one Service.
+These are engineering allocations, not equal-budget E1 comparative results.
+
+The observation services expose `eirvah_pipeline_pending_messages`,
+`eirvah_pipeline_source_age_seconds` and
+`eirvah_worker_pending_messages{worker="mqtt-uns-publisher"}`. Source age includes
+time spent waiting before the pipeline callback; the older pipeline-latency
+metric alone did not show that backlog.
+
+The stricter checks also found that the OPC UA adapter could stay Ready after its
+server was replaced: its subscription loop waited on an unrelated Future.
+It now checks the client connection once a second, clears readiness on leaving
+the subscription, and returns transport failures to the existing reconnect loop.
+No sampling rates or observation freshness/command-expiry limits were relaxed.
+
+The broker-recovery rehearsal allows up to eight 12-second reply windows with
+two-second pauses for reconnection. Each retry retains the same immutable command
+ID, target, payload and deadline; reply timeouts remain explicit unknown transport
+attempts. This collection window is not a longer command deadline or an industrial
+latency SLA.
+
+The final deployment is `results/two-cluster/2026-12-06T22-20-52-369007Z`, using
+source-pinned image `eirvah-local-link:3b5e0876cc93362d`. Initial rollouts are
+interrupted engineering sessions; transient application buffers are not a durable
+history guarantee. After the final allocation change, retained drain-window
+checks showed two successive fresh windows without purging observation queues.
+Old reports and durable command/event stores remain retained.
+
+Verification:
+
+- Full rehearsal `rehearsal-2026-12-06T22-30-37-609134Z/report.md`: **37 checks pass**,
+  including initial/final freshness, both warmer recipes, automatic rejection,
+  command refusal/replay, broker recovery and gateway restart. No automatic checks
+  were omitted. Warmer checks took approximately 32 and 17 seconds respectively,
+  within the unchanged 60-second limit and 0.75 C tolerance.
+- Five-minute check `results/observation-freshness/2026-12-06T22-30-38-994103Z/report.md`:
+  all five selected OPC UA/Modbus/S7 streams pass across 4,542 observations.
+  Median source age is 0.432 s, p95 is 0.842 s and maximum age is 2.373 s.
+  All three sampled pipeline/publisher queues were empty in the final snapshot.
+- Conformance `results/conformance/2026-12-06T22-36-38-948245Z/report.md`:
+  all 22 selected checks and timing calibration pass. Six rule families pass and
+  seven retain wider study obligations; universal conformance is not established.
+- Regression validation: the broader suite passed 785 tests with 16 skips before
+  the final OPC UA addition; 47 focused checks passed after that repair and 36
+  passed after the final resource configuration. Configured mypy and Ruff pass.
+
+Earlier failed freshness/rehearsal packages remain unchanged. The five-minute
+result is finite local evidence, not a long-term reliability or cloud-capacity
+claim. Run a longer read-only freshness check with:
+
+```powershell
+uv run python scripts/observation_freshness.py --deployment PATH_TO_DEPLOYMENT --duration 300
+```
