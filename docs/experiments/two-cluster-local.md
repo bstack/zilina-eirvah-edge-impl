@@ -1,0 +1,92 @@
+# Two independent local edge/cloud clusters
+
+This is an additional reference deployment for Paper 1. The existing single-cluster plant and namespace-split rehearsal are retained. The framework permits other broker arrangements; this fixture does not establish that its topology is universally preferable.
+
+## What runs where
+
+| Edge cluster | Cloud cluster |
+| --- | --- |
+| Simulated equipment, OPC UA/Modbus/S7 adapters | Command ingress, validator and coordinator |
+| Conversion, contextualization and integration orchestration | Independent local NATS |
+| MQTT publisher and local Mosquitto | Mosquitto receiving the selected UNS topic subset |
+| Local RabbitMQ and broker-link gateway | RabbitMQ and broker-link gateway |
+| Fixed warmer/rejection decisions | No native equipment writer |
+| Native writer, persistent command ledger and consumer recovery | Persistent remote broker data |
+
+NATS stays internal to each cluster. The cloud validator and coordinator no longer depend on reaching edge NATS for their internal conversations.
+
+```text
+EDGE                                              CLOUD
+MQTT observations -- selected MQTT/TLS topics --> remote MQTT
+
+Decision --> edge RabbitMQ --> signed ingress --> cloud RabbitMQ
+                                                       |
+                                             local NATS + validator/coordinator
+                                                       |
+Native writer <-- local NATS <-- approved write/TLS -- gateway
+       |                                               |
+       +--- correlated result -------------------------+
+Decision <-- edge RabbitMQ <-- forwarded outcome -------+
+```
+
+The gateway is a transport adapter, not another decision maker. Only the validator issues approvals. The unchanged native writer verifies approval binding, expiry and writer identity immediately before native I/O and retains the existing command ledger policy. A broker handoff or missing acknowledgement is not proof of a physical effect.
+
+## Run from PowerShell
+
+Docker Desktop, kind, kubectl and the existing Python workspace must be available.
+
+```powershell
+cd C:\research\zilina-eirvah-edge-impl
+uv run python scripts/two_cluster_deployment.py up
+# Use the deployment output directory printed above:
+uv run python scripts/two_cluster_rehearsal.py --deployment results/two-cluster/<deployment-run>
+```
+
+The script creates only `eirvah-link-edge` and `eirvah-link-cloud`, each with one node. Namespaces are `eirvah-split-link-edge` and `eirvah-split-link-cloud`. Existing clusters with those names must carry the fixture ownership label; unrelated clusters and namespaces are refused. The current kubectl context is restored after cluster creation. There is no automatic cluster deletion or volume reset.
+
+The local image contains the existing workspace for convenient rehearsal; production service images remain separate. Its tag fingerprints the selected source. `up --no-build` reconciles the fixture with an already built matching image. The Dockerfile-specific ignore file excludes experiment results, local environments and private artifacts from the image build context.
+
+## Forwarding and trust
+
+* MQTT exports only the filters in `config/deployments/local-two-cluster.json`. The initial choice is the synthetic line-A namespace, forwarded edge to cloud at QoS 1. Topic names and payloads are preserved. No reverse bridge is configured, preventing a forwarding cycle. This is a declared synthetic-data export policy, not approval to export every production topic.
+* Cross-cluster AMQP and MQTT use TLS with a generated local CA and server certificates. AMQP forwarding uses a dedicated broker account; cloud MQTT uses separate bridge and observer accounts and topic ACLs. Development RabbitMQ administrator credentials are removed from this fixture.
+* The edge gateway authenticates the original producer from RabbitMQ's validated `user_id`, then signs the command's ingress identity. The cloud gateway verifies that evidence. Copying an arbitrary requester field is insufficient. The edge ingress gateway is therefore a trusted identity issuer; the gateway does not receive the approval key in its process environment or file mounts.
+* The edge writer receives the approval verification key. The cloud validator receives ingress and approval keys. RabbitMQ mounts broker definitions and its required TLS files, not approval keys. Credentials and private keys stay in Kubernetes Secrets and are not written to reports or rendered manifests. Kubernetes Secrets are not an encrypted vault by themselves.
+* Gateway queues hold at most 256 messages with a 60-second broker retention limit and reject new publishes on overflow. Native command deadlines still apply. Delivery can repeat after reconnection; command IDs are retained and writer-side duplicate handling remains authoritative. There is no exactly-once physical-effect claim.
+* RabbitMQ and MQTT use persistent volumes and non-overlapping replacements. RabbitMQ has a stable node name so a replacement pod reuses its broker database. Do not delete the fixture clusters if their local volume history is still needed.
+
+The local CA is valid for 30 days. Reconciliation retains existing credentials and refuses a changed cloud node address rather than silently rotating trust. Renewal and address changes require an explicit future operation. Internal NATS and ordinary in-cluster broker listeners retain the local trusted-network assumption; this profile does not install an enforcing network-policy CNI or demonstrate production network isolation.
+
+## Checks and evidence
+
+Use floating-point temperature values (for example `24.0`) for the existing OPC UA Double target. A second distinct command for an already rejected bottle can retain an unknown write outcome under the existing conservative policy; the native rejection counter and mailbox acknowledgement are checked separately to confirm no additional effect. This differs from exact-ID replay.
+
+The rehearsal checks TLS trust rejection, selected MQTT delivery, five command targets, native readback, policy refusal, invalid approval refusal, replay, a remote broker interruption, expired buffered work, fresh recovery, gateway restart, automatic warmer responses and automatic bottle rejection. It captures command IDs, outcomes, native observations, pod/image/PVC identities, selected private execution journals and ledger rows. Failed or incomplete runs remain visible; a passing local summary is not whole-study E0 conformance.
+
+`architecture.json` records how the selected logical responsibilities and channels map to the two clusters and transport adapters. The mathematical reference is not loosened by this deployment. Evaluate applicable E0 rules against this mapping and retained evidence; do not label an unevaluated rule as passing.
+
+These clusters share one computer, Docker daemon and underlying network. This verifies selected functional boundaries, not independent hardware failure domains, real WAN conditions, formal cloud scalability or a public/private/hybrid infrastructure result. A cloud RabbitMQ restart is a service interruption, not a calibrated WAN-partition experiment. Prometheus-compatible application endpoints remain available, but this bounded broker fixture does not install a new central Prometheus/Grafana backend.
+
+## Related work
+
+Broker layout is a deployment choice. The centralized and distributed MQTT alternatives are discussed alongside the framework/realization distinction in Experimental Protocol v1.8. Relevant sources are [Díaz et al., UNS concepts and design guidance](https://doi.org/10.1109/MIOT.2025.3633944) and [Díaz et al., architectural design performance comparison](https://doi.org/10.1016/j.iot.2026.102076). Their findings do not make RabbitMQ or NATS mandatory framework components.
+
+The rehearsal parks its isolated conveyor after successful completion and retains broker, simulator and writer history. It also retains the two gateways' Prometheus metrics; this does not create a central monitoring backend.
+
+## Local verification, 6 December 2026
+
+The final selected rehearsal passes: `results/two-cluster/2026-12-06T18-35-58-014711Z/rehearsal-2026-12-06T19-28-18-569516Z/report.md`.
+
+The deployed image is `eirvah-local-link:65bb4ec3c51c3a04`, matching the selected application source fingerprint. All five targets, native readback, policy and approval refusal, replay, cloud-broker interruption, expiry, fresh recovery, gateway restart, automatic warmer/rejection paths, local NATS settings and both gateways' metrics passed. The conveyor was parked afterward. The three retained core execution-journal segments pass their sequence/process fences. This does not establish calibrated distributed timing or whole-study conformance.
+
+The regression suite passed 737 tests with 16 skips. The 21 new focused tests, Ruff and strict configured mypy checks pass. `verification.json` retains source hashes, the Git baseline and the uncommitted-worktree status. Earlier failed/partial runs are retained, including startup corrections, a Windows MQTT event-loop issue and clock/log-window interruptions; they were not relabelled as successful.
+
+Re-run the selected fixture with:
+
+```powershell
+uv run python scripts/two_cluster_deployment.py up --no-build
+# Use the new deployment output directory printed above:
+uv run python scripts/two_cluster_rehearsal.py --deployment results/two-cluster/<deployment-run>
+```
+
+`--no-build` requires an already built matching source image. After application source changes, omit it to rebuild. Always use explicit contexts for manual commands: `kind-eirvah-link-edge` or `kind-eirvah-link-cloud`.

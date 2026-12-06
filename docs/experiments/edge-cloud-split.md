@@ -1,5 +1,7 @@
 # Local logical edge/cloud split
 
+For the additional implementation using two independent local kind clusters and protected broker links, see [Two independent local edge/cloud clusters](two-cluster-local.md). This page retains the original same-cluster namespace rehearsal.
+
 The existing service code already separates approval from native execution. This profile moves RabbitMQ, command ingress, validation and coordination into a cloud namespace, while the single writer, its ledger and the simulated equipment remain at the edge. Domain contracts and policy checks are unchanged.
 
 ## Selected placement

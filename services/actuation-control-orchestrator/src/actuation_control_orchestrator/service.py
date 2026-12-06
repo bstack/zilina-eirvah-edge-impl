@@ -37,7 +37,9 @@ class ActuationOrchestratorRuntime:
 
     async def run(self) -> None:
         self._cfg = load_pipeline_config(self._settings.pipeline_config_path)
-        self._bus = BusClient(servers=self._settings.nats_servers, name="actuation-control-orchestrator")
+        self._bus = BusClient(
+            servers=self._settings.nats_servers, name="actuation-control-orchestrator"
+        )
         await self._bus.connect()
 
         amqp_conn = await aio_pika.connect_robust(self._settings.amqp_url)
@@ -48,9 +50,7 @@ class ActuationOrchestratorRuntime:
             durable=True,
         )
 
-        await subscribe_queue_group(
-            nc=self._bus.nc, subject=INGRESS_SUBJECT, handler=self._handle
-        )
+        await subscribe_queue_group(nc=self._bus.nc, subject=INGRESS_SUBJECT, handler=self._handle)
         self._ready = True
         _log.info(
             "actuation_orchestrator_ready",
@@ -74,6 +74,18 @@ class ActuationOrchestratorRuntime:
             metrics=self._metrics,
             allow_writes=self._settings.allow_writes,
         )
+        if msg.reply:
+            # The broker-link receiver acknowledges durable ingress only after
+            # coordination has emitted an outcome. Existing publish callers
+            # have no reply subject and retain their original behaviour.
+            await msg.respond(
+                NATSEnvelope(
+                    correlation_id=envelope.correlation_id,
+                    payload={"handoff": "completed"},
+                )
+                .model_dump_json()
+                .encode()
+            )
 
 
 async def run(settings: ActuationOrchestratorSettings) -> None:

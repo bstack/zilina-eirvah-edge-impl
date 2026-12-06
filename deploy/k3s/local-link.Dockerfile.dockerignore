@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!uv.lock
+!libs/
+!libs/**
+!services/
+!services/**
+**/__pycache__/
+**/.pytest_cache/

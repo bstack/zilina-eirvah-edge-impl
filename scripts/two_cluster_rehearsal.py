@@ -1,0 +1,491 @@
+"""Bounded live rehearsal of two independent local clusters.
+
+This does not certify every architectural predicate or measure cloud/WAN capacity.
+All writes and interruptions are restricted to the owned two-cluster fixture.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import socket
+import ssl
+import sys
+import time
+from contextlib import ExitStack
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+import aiomqtt
+import nats
+from asyncua import Client
+from control import build_command, send
+from e0_capture import Cluster, native_matches
+from eirvah_contracts.authorization import ApprovedWriteRequest, sign_approval
+from eirvah_contracts.envelope import NATSEnvelope
+from scenario import port_forward
+from two_cluster_deployment import DEFAULT_CONFIG, deb64, kube, load, owned_secret
+
+
+def binding(config: dict[str, Any], zone: str) -> dict[str, str]:
+    return {k: config[zone][k] for k in ("context", "namespace")}
+
+
+def scale(config: dict[str, Any], zone: str, name: str, replicas: int) -> None:
+    kube(config[zone], "scale", "deployment/" + name, "--replicas=" + str(replicas))
+    if replicas:
+        kube(config[zone], "rollout", "status", "deployment/" + name, "--timeout=180s", timeout=190)
+    else:
+        kube(
+            config[zone],
+            "wait",
+            "--for=delete",
+            "pod",
+            "-l",
+            "app.kubernetes.io/name=" + name,
+            "--timeout=90s",
+            timeout=100,
+        )
+
+
+def tls_check(port: int, host: str, ca: str) -> dict[str, Any]:
+    rejected = False
+    try:
+        with (
+            socket.create_connection(("127.0.0.1", port), timeout=5) as raw,
+            ssl.create_default_context().wrap_socket(raw, server_hostname=host),
+        ):
+            pass
+    except ssl.SSLCertVerificationError:
+        rejected = True
+    with (
+        socket.create_connection(("127.0.0.1", port), timeout=5) as raw,
+        ssl.create_default_context(cadata=ca).wrap_socket(raw, server_hostname=host) as connection,
+    ):
+        return {"untrusted_ca_refused": rejected, "verified_tls_version": connection.version()}
+
+
+async def mqtt_sample(port: int, password: str) -> dict[str, Any]:
+    topic = "uniza/zilina/factory1/line_a/#"
+    async with aiomqtt.Client(
+        "127.0.0.1", port=port, username="observer", password=password
+    ) as client:
+        await client.subscribe(topic)
+        async with asyncio.timeout(20):
+            async for message in client.messages:
+                return {"topic": str(message.topic), "payload": json.loads(message.payload)}
+    raise RuntimeError("cloud MQTT observation absent")
+
+
+async def warmer(port: int, expected: float) -> list[dict[str, Any]]:
+    samples = []
+    async with Client(f"opc.tcp://127.0.0.1:{port}/eirvah/simulator") as client:
+        ns = await client.get_namespace_index("https://eirvah.uniza/zilina/factory1")
+        sp = await client.nodes.objects.get_child([f"{ns}:bottler", f"{ns}:SetpointTemperature"])
+        pv = await client.nodes.objects.get_child([f"{ns}:bottler", f"{ns}:Temperature"])
+        end = time.monotonic() + 60
+        stable = 0
+        while time.monotonic() < end:
+            value = float(await pv.read_value())
+            setpoint = float(await sp.read_value())
+            samples.append(
+                {"at": datetime.now(UTC).isoformat(), "temperature": value, "setpoint": setpoint}
+            )
+            stable = stable + 1 if abs(value - expected) <= 0.75 and setpoint == expected else 0
+            if stable >= 3:
+                return samples
+            await asyncio.sleep(0.5)
+    raise RuntimeError("automatic warmer response did not settle")
+
+
+async def invalid_approval(port: int) -> dict[str, Any]:
+    command = build_command("temperature", "set", 27.0)
+    ticket = ApprovedWriteRequest(
+        command=command,
+        approval=sign_approval(
+            command, "deliberately-wrong-approval-key-32-bytes", "actuation-signal-publisher"
+        ),
+    )
+    envelope = NATSEnvelope(
+        correlation_id=command.correlation_id, payload=ticket.model_dump(mode="json")
+    )
+    nc = await nats.connect(f"nats://127.0.0.1:{port}")
+    try:
+        reply = await nc.request(
+            "act.work.write_signal", envelope.model_dump_json().encode(), timeout=7
+        )
+        result = NATSEnvelope.model_validate_json(reply.data)
+        return {"command": command.model_dump(mode="json"), "writer_result": result.payload}
+    finally:
+        await nc.drain()
+
+
+def check(report: dict[str, Any], name: str, passed: bool, evidence: Any) -> None:
+    report["checks"].append(
+        {"check": name, "status": "pass" if passed else "fail", "evidence": evidence}
+    )
+    print(name + ": " + ("pass" if passed else "FAIL"), flush=True)
+    if not passed:
+        raise RuntimeError("rehearsal check failed: " + name)
+
+
+def main() -> None:
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--deployment", required=True, type=Path)
+    args = parser.parse_args()
+    deployment = json.loads((args.deployment / "deployment.json").read_text())
+    config = load(DEFAULT_CONFIG)
+    if deployment["config"] != config:
+        raise ValueError("deployment does not match the owned local fixture")
+    output = args.deployment / ("rehearsal-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output.mkdir()
+    report: dict[str, Any] = {
+        "scope": "bounded functional tests across two local kind clusters on one physical Docker host",
+        "outcome": "unknown",
+        "checks": [],
+        "commands": [],
+        "started_at": datetime.now(UTC).isoformat(),
+    }
+    edge = Cluster(config["edge"]["context"], config["edge"]["namespace"])
+    actors = {
+        "actuation-event-validator": binding(config, "cloud"),
+        "actuation-control-orchestrator": binding(config, "cloud"),
+    }
+    capture = Cluster(**binding(config, "edge"), components=actors)
+    controlled = [
+        "actuation-signal-publisher",
+        "actuation-event-validator",
+        "actuation-control-orchestrator",
+        "decision-agent-stub",
+    ]
+    edge_secret = owned_secret(config["edge"])
+    cloud_secret = owned_secret(config["cloud"])
+    assert edge_secret and cloud_secret
+    original_decision = None
+    try:
+        # Save selected configuration/build provenance and private journal evidence,
+        # but never include credentials or certificate private keys.
+        inventory = capture.inventory(controlled)
+        report["inventory"] = inventory
+        starts = {
+            pod: capture.probe(pod, info["component"], 0) for pod, info in inventory["pods"].items()
+        }
+        report["journal_starts"] = starts
+        with ExitStack() as stack:
+            ports = {
+                name: stack.enter_context(port_forward(edge.prefix, name, port))
+                for name, port in [
+                    ("rabbitmq", 5672),
+                    ("opcua-simulator", 4840),
+                    ("modbus-simulator", 5020),
+                    ("s7-simulator", 102),
+                ]
+            }
+            edge.native_ports.update(ports)
+            cloud_prefix = [
+                "kubectl",
+                "--context",
+                config["cloud"]["context"],
+                "-n",
+                config["cloud"]["namespace"],
+            ]
+            mqtt = stack.enter_context(port_forward(cloud_prefix, "mosquitto", 1883))
+            amqps = stack.enter_context(port_forward(cloud_prefix, "rabbitmq-link", 5671))
+            cloud_nats = stack.enter_context(port_forward(cloud_prefix, "nats", 4222))
+            parts = urlsplit(deb64(edge_secret["data"]["experiment-amqp-url"]))
+            amqp = urlunsplit(
+                (
+                    parts.scheme,
+                    parts.netloc.rsplit("@", 1)[0] + f"@127.0.0.1:{ports['rabbitmq']}",
+                    parts.path,
+                    "",
+                    "",
+                )
+            )
+            tls = tls_check(
+                amqps, deployment["nodes"]["cloud"], deb64(cloud_secret["data"]["ca.crt"])
+            )
+            check(report, "TLS verified and unknown CA refused", tls["untrusted_ca_refused"], tls)
+            sample = asyncio.run(
+                mqtt_sample(mqtt, deb64(cloud_secret["data"]["mqtt-observer-password"]))
+            )
+            check(
+                report,
+                "Selected MQTT information reaches cloud",
+                sample["topic"].startswith("uniza/zilina/factory1/line_a/"),
+                sample,
+            )
+            original_decision = int(
+                json.loads(
+                    kube(config["edge"], "get", "deployment", "decision-agent-stub", "-o", "json")
+                )["spec"]["replicas"]
+            )
+            # Park production before pausing the consumer; allow outstanding
+            # inspections to be receipted instead of creating a stale backlog.
+            parked = asyncio.run(send(build_command("conveyor", "stop"), amqp))
+            check(report, "Initial fixture park", parked.get("decision") == "approve", parked)
+            time.sleep(2)
+            scale(config, "edge", "decision-agent-stub", 0)
+
+            def command(
+                target: str,
+                action: str,
+                value: Any = None,
+                *,
+                expected: str = "approve",
+                request: Any = None,
+                verify_native: bool = True,
+            ) -> dict[str, Any]:
+                req = request if request is not None else build_command(target, action, value)
+                result = asyncio.run(send(req, amqp))
+                native = edge.native(target)
+                row = {"command": req.model_dump(mode="json"), "result": result, "native": native}
+                report["commands"].append(row)
+                check(
+                    report,
+                    f"{target} {action} {req.correlation_id}",
+                    result.get("decision") == expected
+                    and (
+                        expected != "approve"
+                        or not verify_native
+                        or native_matches(row["command"], native)
+                    ),
+                    row,
+                )
+                return row
+
+            first = command("temperature", "set", 24.0)
+            replay = build_command("temperature", "set", 24.0).model_validate(first["command"])
+            command("temperature", "set", request=replay)
+            ledger = edge.ledger([replay.correlation_id])
+            check(
+                report,
+                "Exact replay retains one completed ledger row",
+                len(ledger) == 1 and ledger[0]["state"] == "completed",
+                ledger,
+            )
+            command("filler", "close")
+            command("filler", "open")
+            command("capper", "speed", 1200)
+            command("capper", "start")
+            command("capper", "speed", 2000, expected="reject")
+            command("conveyor", "speed", 0.4)
+            command("conveyor", "start")
+            time.sleep(2)
+            command("conveyor", "stop")
+            bottle = edge.native("conveyor")["feedback"][5]
+            rejected = command("reject", "reject", int(bottle))
+            # This is a new ID for the same business action, not an ID replay.
+            # Native refusal after initiation remains conservatively unknown in
+            # the existing writer policy. Check the actual effect separately.
+            duplicate = command("reject", "reject", int(bottle), expected="unknown")
+            check(
+                report,
+                "Repeated bottle action has no second rejection",
+                duplicate["native"]["feedback"][6] == rejected["native"]["feedback"][6]
+                and duplicate["native"]["feedback"][11] == int(bottle)
+                and duplicate["native"]["ack"][5] == 4,
+                {"first": rejected, "second": duplicate},
+            )
+            # Wrong approvals traverse the real cloud gateway and RabbitMQ link.
+            before = edge.native("temperature")
+            bad = asyncio.run(invalid_approval(cloud_nats))
+            check(
+                report,
+                "Invalid approval cannot initiate a native write",
+                bad["writer_result"].get("outcome") == "not_executed"
+                and edge.native("temperature") == before
+                and not edge.ledger([bad["command"]["correlation_id"]]),
+                bad,
+            )
+
+            # A cloud-broker service interruption exercises a real cross-cluster
+            # transport loss; it is not labelled a calibrated WAN partition.
+            pending = build_command("temperature", "set", 27.0).model_copy(
+                update={"deadline": datetime.now(UTC) + timedelta(seconds=2)}
+            )
+            before = edge.native("temperature")
+            try:
+                scale(config, "cloud", "rabbitmq", 0)
+                try:
+                    result = asyncio.run(send(pending, amqp))
+                except TimeoutError:
+                    result = {
+                        "decision": "unknown",
+                        "reason": "no outcome before observation timeout",
+                    }
+                report["interruption"] = {
+                    "command": pending.model_dump(mode="json"),
+                    "observed_result": result,
+                    "before": before,
+                }
+                check(
+                    report,
+                    "Local state remains available during cloud broker outage",
+                    edge.native("temperature") == before,
+                    before,
+                )
+            finally:
+                scale(config, "cloud", "rabbitmq", 1)
+            # Replaying the same expired identity after reconnection must refuse.
+            command("temperature", "set", request=pending, expected="reject")
+            check(
+                report,
+                "Buffered expired command produced no native effect",
+                edge.native("temperature") == before and not edge.ledger([pending.correlation_id]),
+                report["interruption"],
+            )
+            command("temperature", "set", 25.0)
+            # Gateway restart retains writer-side deduplication.
+            scale(config, "cloud", "broker-link", 0)
+            scale(config, "cloud", "broker-link", 1)
+            command("temperature", "set", request=replay, verify_native=False)
+            check(
+                report,
+                "Gateway restart retains command identity",
+                edge.native("temperature")["setpoint"] == 25
+                and len(edge.ledger([replay.correlation_id])) == 1,
+                edge.ledger([replay.correlation_id]),
+            )
+            # Restore fixed decision logic and demonstrate both automatic paths.
+            automatic_started_at = datetime.now(UTC).isoformat()
+            report["automatic_started_at"] = automatic_started_at
+            scale(config, "edge", "decision-agent-stub", original_decision)
+            original_decision = None
+            command("conveyor", "start")
+            for speed, expected in ((0.7, 26.0), (0.4, 22.0)):
+                command("conveyor", "speed", speed)
+                samples = asyncio.run(warmer(ports["opcua-simulator"], expected))
+                check(report, f"Automatic warmer {expected} C response", bool(samples), samples)
+            wait_until = time.monotonic() + 40
+            confirmed = []
+            while True:
+                logs = kube(
+                    config["edge"],
+                    "logs",
+                    "deployment/decision-agent-stub",
+                    "--since-time=" + automatic_started_at,
+                )
+                confirmed = [
+                    json.loads(line)
+                    for line in logs.splitlines()
+                    if '"automatic_rejection_outcome"' in line and '"confirmed"' in line
+                ]
+                if confirmed or time.monotonic() >= wait_until:
+                    break
+                time.sleep(1)
+            report["automatic_decision_logs"] = logs
+            check(
+                report,
+                "Automatic bottle rejection confirmed across clusters",
+                bool(confirmed),
+                confirmed,
+            )
+            # Read runtime settings to demonstrate separate local NATS addresses.
+            for zone in ("edge", "cloud"):
+                docs = json.loads(kube(config[zone], "get", "deployments", "-o", "json"))["items"]
+                nats_settings = [
+                    e["value"]
+                    for d in docs
+                    for c in d["spec"]["template"]["spec"]["containers"]
+                    for e in c.get("env", [])
+                    if e["name"].endswith("_NATS_SERVERS")
+                ]
+                check(
+                    report,
+                    zone + " NATS connections remain local",
+                    bool(nats_settings)
+                    and all(json.loads(v) == ["nats://nats:4222"] for v in nats_settings),
+                    nats_settings,
+                )
+            # Leave this isolated fixture parked, with its decision consumer
+            # running to receipt remaining inspections. Never purge history.
+            command("conveyor", "stop")
+            time.sleep(2)
+            report["gateway_metrics"] = {
+                zone: kube(
+                    config[zone],
+                    "exec",
+                    "deployment/broker-link",
+                    "--",
+                    "python",
+                    "-c",
+                    "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/metrics',timeout=5).read().decode())",
+                )
+                for zone in ("edge", "cloud")
+            }
+            check(
+                report,
+                "Gateway metrics available in both clusters",
+                all(
+                    "eirvah_broker_link_messages_total" in value
+                    for value in report["gateway_metrics"].values()
+                ),
+                {zone: "broker_link_messages_total" for zone in report["gateway_metrics"]},
+            )
+            report["outcome"] = "pass"
+    except Exception as exc:
+        report["outcome"] = "failed"
+        report["error_type"] = type(exc).__name__
+        raise
+    finally:
+        if original_decision is not None:
+            scale(config, "edge", "decision-agent-stub", original_decision)
+        if report["outcome"] != "pass":
+            try:
+                with port_forward(edge.prefix, "rabbitmq", 5672) as cleanup_port:
+                    parts = urlsplit(deb64(edge_secret["data"]["experiment-amqp-url"]))
+                    cleanup_url = urlunsplit(
+                        (
+                            parts.scheme,
+                            parts.netloc.rsplit("@", 1)[0] + f"@127.0.0.1:{cleanup_port}",
+                            parts.path,
+                            "",
+                            "",
+                        )
+                    )
+                    report["cleanup_park"] = asyncio.run(
+                        send(build_command("conveyor", "stop"), cleanup_url)
+                    )
+            except Exception as exc:
+                report["cleanup_error_type"] = type(exc).__name__
+        # Preserve evidence even when a check fails or a process restarts.
+        try:
+            report["journal_ends"] = {
+                pod: capture.probe(pod, info["component"], starts[pod]["remote"]["record_seq"])
+                for pod, info in inventory["pods"].items()
+                if info["component"] != "decision-agent-stub"
+            }
+            report["ledger"] = edge.ledger(
+                [c["command"]["correlation_id"] for c in report["commands"]]
+            )
+        except Exception as exc:
+            report["capture_error_type"] = type(exc).__name__
+            if report["outcome"] == "pass":
+                report["outcome"] = "unknown"
+        report["ended_at"] = datetime.now(UTC).isoformat()
+        (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        lines = [
+            "# Two-cluster local rehearsal",
+            "",
+            f"Outcome: **{report['outcome']}**.",
+            "",
+            report["scope"],
+            "",
+            "| Check | Verdict |",
+            "| --- | --- |",
+        ]
+        lines += [f"| {c['check']} | {c['status']} |" for c in report["checks"]]
+        (output / "report.md").write_text("\n".join(lines) + "\n")
+        print(f"[two-cluster] outcome={report['outcome']} output={output}", flush=True)
+    if report["outcome"] != "pass":
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,1 @@
+{"schema_version":"1.0","id":"two-cluster-local-v1","edge":{"name":"eirvah-link-edge","context":"kind-eirvah-link-edge","namespace":"eirvah-split-link-edge"},"cloud":{"name":"eirvah-link-cloud","context":"kind-eirvah-link-cloud","namespace":"eirvah-split-link-cloud"},"mqtt_topics":["uniza/zilina/factory1/line_a/#"],"fixture":{"start_parked":true}}
