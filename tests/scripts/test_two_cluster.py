@@ -327,3 +327,53 @@ def test_native_password_input_is_not_changed_by_windows_newline_translation(mon
 
     assert calls == ["a-test-password"]
     assert result == "bridge:hashed-password"
+
+
+def test_local_fixture_has_two_pipeline_consumers_for_combined_sensor_streams():
+    config = load(Path("config/deployments/local-two-cluster.json"))
+
+    docs = resources(config, "edge", "172.18.0.4", "test:image")
+
+    pipeline = next(
+        d
+        for d in docs
+        if d["kind"] == "Deployment" and d["metadata"]["name"] == "uns-contextualizer-orchestrator"
+    )
+    assert pipeline["spec"]["replicas"] == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("settled", [True, False])
+async def test_warmer_retains_samples_on_success_and_timeout(monkeypatch, settled):
+    from unittest.mock import MagicMock
+
+    import two_cluster_rehearsal as rehearsal
+
+    setpoint = SimpleNamespace(read_value=AsyncMock(return_value=26.0 if settled else 25.0))
+    temperature = SimpleNamespace(read_value=AsyncMock(return_value=26.1 if settled else 25.0))
+    client = SimpleNamespace(
+        get_namespace_index=AsyncMock(return_value=2),
+        nodes=SimpleNamespace(
+            objects=SimpleNamespace(get_child=AsyncMock(side_effect=[setpoint, temperature]))
+        ),
+    )
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=client)
+    context.__aexit__ = AsyncMock(return_value=False)
+    monkeypatch.setattr(rehearsal, "Client", lambda url: context)
+    monkeypatch.setattr(rehearsal.asyncio, "sleep", AsyncMock())
+    ticks = iter([0, 0, 1, 2] if settled else [0, 0, 61])
+    monkeypatch.setattr(rehearsal, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    samples = []
+
+    if settled:
+        result = await rehearsal.warmer(4840, 26.0, samples=samples)
+    else:
+        with pytest.raises(RuntimeError, match="did not settle"):
+            await rehearsal.warmer(4840, 26.0, samples=samples)
+
+    assert len(samples) == (3 if settled else 1)
+    assert samples[-1]["temperature"] == (26.1 if settled else 25.0)
+    assert samples[-1]["setpoint"] == (26.0 if settled else 25.0)
+    if settled:
+        assert result is samples

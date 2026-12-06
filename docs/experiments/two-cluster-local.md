@@ -90,3 +90,39 @@ uv run python scripts/two_cluster_rehearsal.py --deployment results/two-cluster/
 ```
 
 `--no-build` requires an already built matching source image. After application source changes, omit it to rebuild. Always use explicit contexts for manual commands: `kind-eirvah-link-edge` or `kind-eirvah-link-cloud`.
+
+
+## Local pipeline allocation and warmer diagnostics
+
+This functional fixture uses two replicas of the contextualization orchestrator.
+Each replica handles its own messages sequentially in the existing NATS queue group.
+With one replica, the combined OPC UA, Modbus and S7 observations accumulated a
+backlog: the decision consumer recorded conveyor observations as stale, preventing
+warmer recipe selection. The two-replica allocation keeps this local rehearsal
+separate from E1 capacity/scaling claims. Freshness limits remain unchanged.
+
+The warmer check still allows 60 seconds, within 0.75 degrees C for three polls.
+The report retains each trial's temperature and setpoint samples on failure as
+well as success, plus the controller logs. These polls do not prove independent
+process updates. Previous failed reports remain unchanged.
+
+### Verified warmer repair, 6 December 2026
+
+The live consumer audit showed conveyor observations arriving several minutes old
+and being refused as stale. After applying the fixed two-replica orchestrator
+allocation, a sampled conveyor observation was accepted at an age of 0.36 seconds.
+No broker queues, device journals or retained reports were purged.
+
+The new deployment record is `results/two-cluster/2026-12-06T20-54-59-864129Z`.
+Its `rehearsal-2026-12-06T20-55-44-691527Z/report.md` reports **34 checks passing**,
+including broker interruption/recovery, gateway restart, automatic rejection and
+both warmer transitions. The 26 C check met the unchanged 0.75 C tolerance for
+three polls in approximately 23 seconds; the 22 C check did so in approximately
+20 seconds. The 60-second limit and observation freshness policy were unchanged.
+Temperature samples and controller logs are retained in the JSON report.
+
+The corresponding assessment is
+`results/conformance/2026-12-06T21-00-04-653079Z/report.md`: 21 selected checks pass;
+C08 deadline timing remains unknown without justified clock-uncertainty bounds.
+The wider study remains incomplete. This local repair is not a scalability result.
+Focused regression validation: 85 tests pass; Ruff and configured mypy pass.

@@ -325,3 +325,53 @@ The bounded capture `results/e0-capture/2026-11-06T20-28-20-218466Z/` passed its
 The combined report at `results/conformance/2026-11-06-final-standalone-assurance/report.md` records ten passing rule families, three unknown and no failed family. C02, C03, C07, C08, C09 and C12 now pass in this bounded local profile. C04, C11 and C13 remain unknown because interoperability, mixed-flow/congestion and distributed-placement experiments have not been supplied. The study-wide verdict therefore remains unknown. Historical partial captures are retained unchanged.
 
 Validation: 563 tests passed and 16 skipped; strict mypy passed for 16 changed/related modules; changed Python files passed Ruff; `git diff --check` and Kubernetes server-side deployment dry run passed. Recovery/fault restoration was confirmed and all 21 pods were Ready. The retention boundary was checked with injected time, not a 24-hour live soak. Code remains uncommitted until requested.
+
+## Two-cluster deployment evidence
+
+The evaluator can now assess the reference deployment using independent edge and cloud clusters:
+
+```powershell
+uv run python scripts/conformance.py --deployment-evidence results/two-cluster/<deployment-run>/<rehearsal-run>
+```
+
+The default manifest is the `architecture.json` paired with that rehearsal's parent deployment. An explicitly supplied manifest must match the paired model. Other realization evidence packages cannot be mixed into this run to fill its gaps.
+
+The adapter reads the raw execution-journal segments, commands, native readbacks, ledger rows, ConfigMap hashes and runtime pod identities. It does not import the rehearsal's reported pass as proof. `config/architecture/two-cluster-e0-case.json` pins the selected actor responsibilities separately from the submitted model; the architecture reference and permitted interaction rules remain unchanged.
+
+The mapping to the mathematical definitions is:
+
+| Definitions | Selected evidence and checks |
+| --- | --- |
+| 1, 2, 4 and 7: responsibilities and permitted interactions | Existing C01/C02 typed-graph, contract-kind and required-route checks remain active. |
+| 3 and 5: namespace and contracts | C03 checks the selected UNS/native bindings, matching deployed configuration hashes and preservation of command fields through observed gateways. Full industrial semantics remain an E2 obligation. |
+| 6: execution | C07 matches verified validator approval and writer admission; C08 checks bounded initiation times when clock evidence permits; C09 checks selected identity/ledger consistency; C10 reconciles outcomes with retained completions and fresh native readbacks. |
+| 7: finite conformance evidence | C12 checks core and gateway journal fences, actor provenance, named stages and input identities. Negative cases are assessed separately from normal admission routes. |
+| 8: placement | C13 compares the paired deployment mapping with actual pod/container identities in both clusters at capture endpoints. This is not independent hardware or provider evidence. |
+
+The capture runner retains gateway segments on both sides of its deliberate cloud-gateway restart and records the explicit ledger query scope. Invalid approval tests include native observations before/after refusal. A bounded recovery retry retains the same command ID, payload and deadline; each reply timeout remains an unresolved transport attempt in the raw report.
+
+Older rehearsal packages remain usable, but missing gateway segments, runtime inventories or negative-case observations stay unknown. They are never invented from counters or historical pass summaries. Missing absolute clock bounds still leave C08 initiation timing unknown, even when an expired-command functional refusal is observed. No arbitrary clock tolerance is assigned.
+
+Whole-study rule families retain their outstanding semantics, state/event recovery, fault, mixed-load and deployment obligations. The adapter supplements the existing checks; it does not certify every framework realization or promote finite tests to universal conformance.
+
+### Two-cluster assessment, 6 December 2026
+
+The updated evaluator and capture adapter were checked against the retained original run and a fresh capture. The fresh assessment is `results/conformance/2026-12-06T20-46-40-703819Z/report.md`: 21 selected checks pass and C08 absolute initiation/deadline timing remains unknown because the records have no justified absolute clock-uncertainty bound. The whole-study result remains unknown, with five rule families passing and eight retaining wider obligations. No reference constraints were relaxed.
+
+The input capture is `results/two-cluster/2026-12-06T18-35-58-014711Z/rehearsal-2026-12-06T20-40-20-133325Z`. Its functional rehearsal failed at the automatic warmer's 60-second settling check. That failure is preserved and displayed in the conformance report; passing command-safety/placement checks do not override it or establish process-response performance. The capture did not retain the failed settling samples, so its physical-response cause cannot be established from this package alone.
+
+Validation: 82 focused conformance/deployment regressions pass, including altered forwarded commands, missing gateway records, wrong placement, duplicate writers, ledger mismatch, missing native observations, malformed evidence and timed-out submissions. Ruff and strict configured mypy pass. The broader regression suite passed 748 tests with 16 skips before the final additional focused cases. The new route checks use raw evidence, not the functional summary verdict.
+
+### Passing functional rerun after warmer repair
+
+The subsequent capture at
+`results/two-cluster/2026-12-06T20-54-59-864129Z/rehearsal-2026-12-06T20-55-44-691527Z`
+passes all 34 functional checks, including both warmer recipes. The local fixture
+now uses two contextualization-orchestrator replicas to keep the combined sensor
+traffic fresh; freshness and warmer settling budgets were not relaxed. See
+`two-cluster-local.md` for the diagnosis and measured response. Failed-run samples
+and controller logs will now be retained. The earlier failed package is unchanged.
+
+Its conformance assessment is
+`results/conformance/2026-12-06T21-00-04-653079Z/report.md`: 21 selected checks pass,
+with deadline timing still unknown. The whole-study result remains unknown.

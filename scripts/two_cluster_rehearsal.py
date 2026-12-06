@@ -23,6 +23,7 @@ import aiomqtt
 import nats
 from asyncua import Client
 from control import build_command, send
+from deployment_evidence import capture_link, runtime_inventory
 from e0_capture import Cluster, native_matches
 from eirvah_contracts.authorization import ApprovedWriteRequest, sign_approval
 from eirvah_contracts.envelope import NATSEnvelope
@@ -80,8 +81,9 @@ async def mqtt_sample(port: int, password: str) -> dict[str, Any]:
     raise RuntimeError("cloud MQTT observation absent")
 
 
-async def warmer(port: int, expected: float) -> list[dict[str, Any]]:
-    samples = []
+async def warmer(
+    port: int, expected: float, *, samples: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     async with Client(f"opc.tcp://127.0.0.1:{port}/eirvah/simulator") as client:
         ns = await client.get_namespace_index("https://eirvah.uniza/zilina/factory1")
         sp = await client.nodes.objects.get_child([f"{ns}:bottler", f"{ns}:SetpointTemperature"])
@@ -167,6 +169,8 @@ def main() -> None:
     cloud_secret = owned_secret(config["cloud"])
     assert edge_secret and cloud_secret
     original_decision = None
+    gateway_starts: dict[str, Any] = {}
+    report["gateway_segments"] = []
     try:
         # Save selected configuration/build provenance and private journal evidence,
         # but never include credentials or certificate private keys.
@@ -176,6 +180,8 @@ def main() -> None:
             pod: capture.probe(pod, info["component"], 0) for pod, info in inventory["pods"].items()
         }
         report["journal_starts"] = starts
+        report["runtime_inventory"] = {"start": runtime_inventory(config)}
+        gateway_starts = {zone: capture_link(config, zone) for zone in ("edge", "cloud")}
         with ExitStack() as stack:
             ports = {
                 name: stack.enter_context(port_forward(edge.prefix, name, port))
@@ -227,7 +233,14 @@ def main() -> None:
             )
             # Park production before pausing the consumer; allow outstanding
             # inspections to be receipted instead of creating a stale backlog.
-            parked = asyncio.run(send(build_command("conveyor", "stop"), amqp))
+            initial_park = build_command("conveyor", "stop")
+            report.setdefault("submitted_commands", []).append(initial_park.model_dump(mode="json"))
+            parked = asyncio.run(send(initial_park, amqp))
+            report["initial_park"] = {
+                "command": initial_park.model_dump(mode="json"),
+                "result": parked,
+                "native": edge.native("conveyor"),
+            }
             check(report, "Initial fixture park", parked.get("decision") == "approve", parked)
             time.sleep(2)
             scale(config, "edge", "decision-agent-stub", 0)
@@ -240,9 +253,26 @@ def main() -> None:
                 expected: str = "approve",
                 request: Any = None,
                 verify_native: bool = True,
+                recovery_retry: bool = False,
             ) -> dict[str, Any]:
                 req = request if request is not None else build_command(target, action, value)
-                result = asyncio.run(send(req, amqp))
+                report.setdefault("submitted_commands", []).append(req.model_dump(mode="json"))
+                for attempt in range(3 if recovery_retry else 1):
+                    try:
+                        result = asyncio.run(send(req, amqp))
+                        break
+                    except TimeoutError:
+                        report.setdefault("unresolved_transport_attempts", []).append(
+                            {
+                                "command": req.model_dump(mode="json"),
+                                "attempt": attempt + 1,
+                                "outcome": "unknown",
+                                "reason": "no reply within client window",
+                            }
+                        )
+                        if not recovery_retry or attempt == 2:
+                            raise
+                        time.sleep(2)
                 native = edge.native(target)
                 row = {"command": req.model_dump(mode="json"), "result": result, "native": native}
                 report["commands"].append(row)
@@ -295,6 +325,12 @@ def main() -> None:
             # Wrong approvals traverse the real cloud gateway and RabbitMQ link.
             before = edge.native("temperature")
             bad = asyncio.run(invalid_approval(cloud_nats))
+            report["invalid_approval"] = {
+                **bad,
+                "native_before": before,
+                "native_after": edge.native("temperature"),
+            }
+
             check(
                 report,
                 "Invalid approval cannot initiate a native write",
@@ -310,6 +346,7 @@ def main() -> None:
                 update={"deadline": datetime.now(UTC) + timedelta(seconds=2)}
             )
             before = edge.native("temperature")
+            report.setdefault("submitted_commands", []).append(pending.model_dump(mode="json"))
             try:
                 scale(config, "cloud", "rabbitmq", 0)
                 try:
@@ -333,7 +370,7 @@ def main() -> None:
             finally:
                 scale(config, "cloud", "rabbitmq", 1)
             # Replaying the same expired identity after reconnection must refuse.
-            command("temperature", "set", request=pending, expected="reject")
+            command("temperature", "set", request=pending, expected="reject", recovery_retry=True)
             check(
                 report,
                 "Buffered expired command produced no native effect",
@@ -342,8 +379,20 @@ def main() -> None:
             )
             command("temperature", "set", 25.0)
             # Gateway restart retains writer-side deduplication.
+            previous = gateway_starts["cloud"]
+            ended = capture_link(config, "cloud", previous["probe"]["remote"]["record_seq"])
+            report["gateway_segments"].append(
+                {
+                    "kind": "gateway",
+                    "source": previous["source"],
+                    "start": previous["probe"],
+                    "end": ended["probe"],
+                }
+            )
+            gateway_starts.pop("cloud")
             scale(config, "cloud", "broker-link", 0)
             scale(config, "cloud", "broker-link", 1)
+            gateway_starts["cloud"] = capture_link(config, "cloud")
             command("temperature", "set", request=replay, verify_native=False)
             check(
                 report,
@@ -360,7 +409,31 @@ def main() -> None:
             command("conveyor", "start")
             for speed, expected in ((0.7, 26.0), (0.4, 22.0)):
                 command("conveyor", "speed", speed)
-                samples = asyncio.run(warmer(ports["opcua-simulator"], expected))
+                trial: dict[str, Any] = {
+                    "expected_setpoint": expected,
+                    "timeout_s": 60,
+                    "tolerance_c": 0.75,
+                    "required_polls": 3,
+                    "samples": [],
+                    "outcome": "unknown",
+                }
+                report.setdefault("warmer_trials", []).append(trial)
+                try:
+                    samples = asyncio.run(
+                        warmer(ports["opcua-simulator"], expected, samples=trial["samples"])
+                    )
+                except Exception as exc:
+                    trial["outcome"] = "failed"
+                    trial["error_type"] = type(exc).__name__
+                    report["checks"].append(
+                        {
+                            "check": f"Automatic warmer {expected} C response",
+                            "status": "fail",
+                            "evidence": trial,
+                        }
+                    )
+                    raise
+                trial["outcome"] = "pass"
                 check(report, f"Automatic warmer {expected} C response", bool(samples), samples)
             wait_until = time.monotonic() + 40
             confirmed = []
@@ -454,6 +527,17 @@ def main() -> None:
                     )
             except Exception as exc:
                 report["cleanup_error_type"] = type(exc).__name__
+        # Preserve controller diagnostics when settling fails, too.
+        if "automatic_started_at" in report:
+            try:
+                report["automatic_decision_logs"] = kube(
+                    config["edge"],
+                    "logs",
+                    "deployment/decision-agent-stub",
+                    "--since-time=" + report["automatic_started_at"],
+                )
+            except Exception as exc:
+                report["automatic_logs_error_type"] = type(exc).__name__
         # Preserve evidence even when a check fails or a process restarts.
         try:
             report["journal_ends"] = {
@@ -461,9 +545,28 @@ def main() -> None:
                 for pod, info in inventory["pods"].items()
                 if info["component"] != "decision-agent-stub"
             }
-            report["ledger"] = edge.ledger(
-                [c["command"]["correlation_id"] for c in report["commands"]]
+            report["ledger_query_ids"] = list(
+                dict.fromkeys(
+                    [c["command"]["correlation_id"] for c in report["commands"]]
+                    + [
+                        report[key]["command"]["correlation_id"]
+                        for key in ("initial_park", "invalid_approval")
+                        if key in report
+                    ]
+                )
             )
+            report["ledger"] = edge.ledger(report["ledger_query_ids"])
+            for zone, previous in gateway_starts.items():
+                ended = capture_link(config, zone, previous["probe"]["remote"]["record_seq"])
+                report["gateway_segments"].append(
+                    {
+                        "kind": "gateway",
+                        "source": previous["source"],
+                        "start": previous["probe"],
+                        "end": ended["probe"],
+                    }
+                )
+            report["runtime_inventory"]["end"] = runtime_inventory(config)
         except Exception as exc:
             report["capture_error_type"] = type(exc).__name__
             if report["outcome"] == "pass":

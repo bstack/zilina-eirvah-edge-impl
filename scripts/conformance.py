@@ -820,6 +820,7 @@ def evaluate(
     recovery_evidence: dict[str, Any] | None = None,
     fault_evidence: dict[str, Any] | None = None,
     assurance_evidence: dict[str, Any] | None = None,
+    deployment_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     checks = (
         check_structure(manifest, reference)
@@ -889,6 +890,44 @@ def evaluate(
                 item["scope"] = "verified_closed_capture_without_execution"
                 item["reason"] = (
                     "Refused request has no admission, initiation or ledger record in the verified complete capture; the execution-only implication is satisfied without asserting a write"
+                )
+    if deployment_evidence is not None:
+        from deployment_evidence import check_package
+
+        deployment_checks, closed_no_write = check_package(deployment_evidence, manifest)
+        replaced = {c["check"] for c in deployment_checks}
+        checks = [c for c in checks if c["check"] not in replaced]
+        checks.extend(deployment_checks)
+        for check in checks:
+            cid = (
+                check["evidence"][0]
+                if check["evidence"] and isinstance(check["evidence"][0], str)
+                else None
+            )
+            if (
+                cid in closed_no_write
+                and check["status"] == "unknown"
+                and check["check"]
+                in {"C07.admission", "C08.deadline", "C09.initiations", "C09.binding"}
+            ):
+                check.update(
+                    status="pass",
+                    scope="closed_two_cluster_refusal",
+                    reason="Complete selected writer capture, explicit ledger query and refusal establish no execution in this bounded command case",
+                )
+            if (
+                cid in closed_no_write
+                and check["check"] == "C12.stage_coverage"
+                and cid
+                == deployment_evidence.get("run", {})
+                .get("invalid_approval", {})
+                .get("command", {})
+                .get("correlation_id")
+            ):
+                check.update(
+                    status="pass",
+                    scope="closed_two_cluster_direct_refusal",
+                    reason="Deliberate direct-writer negative case has complete refusal evidence; normal admission stages are intentionally bypassed by this test",
                 )
     if commands:
         expected = {
@@ -1005,6 +1044,11 @@ def read_run(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
+    parser.add_argument(
+        "--deployment-evidence",
+        type=Path,
+        help="Two-cluster rehearsal directory containing report.json; uses its paired architecture manifest by default",
+    )
     parser.add_argument("--reference", type=Path, default=REFERENCE)
     parser.add_argument(
         "--run", type=Path, help="Scenario evidence directory with journal and collected traces"
@@ -1043,6 +1087,26 @@ def main() -> None:
             raise ValueError("incomplete reference constraints")
     except (OSError, ValueError, KeyError, TypeError):
         parser.error("a valid pinned reference profile is required")
+    deployment_evidence = None
+    deployment_files: list[Path] = []
+    if args.deployment_evidence:
+        if any(
+            (
+                args.run,
+                args.data_evidence,
+                args.recovery_evidence,
+                args.fault_evidence,
+                args.assurance_evidence,
+            )
+        ):
+            parser.error(
+                "deployment evidence cannot be mixed with another realization's run packages"
+            )
+        from deployment_evidence import read_package
+
+        deployment_evidence, deployment_files = read_package(args.deployment_evidence)
+        if args.manifest == MANIFEST:
+            args.manifest = args.deployment_evidence.parent / "architecture.json"
     input_errors = []
     try:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
@@ -1060,6 +1124,11 @@ def main() -> None:
     records, commands, errors, files = (
         read_run(args.run) if args.run else ([], [], ["No runtime package supplied"], [])
     )
+    if deployment_evidence is not None:
+        records = deployment_evidence["records"]
+        commands = deployment_evidence["commands"]
+        errors = deployment_evidence["errors"]
+        files = deployment_files
     data_evidence = None
     if args.data_evidence:
         files.append(args.data_evidence)
@@ -1111,7 +1180,50 @@ def main() -> None:
         recovery_evidence=recovery_evidence,
         fault_evidence=fault_evidence,
         assurance_evidence=assurance_evidence,
+        deployment_evidence=deployment_evidence,
     )
+    if deployment_evidence is not None:
+        report["deployment_source"] = deployment_evidence["source"]
+        report["functional_rehearsal_outcome"] = deployment_evidence.get("run", {}).get(
+            "outcome", "unknown"
+        )
+        report["functional_rehearsal_error"] = deployment_evidence.get("run", {}).get("error_type")
+        report["deployment_profile"] = deployment_evidence.get("profile", {}).get("id")
+    if deployment_evidence is not None:
+        grouped_checks: dict[str, list[str]] = defaultdict(list)
+        for rule in report["rules"]:
+            for check in rule["checks"]:
+                grouped_checks[check["check"]].append(check["status"])
+        selected = [
+            "C01.typed_graph",
+            "C02.required_routes",
+            "C02.runtime_boundary",
+            "C03.selected_commands",
+            "C03.runtime_configuration",
+            "C03.transport_binding",
+            "C07.write_policy",
+            "C07.admission",
+            "C08.deadline",
+            "C09.initiations",
+            "C09.binding",
+            "C09.deployment_ledger",
+            "C10.outcome_meaning",
+            "C10.deployment_outcomes",
+            "C12.record_integrity",
+            "C12.stage_coverage",
+            "C12.route_capture",
+            "C12.broker_route",
+            "C12.command_reconciliation",
+            "C12.collection_coverage",
+            "C13.declared_placement",
+            "C13.runtime_placement",
+        ]
+        report["deployment_checks"] = [
+            {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
+        ]
+        report["deployment_overall"] = verdict(
+            [check["status"] for check in report["deployment_checks"]]
+        )
     report["input_errors"] = input_errors
     files.extend(
         [
@@ -1126,6 +1238,8 @@ def main() -> None:
             ROOT / "scripts/recovery_checks.py",
             ROOT / "scripts/fault_checks.py",
             ROOT / "scripts/assurance_checks.py",
+            ROOT / "scripts/deployment_evidence.py",
+            ROOT / "config/architecture/two-cluster-e0-case.json",
             ROOT / "config/architecture/assurance-case.json",
             ROOT / "config/architecture/contract-catalogue.json",
             ROOT / "config/architecture/command-fault-case.json",
@@ -1173,6 +1287,32 @@ def main() -> None:
             "A failed deliberate-violation fixture is an expected checker detection, not a live-system failure. Missing evidence is unknown; not-run experiments are marked separately.",
         ]
     )
+    if deployment_evidence is not None:
+        lines.extend(
+            [
+                "",
+                "Functional rehearsal outcome: **"
+                + str(report["functional_rehearsal_outcome"])
+                + "**. These checks assess retained command/placement evidence; they do not override a functional rehearsal failure.",
+            ]
+        )
+        lines.extend(
+            [
+                "",
+                "## Selected two-cluster command checks",
+                "",
+                "Selected scope: **"
+                + report["deployment_overall"]
+                + "**. Whole-study obligations remain separate.",
+                "",
+                "| Check | Verdict |",
+                "| --- | --- |",
+            ]
+        )
+        lines.extend(
+            "| " + check["check"] + " | " + check["status"] + " |"
+            for check in report["deployment_checks"]
+        )
     lines.extend(["", "## Reasons requiring further evidence", ""])
     for rule in report["rules"]:
         reasons = list(

@@ -446,6 +446,11 @@ def resources(config: dict[str, Any], zone: str, host: str, image: str) -> list[
             )
         if d["kind"] != "Deployment":
             continue
+        # This functional fixture integrates all three sensor streams. Two
+        # serial pipeline consumers keep observations fresh on the local host;
+        # this fixed allocation is not an E1 scaling result.
+        if name == "uns-contextualizer-orchestrator":
+            d["spec"]["replicas"] = 2
         spec = d["spec"]["template"]["spec"]
         for c in spec["containers"]:
             if name in set(EDGE + CLOUD) - {"rabbitmq", "mosquitto", "nats"}:

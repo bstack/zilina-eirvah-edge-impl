@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-command-e0-v1",
+  "scope": "Selected command route across two local clusters; no universal conformance, calibrated WAN, all-flow semantics or full recovery claim.",
+  "actors": {
+    "actuation-signal-publisher": {"zone": "edge", "deployment": "actuation-signal-publisher"},
+    "actuation-event-validator": {"zone": "cloud", "deployment": "actuation-event-validator"},
+    "actuation-control-orchestrator": {"zone": "cloud", "deployment": "actuation-control-orchestrator"},
+    "broker-link-edge": {"zone": "edge", "deployment": "broker-link"},
+    "broker-link-cloud": {"zone": "cloud", "deployment": "broker-link"}
+  },
+  "excluded": ["full E2 semantics", "state/event recovery coverage", "mixed-load and scaling", "real cloud infrastructure", "unobserved clock excursions"]
+}
