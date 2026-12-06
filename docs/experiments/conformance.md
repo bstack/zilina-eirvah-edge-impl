@@ -459,3 +459,53 @@ Ruff, configured mypy and diff checks pass. No application image rebuild was nee
 ### Passing full rehearsal after observation-flow repair
 
 The final full-functional capture is results/two-cluster/2026-12-06T22-20-52-369007Z/rehearsal-2026-12-06T22-30-37-609134Z: all 37 checks pass and no automatic process checks are omitted. The corresponding assessment at results/conformance/2026-12-06T22-36-38-948245Z/report.md passes all 22 selected checks, including C08, under the recorded timing assumptions. The separate five-minute freshness check passes across 4,542 observations (median 0.432 s; p95 0.842 s; maximum 2.373 s). See two-cluster-local.md for the constrained callback processing, NATS CPU budget, contextualizer capacity and OPC UA reconnect repairs, final resource settings and retained failed runs. Wider E0/study obligations remain unknown.
+
+
+## Two-cluster contract and version compatibility
+
+Run this after deploying the current source build to the owned local fixture:
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_rehearsal.py --deployment results/two-cluster/<deployment-folder> --contracts
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence results/two-cluster/<deployment-folder>/<rehearsal-folder>
+```
+
+The compatibility profile is `config/architecture/two-cluster-contracts.json`.
+The report separates these checks:
+
+- **Catalogue:** the contracts, versions, sources and receivers match the paired logical architecture.
+- **Installed parsers:** seventeen contract models are checked inside a receiver pod in each cluster. Each has a supported version, unsupported version and missing-version case: 102 cases in total. Internal models currently default a missing version to 1.0; an explicit unsupported version is refused. Public observations require an explicit version.
+- **Observation meaning:** ten component cases and ten actual MQTT messages check version, unit, sensor, feature, property, type, topic binding and timestamp format. A correlated receiver log establishes receipt and contract acceptance/refusal. Contract validity is separate from freshness, ordering and duplicate acceptance.
+- **Command receivers:** twelve unsupported-version cases exercise the edge RabbitMQ ingress, cloud coordinator/validator/gateway and edge writer, including nested command and signed-evidence contracts. A timeout does not count as a refusal: the receiver must return or log a correlated ValidationError.
+- **No unintended actuation:** a normal version-1 command goes through the full route as the positive control. A sequence-fenced writer window, paired ledger query, native feedback and a distinct positive setpoint change must reconcile exactly that one write and no negative-case execution.
+
+Source adapters are temporarily paused for the compatibility phase, with the conveyor parked, to avoid mixing normal traffic with injected observations. Original adapter replica counts are restored even after a failure, and the full runner checks restored stream freshness. No queues, device journals or retained reports are purged.
+
+Parser probes import only contract modules. Importing an application service or execution logger in a read-only container probe can reset that process's journal metadata and is prohibited. Reports record pod UID, image identity, installed source hashes and ontology hash. Active signing keys and approval signatures are not retained in compatibility case payloads.
+
+The offline evaluator recomputes C03 catalogue/parser/receiver checks and C12 contract isolation from retained inputs; it does not trust a saved pass summary. Missing cases, receipt or attributable capture remain unknown. Contradictions fail. These are bounded local compatibility results, not E2 protocol-equivalence results, scalability measurements or proof for every supported deployment.
+
+The compatibility aggregate is `C03.version_compatibility`. It does not replace the wider `C03.full_semantics` obligation: the finite probes do not establish every contract field and industrial meaning across all flows.
+
+The OPC UA simulator counter records observed setpoint changes, not every native I/O call. The positive control therefore requests a distinct permitted value; incompatible commands request the earlier value. A complete writer journal establishes the number of write initiations, while native feedback and the change counter provide separate corroboration. Same-value writes cannot be counted from this metric alone.
+
+
+### Compatibility verification record
+
+The first full rehearsal, `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-06T23-09-16-398102Z`, passed all 39 functional checks and the parser/receiver cases, but failed the independent counter check. Its positive command repeated the current setpoint, which this simulator does not count as a setpoint change. The failed report is retained. Profile v2 makes the distinct-value positive control and counter semantics explicit; the journal check remains unchanged and still requires exactly one write initiation in the isolated window. Old evidence is not silently relabelled under the new profile.
+
+
+### Passing compatibility capture
+
+Deployment: `results/two-cluster/2026-12-06T23-03-55-704093Z`, image `eirvah-local-link:099da6de2884c3e8`.
+Full capture: `rehearsal-2026-12-06T23-19-13-603632Z/report.md`.
+
+- All 39 functional checks pass; no automatic process checks are omitted.
+- All six compatibility/evidence checks pass under profile `two-cluster-contracts-v2`.
+- The installed parser matrix contains 102 cases. Ten component observation cases, ten live MQTT cases and twelve live command-version refusals are retained separately.
+- The positive command changes the native setpoint from 22 C to 23 C. Final feedback remains 23 C; the simulator observes one setpoint change. The complete writer window contains only the positive command's write initiation, and no negative-case command enters the ledger.
+- All three source adapters return to their original replica counts, and restored observation freshness passes.
+
+The independent assessment is `results/conformance/2026-12-06T23-33-42-630462Z/report.md`. All new compatibility checks pass. Across the wider selected deployment checks, 27 pass and one remains unknown: the clock probe stopped (`Empty`) before the final positive command, leaving its deadline timing without bracketing probes. This capture does not establish that deadline check. Wider E0/study obligations also remain incomplete; no timing bounds were relaxed to obtain a pass.
+
+Validation: 72 focused script/evaluator regressions pass after the counter correction; the broader relevant suites passed 679 tests with eight skips before that capture-only correction. Ruff and configured mypy pass. The original plant and its history were not modified.

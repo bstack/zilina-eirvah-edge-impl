@@ -146,6 +146,11 @@ def main() -> None:
         action="store_true",
         help="Selected command/timing checks only; automatic process checks are explicitly not run",
     )
+    parser.add_argument(
+        "--contracts",
+        action="store_true",
+        help="Capture selected deployed contract/version and no-actuation cases",
+    )
     args = parser.parse_args()
     deployment = json.loads((args.deployment / "deployment.json").read_text())
     config = load(DEFAULT_CONFIG)
@@ -209,6 +214,7 @@ def main() -> None:
                     ("opcua-simulator", 4840),
                     ("modbus-simulator", 5020),
                     ("s7-simulator", 102),
+                    *([("nats", 4222), ("mosquitto", 1883)] if args.contracts else []),
                 ]
             }
             edge.native_ports.update(ports)
@@ -522,6 +528,30 @@ def main() -> None:
             # running to receipt remaining inspections. Never purge history.
             command("conveyor", "stop")
             time.sleep(2)
+            if args.contracts:
+                from two_cluster_contracts import capture_contracts
+
+                report["contracts"] = {}
+                capture_contracts(
+                    config,
+                    edge,
+                    ports,
+                    cloud_nats,
+                    amqp,
+                    cloud_secret,
+                    report["contracts"],
+                    scale,
+                    command,
+                )
+                report["contract_restoration_freshness"] = asyncio.run(
+                    capture_freshness(mqtt, deb64(cloud_secret["data"]["mqtt-observer-password"]))
+                )
+                check(
+                    report,
+                    "Observation streams restored after contract probes",
+                    report["contract_restoration_freshness"]["status"] == "pass",
+                    report["contract_restoration_freshness"],
+                )
             report["gateway_metrics"] = {
                 zone: kube(
                     config[zone],
@@ -590,6 +620,7 @@ def main() -> None:
             report["ledger_query_ids"] = list(
                 dict.fromkeys(
                     [c["command"]["correlation_id"] for c in report["commands"]]
+                    + report.get("contracts", {}).get("ledger_ids", [])
                     + [
                         report[key]["command"]["correlation_id"]
                         for key in ("initial_park", "invalid_approval")
@@ -639,6 +670,29 @@ def main() -> None:
         ]
         (output / "report.md").write_text("\n".join(lines) + "\n")
         print(f"[two-cluster] outcome={report['outcome']} output={output}", flush=True)
+    if args.contracts and report["outcome"] == "pass":
+        from contract_checks import checks as contract_checks
+        from deployment_evidence import read_package
+
+        package, _ = read_package(output)
+        verdicts = contract_checks(package)
+        report["contract_checks"] = verdicts
+        if not verdicts or any(v["status"] != "pass" for v in verdicts):
+            report["outcome"] = (
+                "failed" if any(v["status"] == "fail" for v in verdicts) else "unknown"
+            )
+        (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        markdown = (output / "report.md").read_text()
+        markdown = markdown.replace("Outcome: **pass**.", f"Outcome: **{report['outcome']}**.")
+        (output / "report.md").write_text(markdown)
+        with (output / "report.md").open("a") as document:
+            document.write("\n## Contract compatibility assessment\n\n")
+            document.write(
+                "\n".join("- " + v["check"] + ": " + v["status"] for v in verdicts) + "\n"
+            )
+        print(
+            "[contracts] " + ", ".join(v["check"] + "=" + v["status"] for v in verdicts), flush=True
+        )
     if report["outcome"] != "pass":
         raise SystemExit(1)
 

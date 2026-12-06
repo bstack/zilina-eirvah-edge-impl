@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-contracts-v2",
+  "scope": "Selected catalogue and installed parsers plus live public-observation and command receiver checks; not E2 protocol equivalence or universal compatibility.",
+  "model_names": [
+    "raw",
+    "normalized",
+    "contextualized",
+    "publish",
+    "envelope",
+    "command",
+    "authenticated",
+    "approved",
+    "validation",
+    "write_result",
+    "inspection",
+    "receipt",
+    "evidence",
+    "outcome_approve",
+    "outcome_reject",
+    "outcome_pending",
+    "outcome_unknown"
+  ],
+  "model_modes": [
+    "supported",
+    "unsupported",
+    "legacy_missing"
+  ],
+  "public_modes": [
+    "supported",
+    "unsupported_version",
+    "missing_version",
+    "wrong_unit",
+    "wrong_sensor",
+    "wrong_feature",
+    "wrong_property",
+    "wrong_type",
+    "wrong_topic",
+    "naive_time"
+  ],
+  "wire_cases": [
+    "edge_command_version",
+    "coordinator_envelope_version",
+    "validator_envelope_version",
+    "validator_authenticated_version",
+    "validator_command_version",
+    "validator_identity_version",
+    "cloud_write_envelope_version",
+    "cloud_write_approved_version",
+    "writer_envelope_version",
+    "writer_approved_version",
+    "writer_command_version",
+    "writer_evidence_version"
+  ],
+  "positive_control": "One full-route v1 command to a distinct permitted setpoint (23 C, or 24 C when initially 23 C); negative commands carry the previous value.",
+  "native_counter": "Observed setpoint changes only; complete writer journals establish all write initiations."
+}

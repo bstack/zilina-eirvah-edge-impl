@@ -15,7 +15,7 @@ from eirvah_contracts.actuation import ActuationRequest
 from eirvah_contracts.authorization import require_key
 from eirvah_contracts.inspection import BottleInspection, sign_receipt
 from eirvah_contracts.observation import load_bindings, validate_observation
-from eirvah_contracts.ulid import generate_correlation_id
+from eirvah_contracts.ulid import generate_correlation_id, is_valid_correlation_id
 from eirvah_controls.recovery import ConsumerStore
 from eirvah_observability.execution import record_command
 from eirvah_observability.logging import configure_logging
@@ -226,7 +226,19 @@ class DecisionAgentRuntime:
     ) -> ActuationRequest | None:
         self._receipt_event = None
         if self._bindings is not None:
-            validate_observation(topic, payload, self._bindings)
+            cid = payload.get("eirvah:correlationId")
+            cid = cid if isinstance(cid, str) and is_valid_correlation_id(cid) else "invalid"
+            try:
+                validate_observation(topic, payload, self._bindings)
+            except (ValueError, KeyError, TypeError) as exc:
+                _log.warning(
+                    "observation_contract_refused",
+                    correlation_id=cid,
+                    topic=topic,
+                    error_type=type(exc).__name__,
+                )
+                raise
+            _log.info("observation_contract_valid", correlation_id=cid, topic=topic)
         self._report(self._rejections.expire(now))
         state_topic = topic in (
             self._settings.subscribe_topic,

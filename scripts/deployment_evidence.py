@@ -526,6 +526,10 @@ def check_package(
             {"missing": native_missing, "errors": native_errors},
         )
     )
+    if "contracts" in run:
+        from contract_checks import checks as contract_checks
+
+        checks.extend(contract_checks(package))
     # Cross-cluster issue-before-write is independently checked by check_execution
     # using the same signed ticket fingerprint and verified writer receipt.
     return checks, closed

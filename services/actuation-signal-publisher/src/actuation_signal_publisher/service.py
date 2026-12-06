@@ -23,7 +23,7 @@ from eirvah_contracts.authorization import (
     require_key,
     verify_evidence,
 )
-from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope
+from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_observability.execution import record_command
 from eirvah_observability.health import HealthApp
 from eirvah_observability.logging import configure_logging
@@ -150,7 +150,7 @@ class SignalPublisherWorker:
         await asyncio.get_event_loop().create_future()
 
     async def _handle(self, msg: Msg) -> None:
-        correlation_id = "UNKNOWN"
+        correlation_id = response_correlation_id(msg.data)
         token: str | None = None
         req = None
         try:

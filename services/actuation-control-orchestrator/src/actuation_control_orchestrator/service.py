@@ -9,7 +9,7 @@ import structlog
 import uvicorn
 from eirvah_bus.client import BusClient
 from eirvah_bus.consumer import subscribe_queue_group
-from eirvah_contracts.envelope import NATSEnvelope
+from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_observability.health import HealthApp
 from eirvah_observability.logging import configure_logging
 from nats.aio.msg import Msg
@@ -64,7 +64,19 @@ class ActuationOrchestratorRuntime:
         try:
             envelope = NATSEnvelope.model_validate_json(msg.data)
         except Exception as exc:
-            _log.warning("invalid_ingress_message", error=str(exc))
+            _log.warning("invalid_ingress_message", error_type=type(exc).__name__)
+            if msg.reply:
+                await msg.respond(
+                    NATSEnvelope(
+                        correlation_id=response_correlation_id(msg.data),
+                        status="error",
+                        error=EnvelopeError(
+                            kind=type(exc).__name__, message="invalid ingress contract"
+                        ),
+                    )
+                    .model_dump_json()
+                    .encode()
+                )
             return
         await run_actuation_pipeline(
             envelope=envelope,

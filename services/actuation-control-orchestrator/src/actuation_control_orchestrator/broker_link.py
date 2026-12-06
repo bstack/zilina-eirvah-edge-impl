@@ -27,7 +27,7 @@ from eirvah_contracts.authorization import (
     sign_ingress,
     verify_evidence,
 )
-from eirvah_contracts.envelope import NATSEnvelope
+from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_observability.execution import record_command
 from eirvah_observability.health import HealthApp
 from eirvah_observability.logging import configure_logging
@@ -40,7 +40,11 @@ WRITES = "eirvah.link.writes"
 REPLIES = "eirvah.link.replies"
 RESULTS = "eirvah.link.results"
 WRITE_SUBJECT = "act.work.write_signal"
-QUEUE_ARGUMENTS: dict[str, Any] = {"x-max-length": 256, "x-overflow": "reject-publish", "x-message-ttl": 60000}
+QUEUE_ARGUMENTS: dict[str, Any] = {
+    "x-max-length": 256,
+    "x-overflow": "reject-publish",
+    "x-message-ttl": 60000,
+}
 _log = structlog.get_logger("broker-link")
 
 
@@ -106,7 +110,22 @@ class BrokerLink:
 
     async def cloud_write(self, msg: Msg, exchange: Any) -> None:
         """Translate local NATS request/reply into correlated RabbitMQ messages."""
-        approved_command(msg.data)
+        try:
+            approved_command(msg.data)
+        except (ValueError, TypeError) as exc:
+            self.handled.labels(flow="write", outcome="refused").inc()
+            await msg.respond(
+                NATSEnvelope(
+                    correlation_id=response_correlation_id(msg.data),
+                    status="error",
+                    error=EnvelopeError(
+                        kind=type(exc).__name__, message="invalid approved-write contract"
+                    ),
+                )
+                .model_dump_json()
+                .encode()
+            )
+            return
         if len(self.pending) >= 64:
             self.handled.labels(flow="write", outcome="capacity").inc()
             return  # The coordinator reports missing evidence as unknown.
@@ -139,9 +158,15 @@ class BrokerLink:
             if message.user_id != "broker-link":
                 raise ValueError("untrusted forwarding account")
             command = verify_request(message.body, self.key)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as exc:
             await message.reject(requeue=False)
             self.handled.labels(flow="request", outcome="refused").inc()
+            _log.warning(
+                "broker_request_refused",
+                mode=self.mode,
+                correlation_id=response_correlation_id(message.body),
+                error_type=type(exc).__name__,
+            )
             return
         async with message.process(requeue=True):
             record_command(
@@ -158,9 +183,15 @@ class BrokerLink:
     async def edge_request(self, message: Any, remote: Any) -> None:
         try:
             envelope = authenticate_request(message.body, message.user_id, self.key)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as exc:
             await message.reject(requeue=False)
             self.handled.labels(flow="request", outcome="refused").inc()
+            _log.warning(
+                "broker_request_refused",
+                mode=self.mode,
+                correlation_id=response_correlation_id(message.body),
+                error_type=type(exc).__name__,
+            )
             return
         async with message.process(requeue=True):
             await remote.publish(

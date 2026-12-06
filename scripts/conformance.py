@@ -1223,6 +1223,15 @@ def main() -> None:
             "C13.declared_placement",
             "C13.runtime_placement",
         ]
+        if "contracts" in deployment_evidence.get("run", {}):
+            selected += [
+                "C03.catalogue",
+                "C03.installed_versions",
+                "C03.public_receivers",
+                "C03.command_receivers",
+                "C12.contract_isolation",
+                "C03.version_compatibility",
+            ]
         report["deployment_checks"] = [
             {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
         ]
@@ -1245,6 +1254,10 @@ def main() -> None:
             ROOT / "scripts/assurance_checks.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_contracts.py",
+            ROOT / "scripts/contract_parser_probe.py",
+            ROOT / "scripts/contract_checks.py",
+            ROOT / "config/architecture/two-cluster-contracts.json",
             ROOT / "config/architecture/two-cluster-timing.json",
             ROOT / "config/architecture/two-cluster-e0-case.json",
             ROOT / "config/architecture/assurance-case.json",

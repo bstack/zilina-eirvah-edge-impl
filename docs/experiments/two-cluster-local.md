@@ -207,3 +207,10 @@ claim. Run a longer read-only freshness check with:
 ```powershell
 uv run python scripts/observation_freshness.py --deployment PATH_TO_DEPLOYMENT --duration 300
 ```
+
+
+## Compatibility rehearsal
+
+Add `--contracts` to the full rehearsal to capture the installed-version matrix, live observation/command refusals and writer isolation checks. See [the compatibility protocol](conformance.md#two-cluster-contract-and-version-compatibility) for the case counts, source pause/restoration, evidence requirements and limits.
+
+The full compatibility rehearsal at `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-06T23-19-13-603632Z` passes all 39 functional checks and all six compatibility checks. The independent E0 assessment retains an unknown final-command deadline check after a stopped clock probe; see the verification record in conformance.md.

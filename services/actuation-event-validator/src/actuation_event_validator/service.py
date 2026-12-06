@@ -20,7 +20,7 @@ from eirvah_contracts.authorization import (
     sign_approval,
     verify_evidence,
 )
-from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope
+from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_contracts.signals import SignalValueType
 from eirvah_observability.execution import record_command
 from eirvah_observability.health import HealthApp
@@ -122,7 +122,7 @@ class ValidatorWorker:
         await asyncio.get_event_loop().create_future()
 
     async def _handle(self, msg: Msg) -> None:
-        correlation_id = "UNKNOWN"
+        correlation_id = response_correlation_id(msg.data)
         try:
             envelope = NATSEnvelope.model_validate_json(msg.data)
             correlation_id = envelope.correlation_id
