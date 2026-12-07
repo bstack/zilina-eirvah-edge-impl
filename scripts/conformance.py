@@ -1232,6 +1232,8 @@ def main() -> None:
                 "C12.contract_isolation",
                 "C03.version_compatibility",
             ]
+        if "assurance" in deployment_evidence.get("run", {}):
+            selected += ["C03.full_semantics", "C09.complete_history"]
         report["deployment_checks"] = [
             {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
         ]
@@ -1252,8 +1254,11 @@ def main() -> None:
             ROOT / "scripts/recovery_checks.py",
             ROOT / "scripts/fault_checks.py",
             ROOT / "scripts/assurance_checks.py",
+            ROOT / "scripts/assurance_components.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_assurance.py",
+            ROOT / "config/architecture/two-cluster-assurance.json",
             ROOT / "scripts/two_cluster_contracts.py",
             ROOT / "scripts/contract_parser_probe.py",
             ROOT / "scripts/contract_checks.py",

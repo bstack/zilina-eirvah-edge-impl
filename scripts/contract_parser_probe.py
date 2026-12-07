@@ -98,7 +98,16 @@ def probe(plan: dict[str, Any]) -> dict[str, Any]:
                     "input": row["input"],
                 }
             )
+        observations = []
+        for row in plan.get("observations", []):
+            try:
+                validate_observation(row["topic"], row["packet"], bindings)
+                accepted = True
+            except (ValueError, KeyError, TypeError):
+                accepted = False
+            observations.append({**row, "accepted": accepted})
         result.update(
+            observations=observations,
             public_cases=public_cases,
             bindings=bindings,
             ontology_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),

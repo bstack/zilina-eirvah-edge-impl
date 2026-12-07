@@ -530,6 +530,10 @@ def check_package(
         from contract_checks import checks as contract_checks
 
         checks.extend(contract_checks(package))
+    if "assurance" in run:
+        from two_cluster_assurance import checks as assurance_checks
+
+        checks.extend(assurance_checks(package, checks))
     # Cross-cluster issue-before-write is independently checked by check_execution
     # using the same signed ticket fingerprint and verified writer receipt.
     return checks, closed

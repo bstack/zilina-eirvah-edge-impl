@@ -78,13 +78,17 @@ def parser_samples() -> dict[str, Any]:
     return samples
 
 
-def parsers(config: dict[str, Any], zone: str, component: str) -> dict[str, Any]:
+def parsers(
+    config: dict[str, Any], zone: str, component: str, *, semantics: bool = False
+) -> dict[str, Any]:
     samples = parser_samples()
     plan = {
         "models": samples,
         "public": zone == "edge",
         "public_cases": contract_capture()["public_cases"],
     }
+    if semantics and zone == "edge":
+        plan["observations"] = contract_capture()["observations"]
     before = actor(config, zone, component)
     source = (ROOT / "scripts/contract_parser_probe.py").read_text()
     observed = json.loads(
@@ -248,6 +252,8 @@ def capture_contracts(
     data: dict[str, Any],
     scale: Callable[..., None],
     positive: Callable[..., Any],
+    *,
+    semantics: bool = False,
 ) -> None:
     plan = json.loads(PROFILE.read_text())
     data.update(
@@ -289,7 +295,7 @@ def capture_contracts(
             ("edge", "decision-agent-stub"),
             ("cloud", "actuation-event-validator"),
         ):
-            data["component_probes"][zone] = parsers(config, zone, component)
+            data["component_probes"][zone] = parsers(config, zone, component, semantics=semantics)
         writer = actor(config, "edge", "actuation-signal-publisher")
         data["writer_source"] = writer
         data["writer_start"] = edge.probe(writer["pod"], "actuation-signal-publisher", 0)

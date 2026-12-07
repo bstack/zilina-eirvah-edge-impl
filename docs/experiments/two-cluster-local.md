@@ -219,3 +219,8 @@ The full compatibility rehearsal at `results/two-cluster/2026-12-06T23-03-55-704
 The clock collector now reconnects after transport interruption. Add `--interrupt-clock-probe` to a local rehearsal to terminate its private clock connection and check recovery. See [the timing recovery protocol](conformance.md#clock-transport-recovery--7-december-2026) for the command, retained diagnostics and unchanged evidence bounds.
 
 Verified timing recovery: `rehearsal-2026-12-07T08-12-20-267227Z` under deployment `2026-12-06T23-03-55-704093Z` passes all 33 selected checks, including a forced clock-connection interruption. Assessment `results/conformance/2026-12-07T08-16-12-362080Z` calibrates all 64 writer records and passes all 22 selected deployment checks, including deadlines. This is the command/timing profile; automatic process checks are explicitly not run.
+
+
+Add `--assurance` to the full rehearsal to include all-binding C03 semantic checks, four live receiver-topic samples and C09 isolated retention/recovery checks bound to the current writer. This includes `--contracts`; it cannot be combined with `--command-timing-only`. See [the C03/C09 protocol](conformance.md#two-cluster-c03c09-assurance).
+
+Verified C03/C09 assurance: `rehearsal-2026-12-07T08-56-36-879054Z` passes all 41 functional checks and all 30 selected deployment checks. Assessment `results/conformance/2026-12-07T09-04-30-681815Z` passes C03/C09 for the selected profile and calibrates all 112 writer records; C04/C05/C06/C10/C11 remain separate obligations. See conformance.md for evidence scope and the retained incomplete first attempt.

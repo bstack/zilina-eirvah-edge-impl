@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-assurance-v1",
+  "scope": "Finite selected C03 semantics and C09 retained-history checks bound to one current two-cluster realization; not E2 protocol equivalence or a retention-duration live soak.",
+  "live_topics": [
+    "uniza/zilina/factory1/line_a/conveyor/belt_01/speed_setpoint",
+    "uniza/zilina/factory1/line_a/reject_station/reject_counter_01/reject_count",
+    "uniza/zilina/factory1/line_a/reject_station/rejector_01/last_rejected_bottle",
+    "uniza/zilina/factory1/line_a/inspector/inspector_01/bottle_inspection"
+  ],
+  "retention_seconds": 86400,
+  "ledger_path": "/var/lib/eirvah/commands.sqlite3",
+  "ledger_source": "services/actuation-signal-publisher/src/actuation_signal_publisher/ledger.py"
+}

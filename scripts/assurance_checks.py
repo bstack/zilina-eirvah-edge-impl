@@ -107,6 +107,40 @@ def retention_valid(component: dict[str, Any]) -> bool:
     return states["preparing"]["old_token_refused"] is True
 
 
+def public_samples_valid(
+    bindings: dict[str, Any], samples: list[dict[str, Any]], *, require_all: bool = False
+) -> bool:
+    """Independent identity/unit/type checks shared by the assurance realizations."""
+    if require_all and (
+        len(samples) != len(bindings) or {r["topic"] for r in samples} != set(bindings)
+    ):
+        return False
+    for sample in samples:
+        topic, packet = sample["topic"], sample["packet"]
+        binding = bindings[topic]
+        if (
+            packet["eirvah:schemaVersion"] != "1.0"
+            or packet["eirvah:valueType"] != binding["value_type"]
+            or packet["eirvah:unit"] != binding["unit"]
+        ):
+            return False
+        for field, key in [
+            ("sosa:madeBySensor", "sensor"),
+            ("sosa:hasFeatureOfInterest", "feature"),
+            ("sosa:observedProperty", "property"),
+        ]:
+            if packet[field]["@id"] != binding[key]:
+                return False
+        if datetime.fromisoformat(packet["sosa:resultTime"]).tzinfo is None:
+            return False
+        allowed = {"double": (int, float), "int64": (int,), "string": (str,), "bool": (bool,)}[
+            binding["value_type"]
+        ]
+        if type(packet["sosa:hasSimpleResult"]) not in allowed:
+            return False
+    return True
+
+
 def check_assurance(
     package: dict[str, Any] | None,
     records: list[dict[str, Any]],
@@ -340,32 +374,9 @@ def check_assurance(
         }
         if set(live) != expected_live:
             return False
-        for sample in samples + [{"topic": t, "packet": p} for t, p in live.items()]:
-            topic = sample["topic"]
-            packet = sample["packet"]
-            binding = bindings[topic]
-            if (
-                packet["eirvah:schemaVersion"] != "1.0"
-                or packet["eirvah:valueType"] != binding["value_type"]
-                or packet["eirvah:unit"] != binding["unit"]
-            ):
-                return False
-            for field, key in [
-                ("sosa:madeBySensor", "sensor"),
-                ("sosa:hasFeatureOfInterest", "feature"),
-                ("sosa:observedProperty", "property"),
-            ]:
-                if packet[field]["@id"] != binding[key]:
-                    return False
-            if datetime.fromisoformat(packet["sosa:resultTime"]).tzinfo is None:
-                return False
-            value = packet["sosa:hasSimpleResult"]
-            allowed = {"double": (int, float), "int64": (int,), "string": (str,), "bool": (bool,)}[
-                binding["value_type"]
-            ]
-            if type(value) not in allowed:
-                return False
-        return True
+        return public_samples_valid(
+            bindings, samples + [{"topic": t, "packet": p} for t, p in live.items()]
+        )
 
     add(
         "C03.full_semantics",

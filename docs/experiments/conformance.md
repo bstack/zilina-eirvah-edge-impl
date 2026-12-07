@@ -539,3 +539,39 @@ Independent assessment: `results/conformance/2026-12-07T08-16-12-362080Z/report.
 - The wider E0 study remains unknown for its other obligations. This selected timing profile explicitly omits automatic warmer/rejection checks; it does not replace the earlier full-functional and compatibility capture or repair missing timestamps in old evidence.
 
 Validation: the script suite passes 605 tests with eight skips, including recovery regressions for timeout, EOF, broken pipe, stale replies and invalid/missing calibration evidence. Ruff, configured mypy and diff checks pass. No application rebuild or cluster recreation was required.
+
+
+## Two-cluster C03/C09 assurance
+
+Run the full profile with the current owned fixture:
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_rehearsal.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z --assurance --interrupt-clock-probe
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence results/two-cluster/2026-12-06T23-03-55-704093Z/<new-rehearsal-folder>
+```
+
+`--assurance` includes the existing compatibility phase and requires the full functional profile. Its prospective scope is pinned in `config/architecture/two-cluster-assurance.json`. It does not import an old single-cluster pass summary or remove the guard against mixing unrelated realizations.
+
+C03 reuses the standalone assurance meaning checker. Every selected ontology binding is exercised against the parser installed in the edge receiver, with complete topic coverage and independent checks of signal identity, feature/property, units, type, version and timestamp format. Four actual MQTT topics are captured during production: conveyor speed, reject count, last rejected bottle and inspection events. Their correlation IDs must have matching successful validation receipts from that same deployed receiver. The ontology, parser code, pod UID and image remain bound to the paired compatibility capture. These are selected namespace/contract semantics; protocol-equivalence claims still belong to C04/E2.
+
+C09 reuses the production-ledger retention capture and its independent oracle: immediately before, at and after retention expiry, plus recovery from preparing, started and completed states. This uses an explicitly injected clock and a separate database under the rehearsal output. It never opens or changes the live ledger. The captured ledger source hash must match the host implementation and deployed writer, and the deployed retention setting, path, pod/image and ledger volume must agree with the paired command journals. The bounded live history must include an immutable exact replay without a second application initiation. This is not a 24-hour live soak or a universal execution-history proof.
+
+Both the rehearsal and offline evaluator report `C03.full_semantics` and `C09.complete_history` separately. Missing bindings, receiver receipts, source identity or component evidence remain unknown; observed contradictions fail. The other E0 obligations remain separate. Existing captures without this assurance evidence retain their previous scope.
+
+
+The first assurance rehearsal, `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-07T08-45-39-895572Z`, passed C09 but retained C03 as unknown because its first four broker samples preceded the decision receiver's active subscriptions; their validation receipts were absent. That capture remains unchanged. Collection now waits for actual receiver activity on all four selected topics before selecting new broker samples. Each selected sample still requires its own matching validation receipt; pod Ready status is not substituted for receiver evidence.
+
+
+### Verified C03/C09 two-cluster assurance — 7 December 2026
+
+Successful capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-07T08-56-36-879054Z/report.md`.
+Independent assessment: `results/conformance/2026-12-07T09-04-30-681815Z/report.md`.
+
+- All 41 functional checks pass, including both automatic warmer transitions, bottle rejection, broker/gateway recovery, clock reconnection and adapter restoration. No automatic checks were omitted.
+- All 30 selected deployment checks pass. C03 and C09 now pass for the pinned selected assurance profile; eight rule families pass and five remain unknown (C04, C05, C06, C10, C11).
+- C03 retains 30 all-binding installed-parser probes and four actual topic samples with four matching receiver-validation receipts. Existing supported/unsupported/legacy version and live refusal checks also pass.
+- C09 retains the reused before/boundary/after retention tests and preparing/started/completed recovery tests on an isolated production-ledger database. Source hashes, writer settings, pod/image and ledger volume match the paired live command history, including exact replay without a second initiation.
+- All 112 writer records calibrate successfully with no timing issues or uncalibrated records. Timing bounds and command deadlines were not relaxed.
+- The first incomplete semantic capture remains retained. Fresh receiver-qualified samples establish the successful result; missing old receipts were not reconstructed or relabelled.
+
+Validation: 629 script tests pass with eight skips, including the new assurance and receiver-readiness regressions. The assurance CLI test isolates process-injected Git config overrides after an earlier suite run exposed an incomplete inherited configuration. Ruff, configured mypy and diff checks pass. No application-image rebuild, cluster recreation or live-ledger modification was required.

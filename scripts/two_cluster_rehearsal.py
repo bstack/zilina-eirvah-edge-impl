@@ -156,7 +156,18 @@ def main() -> None:
         action="store_true",
         help="Terminate only this capture's kubectl clock stream and verify recovery",
     )
+    parser.add_argument(
+        "--assurance",
+        action="store_true",
+        help="Include current C03 all-binding semantics and C09 isolated retention assurance",
+    )
     args = parser.parse_args()
+    if args.assurance:
+        if args.command_timing_only:
+            parser.error(
+                "assurance requires the full functional profile with live inspection delivery"
+            )
+        args.contracts = True
     deployment = json.loads((args.deployment / "deployment.json").read_text())
     config = load(DEFAULT_CONFIG)
     if deployment["config"] != config:
@@ -486,6 +497,10 @@ def main() -> None:
                 scale(config, "edge", "decision-agent-stub", original_decision)
                 original_decision = None
                 command("conveyor", "start")
+                if args.assurance:
+                    from two_cluster_assurance import live_capture
+
+                    report["assurance"] = {"live": live_capture(config, ports["mosquitto"])}
                 for speed, expected in ((0.7, 26.0), (0.4, 22.0)):
                     command("conveyor", "speed", speed)
                     trial: dict[str, Any] = {
@@ -582,7 +597,12 @@ def main() -> None:
                     report["contracts"],
                     scale,
                     command,
+                    semantics=args.assurance,
                 )
+                if args.assurance:
+                    from two_cluster_assurance import component_capture
+
+                    report["assurance"]["retention"] = component_capture(config, output)
                 report["contract_restoration_freshness"] = asyncio.run(
                     capture_freshness(mqtt, deb64(cloud_secret["data"]["mqtt-observer-password"]))
                 )
@@ -716,8 +736,22 @@ def main() -> None:
 
         package, _ = read_package(output)
         verdicts = contract_checks(package)
-        report["contract_checks"] = verdicts
-        if not verdicts or any(v["status"] != "pass" for v in verdicts):
+        report["contract_checks"] = list(verdicts)
+        if args.assurance:
+            from deployment_evidence import check_package
+
+            all_checks, _ = check_package(package, package["manifest"])
+            assurance_verdicts = [
+                v
+                for v in all_checks
+                if v["check"] in ("C03.full_semantics", "C09.complete_history")
+            ]
+            report["assurance_checks"] = assurance_verdicts
+            verdicts = verdicts + assurance_verdicts
+        missing_assurance = args.assurance and {
+            v["check"] for v in report.get("assurance_checks", [])
+        } != {"C03.full_semantics", "C09.complete_history"}
+        if missing_assurance or not verdicts or any(v["status"] != "pass" for v in verdicts):
             report["outcome"] = (
                 "failed" if any(v["status"] == "fail" for v in verdicts) else "unknown"
             )
