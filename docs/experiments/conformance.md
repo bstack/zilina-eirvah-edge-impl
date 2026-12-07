@@ -509,3 +509,33 @@ Full capture: `rehearsal-2026-12-06T23-19-13-603632Z/report.md`.
 The independent assessment is `results/conformance/2026-12-06T23-33-42-630462Z/report.md`. All new compatibility checks pass. Across the wider selected deployment checks, 27 pass and one remains unknown: the clock probe stopped (`Empty`) before the final positive command, leaving its deadline timing without bracketing probes. This capture does not establish that deadline check. Wider E0/study obligations also remain incomplete; no timing bounds were relaxed to obtain a pass.
 
 Validation: 72 focused script/evaluator regressions pass after the counter correction; the broader relevant suites passed 679 tests with eight skips before that capture-only correction. Ruff and configured mypy pass. The original plant and its history were not modified.
+
+
+## Clock transport recovery — 7 December 2026
+
+A delayed response previously stopped the private clock collector permanently. It now reconnects after a reply timeout, EOF or broken pipe. Each connection has its own response queue, so a delayed response from an old connection cannot be reused on the new one. Reports retain the accepted sample sequence, transport attempt, connection number and interruption diagnostics.
+
+This changes collection reliability, not the timing model. The same writer pod identity and clock domain are required across connections. Every writer record still needs actual bracketing samples within the existing five-second limit. A missing or wide bracket remains unknown; an interruption is never filled with an invented timestamp. Fatal errors and capacity exhaustion remain explicit. Old captures are unchanged.
+
+To exercise recovery against the owned local fixture:
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_rehearsal.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z --command-timing-only --interrupt-clock-probe
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence results/two-cluster/2026-12-06T23-03-55-704093Z/<new-rehearsal-folder>
+```
+
+The interruption flag terminates only this run's private kubectl clock connection. It waits for fresh samples from a replacement connection, then submits a fresh command. It does not restart the writer, alter host/device clocks or weaken deadlines. This is the selected command/timing profile: automatic warmer and bottle-rejection checks are reported as not run, and the capture must not be presented as a new full-functional rehearsal.
+
+
+### Verified recovery and timing rerun
+
+Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-07T08-12-20-267227Z/report.md`.
+Independent assessment: `results/conformance/2026-12-07T08-16-12-362080Z/report.md`.
+
+- All 33 selected rehearsal checks pass, including the deliberate clock-connection interruption and a fresh command after recovery.
+- The collector retains 730 samples across two transport sessions, one interruption and no terminal collection errors. The replaced connection's queued replies are not used in the replacement session.
+- All 64 writer records have valid clock brackets. No writer records remain uncalibrated; the timing assessment has no issues. Derived uncertainty ranges from approximately 49 to 63 milliseconds under the existing causal-clock assumptions.
+- All 22 selected deployment checks pass, including C08 command deadlines. The five-second maximum clock bracket and command deadlines are unchanged.
+- The wider E0 study remains unknown for its other obligations. This selected timing profile explicitly omits automatic warmer/rejection checks; it does not replace the earlier full-functional and compatibility capture or repair missing timestamps in old evidence.
+
+Validation: the script suite passes 605 tests with eight skips, including recovery regressions for timeout, EOF, broken pipe, stale replies and invalid/missing calibration evidence. Ruff, configured mypy and diff checks pass. No application rebuild or cluster recreation was required.

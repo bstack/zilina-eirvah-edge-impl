@@ -14,6 +14,7 @@ import queue
 import subprocess
 import threading
 import time
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "config/architecture/two-cluster-timing.json"
 CLOCK_PROBE = """
 import json,math,os,sys,time
+from contextlib import suppress
 from pathlib import Path
 try:
  domain='linux-monotonic:'+Path('/proc/sys/kernel/random/boot_id').read_text().strip()+':'+os.readlink('/proc/self/ns/time')
@@ -57,13 +59,14 @@ def reference_clock() -> dict[str, Any]:
 
 
 class ClockCapture:
-    """One persistent kubectl exec; startup cost is excluded from later probes."""
+    """Persistent probes, reconnecting after transport loss without filling gaps."""
 
     def __init__(self, source: dict[str, Any]) -> None:
         self.source = {k: source[k] for k in ("component", "context", "namespace", "pod", "uid")}
         self.policy = profile()
         self.samples: list[dict[str, Any]] = []
         self.errors: list[str] = []
+        self.interruptions: list[dict[str, Any]] = []
         self.stopped = threading.Event()
         self.ready = threading.Event()
         self.process: subprocess.Popen[str] | None = None
@@ -75,63 +78,119 @@ class ClockCapture:
         if not self.ready.wait(20):
             self.errors.append("clock probe startup unavailable")
 
-    def _run(self) -> None:
-        lines: queue.Queue[str] = queue.Queue(maxsize=2)
-        try:
-            self.process = subprocess.Popen(
-                [
-                    "kubectl",
-                    "--context",
-                    self.source["context"],
-                    "-n",
-                    self.source["namespace"],
-                    "exec",
-                    "-i",
-                    self.source["pod"],
-                    "--",
-                    "python",
-                    "-u",
-                    "-c",
-                    CLOCK_PROBE,
-                ],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                bufsize=1,
-            )
-            process = self.process
-            assert process.stdout is not None and process.stdin is not None
+    def _open(self) -> tuple[subprocess.Popen[str], queue.Queue[str | None]]:
+        process = subprocess.Popen(
+            [
+                "kubectl",
+                "--context",
+                self.source["context"],
+                "-n",
+                self.source["namespace"],
+                "exec",
+                "-i",
+                self.source["pod"],
+                "--",
+                "python",
+                "-u",
+                "-c",
+                CLOCK_PROBE,
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+        )
+        self.process = process
+        lines: queue.Queue[str | None] = queue.Queue(maxsize=2)
 
-            def read_lines() -> None:
-                assert process.stdout is not None
+        def read_lines() -> None:
+            assert process.stdout is not None
+            try:
                 for line in process.stdout:
-                    try:
-                        lines.put(line, timeout=1)
-                    except queue.Full:
-                        return
+                    lines.put(line, timeout=1)
+            except (OSError, ValueError, queue.Full):
+                pass
+            finally:
+                with suppress(queue.Full):
+                    lines.put(None, timeout=1)
 
-            threading.Thread(target=read_lines, daemon=True).start()
-            for sequence in range(1, self.policy["capacity"] + 1):
+        threading.Thread(target=read_lines, daemon=True).start()
+        return process, lines
+
+    def _close(self, process: subprocess.Popen[str]) -> None:
+        if process.poll() is None:
+            process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=3)
+        for stream in (process.stdin, process.stdout):
+            if stream is not None:
+                with suppress(OSError):
+                    stream.close()
+        if self.process is process:
+            self.process = None
+
+    def _run(self) -> None:
+        process = None
+        lines = None
+        session = 0
+        first_in_session = False
+        try:
+            for attempt in range(1, self.policy["capacity"] + 1):
                 if self.stopped.is_set():
                     break
                 before = reference_clock()
-                process.stdin.write(json.dumps({"sequence": sequence}) + "\n")
-                process.stdin.flush()
-                raw = lines.get(timeout=15 if sequence == 1 else 3)
-                after = reference_clock()
+                try:
+                    if process is None:
+                        process, lines = self._open()
+                        session += 1
+                        first_in_session = True
+                    assert process.stdin is not None and lines is not None
+                    # The causal bracket includes connection startup on a new session.
+                    process.stdin.write(json.dumps({"sequence": attempt}) + "\n")
+                    process.stdin.flush()
+                    raw = lines.get(timeout=15 if first_in_session else 3)
+                    if raw is None:
+                        raise EOFError("clock stream closed")
+                    after = reference_clock()
+                except (queue.Empty, OSError, EOFError) as exc:
+                    if not self.stopped.is_set():
+                        self.interruptions.append(
+                            {
+                                "transport_sequence": attempt,
+                                "session": session,
+                                "error_type": type(exc).__name__,
+                                "client_before": before,
+                                "client_after": reference_clock(),
+                                "after_sample": len(self.samples),
+                            }
+                        )
+                    # Discard the entire transport and its private response queue.
+                    # A late reply cannot be mistaken for a probe on the next session.
+                    if process is not None:
+                        self._close(process)
+                    process, lines = None, None
+                    if self.stopped.wait(self.policy["interval_s"]):
+                        break
+                    continue
                 remote = json.loads(raw)
-                if remote["sequence"] != sequence:
+                if remote["sequence"] != attempt:
                     raise ValueError("clock response sequence mismatch")
                 self.samples.append(
                     {
-                        "sequence": sequence,
+                        "sequence": len(self.samples) + 1,
+                        "transport_sequence": attempt,
+                        "session": session,
                         "client_before": before,
                         "client_after": after,
-                        "remote": {"clock": remote["clock"]},
+                        "remote": remote,
                     }
                 )
+                first_in_session = False
                 self.ready.set()
                 if self.stopped.wait(self.policy["interval_s"]):
                     break
@@ -140,6 +199,8 @@ class ClockCapture:
         except Exception as exc:
             self.errors.append("clock probe stopped: " + type(exc).__name__)
         finally:
+            if process is not None:
+                self._close(process)
             self.ready.set()
 
     def stop(self) -> dict[str, Any]:
@@ -147,19 +208,12 @@ class ClockCapture:
         if self.worker is not None:
             self.worker.join(timeout=4)
         process = self.process
-        if process is not None:
-            if process.poll() is None:
-                process.terminate()
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=3)
-            if self.worker is not None:
-                self.worker.join(timeout=2)
-            for stream in (process.stdin, process.stdout):
-                if stream is not None:
-                    stream.close()
+        if process is not None and process.poll() is None:
+            process.terminate()
+        if self.worker is not None:
+            self.worker.join(timeout=8)
+            if self.worker.is_alive():
+                self.errors.append("clock worker did not stop")
         return {
             "schema_version": "1.0",
             "profile_sha256": hashlib.sha256(PROFILE.read_bytes()).hexdigest(),
@@ -167,6 +221,7 @@ class ClockCapture:
             "source": self.source,
             "samples": self.samples,
             "errors": self.errors,
+            "interruptions": self.interruptions,
         }
 
 
@@ -201,6 +256,10 @@ def calibrate(package: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, 
         ):
             raise ValueError("timing profile mismatch")
         summary["model"] = policy
+        interruptions = evidence.get("interruptions", [])
+        if not isinstance(interruptions, list):
+            raise ValueError("invalid clock interruption evidence")
+        summary["transport_interruptions"] = copy.deepcopy(interruptions)
         writer_segments = [
             s
             for s in package["segments"]
@@ -226,6 +285,23 @@ def calibrate(package: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, 
         for sequence, probe in enumerate(probes, 1):
             if probe["sequence"] != sequence:
                 raise ValueError("missing clock response sequence")
+            if "transport_sequence" in probe:
+                if (
+                    type(probe["transport_sequence"]) is not int
+                    or not 1 <= probe["transport_sequence"] <= policy["capacity"]
+                    or type(probe.get("session")) is not int
+                    or probe["session"] < 1
+                    or probe["remote"].get("sequence") != probe["transport_sequence"]
+                ):
+                    raise ValueError("clock transport response identity mismatch")
+                if previous is not None and (
+                    "transport_sequence" not in previous
+                    or probe["transport_sequence"] <= previous["transport_sequence"]
+                    or probe["session"] < previous["session"]
+                ):
+                    raise ValueError("clock transport sequence moved backwards")
+            elif previous is not None and "transport_sequence" in previous:
+                raise ValueError("missing clock transport sequence")
             before, after, remote = (
                 probe["client_before"],
                 probe["client_after"],

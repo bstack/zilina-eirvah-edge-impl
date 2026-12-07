@@ -214,3 +214,8 @@ uv run python scripts/observation_freshness.py --deployment PATH_TO_DEPLOYMENT -
 Add `--contracts` to the full rehearsal to capture the installed-version matrix, live observation/command refusals and writer isolation checks. See [the compatibility protocol](conformance.md#two-cluster-contract-and-version-compatibility) for the case counts, source pause/restoration, evidence requirements and limits.
 
 The full compatibility rehearsal at `results/two-cluster/2026-12-06T23-03-55-704093Z/rehearsal-2026-12-06T23-19-13-603632Z` passes all 39 functional checks and all six compatibility checks. The independent E0 assessment retains an unknown final-command deadline check after a stopped clock probe; see the verification record in conformance.md.
+
+
+The clock collector now reconnects after transport interruption. Add `--interrupt-clock-probe` to a local rehearsal to terminate its private clock connection and check recovery. See [the timing recovery protocol](conformance.md#clock-transport-recovery--7-december-2026) for the command, retained diagnostics and unchanged evidence bounds.
+
+Verified timing recovery: `rehearsal-2026-12-07T08-12-20-267227Z` under deployment `2026-12-06T23-03-55-704093Z` passes all 33 selected checks, including a forced clock-connection interruption. Assessment `results/conformance/2026-12-07T08-16-12-362080Z` calibrates all 64 writer records and passes all 22 selected deployment checks, including deadlines. This is the command/timing profile; automatic process checks are explicitly not run.

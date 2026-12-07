@@ -151,6 +151,11 @@ def main() -> None:
         action="store_true",
         help="Capture selected deployed contract/version and no-actuation cases",
     )
+    parser.add_argument(
+        "--interrupt-clock-probe",
+        action="store_true",
+        help="Terminate only this capture's kubectl clock stream and verify recovery",
+    )
     args = parser.parse_args()
     deployment = json.loads((args.deployment / "deployment.json").read_text())
     config = load(DEFAULT_CONFIG)
@@ -439,6 +444,41 @@ def main() -> None:
                 and len(edge.ledger([replay.correlation_id])) == 1,
                 edge.ledger([replay.correlation_id]),
             )
+            if args.interrupt_clock_probe:
+                previous_process = clock_capture.process
+                previous_count = len(clock_capture.samples)
+                if previous_process is None or previous_process.poll() is not None:
+                    raise RuntimeError("no active clock transport to interrupt")
+                previous_process.terminate()
+                until = time.monotonic() + 20
+                while time.monotonic() < until:
+                    current_process = clock_capture.process
+                    if (
+                        current_process is not None
+                        and current_process is not previous_process
+                        and len(clock_capture.samples) >= previous_count + 2
+                    ):
+                        break
+                    time.sleep(0.1)
+                recovered = (
+                    clock_capture.process is not None
+                    and clock_capture.process is not previous_process
+                    and len(clock_capture.samples) >= previous_count + 2
+                )
+                report["clock_probe_fault"] = {
+                    "kind": "terminate_owned_clock_exec",
+                    "previous_pid": previous_process.pid,
+                    "previous_sample_count": previous_count,
+                    "current_sample_count": len(clock_capture.samples),
+                    "recovered": recovered,
+                }
+                check(
+                    report,
+                    "Clock probe transport recovers after interruption",
+                    recovered,
+                    report["clock_probe_fault"],
+                )
+                command("temperature", "set", 24.0)
             if not args.command_timing_only:
                 # Restore fixed decision logic and demonstrate both automatic paths.
                 automatic_started_at = datetime.now(UTC).isoformat()
