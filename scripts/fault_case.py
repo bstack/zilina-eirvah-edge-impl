@@ -309,7 +309,7 @@ class FaultRun:
         if name == "writer_restart_after_effect":
             await self.extend_restart_barrier()
         if name == "delayed_expired_command":
-            await self.r.scale("amqp-actuation-event-subscriber", 0)
+            await self.r.scale(self.r.command_gate, 0)
         before = await asyncio.to_thread(self.r.source)
         clock = datetime.fromtimestamp(before["clock"]["wall"], UTC)
         command = build_command("reject", "reject", bottle).model_copy(
@@ -371,13 +371,19 @@ class FaultRun:
             await asyncio.sleep(12)
             held = await asyncio.to_thread(self.r.source)
             entry["held_clock"] = held["clock"]
-            reader = self.cluster.target("amqp-actuation-event-subscriber")
+            reader = self.cluster.target(self.r.command_gate)
             entry["held_replicas"] = json.loads(
                 await asyncio.to_thread(
-                    reader.run, "get", "deployment", "amqp-actuation-event-subscriber", "-o", "json"
+                    reader.run, "get", "deployment", self.r.command_gate, "-o", "json"
                 )
             )["spec"]["replicas"]
-            await self.r.scale("amqp-actuation-event-subscriber", 1)
+            entry["ingress_hold"] = dict(
+                component=self.r.command_gate,
+                context=reader.context,
+                namespace=reader.namespace,
+                replicas=entry["held_replicas"],
+            )
+            await self.r.scale(self.r.command_gate, 1)
         else:
             first = await self.submit(command)
         if name not in ("writer_restart_after_effect", "delayed_expired_command"):
@@ -423,6 +429,12 @@ class FaultRun:
         writer = await asyncio.to_thread(self.ledger, command)
         entry["ledger"], entry["writer_clock"] = writer["rows"], writer["clock"]
         entry["writer_journals"].append(await asyncio.to_thread(self.journal))
+        if self.r.bind_build:
+            from deployment_evidence import capture_link
+
+            entry["cloud_ingress"] = await asyncio.to_thread(
+                capture_link, self.data["two_cluster"]["deployment"]["config"], "cloud"
+            )
         self.persist()
 
     async def run(self) -> None:
@@ -458,24 +470,39 @@ class FaultRun:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--deployment", type=Path, help="Owned paired two-cluster deployment directory"
+    )
     parser.add_argument("--context")
     parser.add_argument("--namespace", default="eirvah-edge")
     parser.add_argument("--targets", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    routing = json.loads(args.targets.read_text()) if args.targets else {}
+    deployment = None
+    if args.deployment:
+        if args.context or args.targets or args.output:
+            parser.error("two-cluster faults use only the paired deployment binding")
+        from two_cluster_recovery import prepare
+
+        deployment, routing = prepare(args.deployment)
+    else:
+        routing = json.loads(args.targets.read_text()) if args.targets else {}
     context = args.context or routing.get("default", {}).get("context")
     namespace = routing.get("default", {}).get("namespace", args.namespace)
     if not context:
         parser.error("explicit research context required")
-    output = args.output or ROOT / "results/command-faults" / datetime.now(UTC).strftime(
-        "%Y-%m-%dT%H-%M-%S-%fZ"
+    output = (
+        args.deployment / ("faults-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+        if deployment
+        else args.output
+        or ROOT / "results/command-faults" / datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
     )
     if output.exists():
         parser.error("output must be a new directory")
     cluster = Cluster(context, namespace, routing.get("components", {}))
     counts = {}
-    for role in ("decision-agent-stub", "amqp-actuation-event-subscriber"):
+    gate = "broker-link" if deployment else "amqp-actuation-event-subscriber"
+    for role in ("decision-agent-stub", gate):
         dep = json.loads(cluster.target(role).run("get", "deployment", role, "-o", "json"))
         counts[role] = dep["spec"]["replicas"]
         if counts[role] != 1:
@@ -490,6 +517,13 @@ def main() -> None:
         ROOT / "scripts/fault_checks.py",
         ROOT / "scripts/recovery_case.py",
     ]
+    if deployment:
+        paths.extend(
+            [
+                ROOT / "scripts/two_cluster_faults.py",
+                ROOT / "config/architecture/two-cluster-faults.json",
+            ]
+        )
     paths.extend(
         (ROOT / "services/actuation-signal-publisher/src/actuation_signal_publisher").glob("*.py")
     )
@@ -526,10 +560,23 @@ def main() -> None:
             (parts.scheme, parts.netloc.split("@")[0] + f"@127.0.0.1:{port}", parts.path, "", "")
         )
         native = stack.enter_context(port_forward(*cluster.transport("modbus-simulator", 5020)))
-        recovery = RecoveryRun(cluster, output, amqp, 0, native, json.loads(PROFILE.read_text()))
+        recovery = RecoveryRun(
+            cluster,
+            output,
+            amqp,
+            0,
+            native,
+            json.loads(PROFILE.read_text()),
+            command_gate=gate,
+            bind_build=bool(deployment),
+        )
         runner = FaultRun(recovery)
         with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runtime:
             try:
+                if deployment:
+                    from two_cluster_faults import begin
+
+                    runner.data["two_cluster"] = begin(recovery, args.deployment, deployment)
                 runtime.run(runner.run())
             except (Exception, KeyboardInterrupt) as exc:
                 runner.data["capture_errors"].append(type(exc).__name__)
@@ -559,21 +606,54 @@ def main() -> None:
                     runtime.run(runner.restore_writer())
                 except (Exception, KeyboardInterrupt):
                     cleanup.append("writer restoration not confirmed")
-                # Keep automatic decisions paused until the normal writer and desired controls return.
+                # Restore command transport first, keeping automatic decisions paused.
+                # A capture interrupted during the expiry hold still needs ingress to restore controls.
+                try:
+                    runtime.run(recovery.scale(gate, counts[gate]))
+                except (Exception, KeyboardInterrupt):
+                    cleanup.append(gate + " restoration not confirmed")
                 try:
                     runtime.run(recovery.restore_controls())
                 except (Exception, KeyboardInterrupt):
                     cleanup.append("simulator controls restoration not confirmed")
-                for role, count in reversed(list(counts.items())):
-                    try:
-                        runtime.run(recovery.scale(role, count))
-                    except (Exception, KeyboardInterrupt):
-                        cleanup.append(role + " restoration not confirmed")
+                try:
+                    runtime.run(
+                        recovery.scale("decision-agent-stub", counts["decision-agent-stub"])
+                    )
+                except (Exception, KeyboardInterrupt):
+                    cleanup.append("decision-agent-stub restoration not confirmed")
     runner.data["capture_errors"].extend(cleanup)
     runner.data["restored"] = not cleanup
     runner.persist()
     save(output / "restoration.json", dict(restored=not cleanup, errors=cleanup, replicas=counts))
-    result = report(runner.data)
+    result: dict[str, Any]
+    if deployment:
+        from two_cluster_faults import check_case, finish
+
+        runner.data.setdefault("two_cluster", {}).update(finish(recovery, cleanup))
+        runner.persist()
+        checks = check_case(
+            runner.data, deployment, json.loads((args.deployment / "architecture.json").read_text())
+        )
+        status = (
+            "fail"
+            if any(c["status"] == "fail" for c in checks)
+            else "unknown"
+            if any(c["status"] != "pass" for c in checks)
+            else "pass"
+        )
+        result = dict(
+            kind="two_cluster_faults",
+            faults=runner.data,
+            fault_case=status,
+            outcome=status,
+            profile="two-cluster-faults",
+            whole_study="unknown",
+            checks=checks,
+            not_run=["other E0 families", "E1/E2/E3 experiments"],
+        )
+    else:
+        result = report(runner.data)
     save(output / "report.json", result)
     (output / "report.md").write_text(
         "# Bounded command fault checks\n\nVerdict: **"

@@ -1245,6 +1245,39 @@ def main() -> None:
                     manifest,
                 )
             ]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_faults":
+            from two_cluster_faults import check_case as fault_case_checks
+
+            selected = [
+                c["check"]
+                for c in fault_case_checks(
+                    deployment_evidence["run"].get("faults", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_traffic":
+            from traffic_checks import check_case as traffic_case_checks
+
+            selected = [
+                c["check"]
+                for c in traffic_case_checks(
+                    deployment_evidence["run"].get("traffic", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_e2":
+            from two_cluster_e2_checks import check_case as e2_case_checks
+
+            selected = [
+                c["check"]
+                for c in e2_case_checks(
+                    deployment_evidence["run"].get("e2", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
         report["deployment_checks"] = [
             {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
         ]
@@ -1268,6 +1301,12 @@ def main() -> None:
             ROOT / "scripts/assurance_components.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_e2_checks.py",
+            ROOT / "config/architecture/two-cluster-e2.json",
+            ROOT / "scripts/traffic_checks.py",
+            ROOT / "config/architecture/two-cluster-traffic.json",
+            ROOT / "scripts/two_cluster_faults.py",
+            ROOT / "config/architecture/two-cluster-faults.json",
             ROOT / "scripts/two_cluster_recovery.py",
             ROOT / "config/architecture/two-cluster-recovery.json",
             ROOT / "scripts/two_cluster_assurance.py",

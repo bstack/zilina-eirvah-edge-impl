@@ -133,3 +133,43 @@ uv run python scripts/e2_suite.py --native-run results/e2-native/<native-run> --
 ```
 
 Regression validation: **655 passed, 16 skipped**. Ruff, strict mypy for all five E2 modules and `git diff --check` pass. The research controller and all 21 pods were confirmed Ready after the successful run. Current extension changes have not been committed or pushed.
+
+
+## Staged E2 extension for the current two-cluster fixture
+
+This extension reuses the existing native, source-addition, quality and golden oracles. It adds native-derived replay through the deployed edge pipeline and both MQTT brokers, followed by paired operator commands through cloud coordination and edge writing. Historical results above retain their original scope.
+
+```powershell
+.venv/Scripts/python.exe scripts/e2_native.py --source-addition
+# Use the native-run folder printed above.
+.venv/Scripts/python.exe scripts/two_cluster_e2.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z --native-run results/e2-native/<native-run>
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence results/two-cluster/2026-12-06T23-03-55-704093Z/e2-<timestamp>
+```
+
+The selected profile is `config/architecture/two-cluster-e2.json`.
+
+| Stage | What is actually exercised | Evidence boundary |
+| --- | --- | --- |
+| Native acquisition and gateway addition | Existing production OPC UA, Modbus and S7 subscribers, isolated native fixtures, their pipeline/brokers and gateway-alias task | Separate local processes and disposable containers; aliases are not installed in the two-cluster plant. |
+| Deployed information path | The 36 acquired inputs are replayed into edge `uns.ingress.raw`, then through the deployed converter, contextualizer, publisher and edge-to-cloud MQTT bridge | Original native values, node IDs, endpoint descriptions, quality and positions are retained. Only the delivery correlation ID and three timestamp fields are renewed and recorded. This is staged replay, not a fresh read from the original native endpoint. |
+| Meaning and decisions | Golden expectations, deployed SOSA observations, and canonical/source-specific rule results | All 33 valid inputs must reach both MQTT brokers with preserved meaning. Three over-range inputs must reach the conversion DLQ and must not appear as valid public observations. Rule comparisons run in-process against the captured values. |
+| Authenticated command and response | Six 22/26 degree C operator requests, linked to the same native inputs and deployed replay decisions, traverse edge RabbitMQ, cloud ingress/validation/coordination and edge OPC UA writing | These are explicit experiment-driver requests, not commands emitted automatically by the observation consumer. Matching cloud receipts, writer ledger digests, setpoint readback and simulated response are required. |
+
+The original 45-second response window, 0.75 degree C tolerance and three consecutive half-second polls remain unchanged. These polls are not asserted to be independent process updates. The 99 degree C refusal and restoration of the original warmer setpoint are retained. The automatic consumer is paused to avoid competing commands, then its original replica count is restored. Both existing stateless pipeline replicas are included in inventory and code attribution; no scaling, image replacement or volume reset is performed.
+
+The independent evaluator checks the native package and its source-addition task, the 102-case golden matrix, 33 quality/error cases, all deployed replay identities and meanings, paired command/process results, live cloud receipts, stable pod/image/ConfigMap/ledger-volume identities and deployed source hashes. Dead-letter payloads are compared in their wire contract's canonical datetime form, so equivalent UTC spellings do not create false failures. Missing evidence remains unknown and contradictions fail.
+
+A passing C04 entry is explicitly scoped to this staged profile. It does not establish continuous automatic native-read-to-actuation lineage, live two-cluster alias installation, human integration-effort savings, comparative performance, controlled repetitions or broader E0 conformance. Those claims require their own evidence; the staged package does not silently merge earlier conformance runs across pod histories.
+
+
+### Verified staged two-cluster profile - 7 December 2026
+
+- Fresh native acquisition/addition: `results/e2-native/2026-12-07T23-14-41-345499Z/report.md` passes, with cleanup confirmed. It contains the 36 selected protocol/signal cases and the existing nine-phase gateway-alias task.
+- Final deployed capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/e2-2026-12-07T23-28-35-043378Z/report.md` passes all six selected entries.
+- Independent assessment: `results/conformance/2026-12-07T23-34-43-637714Z/report.md` passes the selected C04 profile with no input errors. The whole-study verdict remains unknown.
+- All 33 valid native-derived replay IDs appear at both MQTT brokers with the expected meaning. All three out-of-range inputs reach the conversion DLQ without a valid public observation. Canonical and source-specific decisions agree for the selected speed sequence. The fresh 102-case golden matrix and 33 quality/error cases also pass.
+- All six paired operator commands have matching cloud ingress receipts, completed ledger digests, native setpoint readback and the required simulated response. The 99 degree C request is refused without changing the setpoint or acquiring writer history. The original warmer setpoint and automatic consumer are restored. Command evidence is tied to the exact pod inventory used for deployed replay.
+- The earlier capture `e2-2026-12-07T23-21-06-614185Z` retains its original failed summary: the first checker compared dead-letter timestamp spellings literally. The final run uses canonical wire timestamps and also retains live cloud command receipts. Old evidence was not overwritten or supplied with invented receipts.
+- Focused E2/conformance regression validation passes 167 tests; Ruff, formatting, strict mypy for the changed modules and `git diff --check` pass.
+
+These are correctness and local preparation results. Native acquisition/addition remains a separate stage, quality policies and rule comparison remain in-process, and actuation is an explicit operator replay. Continuous automatic native-to-actuation lineage, live alias installation in the two-cluster plant, integration-effort savings and controlled comparative performance are not established by this package.

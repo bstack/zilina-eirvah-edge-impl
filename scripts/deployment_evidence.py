@@ -50,6 +50,27 @@ def read_package(path: Path) -> tuple[dict[str, Any], list[Path]]:
             package["errors"].append("missing or malformed " + source.name)
             package[key] = {}
     package["source"] = str(path.resolve())
+    if package["run"].get("kind") == "two_cluster_e2":
+        from two_cluster_e2_checks import PROFILE as e2_profile
+
+        package["profile"] = json.loads(e2_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.extend([e2_profile, path / "native-input.json"])
+        return package, files
+    if package["run"].get("kind") == "two_cluster_traffic":
+        from traffic_checks import PROFILE as traffic_profile
+
+        package["profile"] = json.loads(traffic_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.append(traffic_profile)
+        return package, files
+    if package["run"].get("kind") == "two_cluster_faults":
+        from two_cluster_faults import PROFILE as fault_profile
+
+        package["profile"] = json.loads(fault_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.append(fault_profile)
+        return package, files
     if package["run"].get("kind") == "two_cluster_recovery":
         from two_cluster_recovery import PROFILE as recovery_profile
 
@@ -153,6 +174,30 @@ def check_package(
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from conformance import binding
 
+    if package.get("run", {}).get("kind") == "two_cluster_e2":
+        from two_cluster_e2_checks import check_case as e2_checks
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [item("C12.e2_attribution", "unknown", "Incomplete paired E2 inputs")], set()
+        return e2_checks(package["run"].get("e2", {}), package["deployment"], manifest), set()
+    if package.get("run", {}).get("kind") == "two_cluster_traffic":
+        from traffic_checks import check_case as traffic_checks
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [
+                item("C12.traffic_attribution", "unknown", "Incomplete paired traffic inputs")
+            ], set()
+        return traffic_checks(
+            package["run"].get("traffic", {}), package["deployment"], manifest
+        ), set()
+    if package.get("run", {}).get("kind") == "two_cluster_faults":
+        from two_cluster_faults import check_case
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [
+                item("C12.fault_attribution", "unknown", "Incomplete paired fault inputs")
+            ], set()
+        return check_case(package["run"].get("faults", {}), package["deployment"], manifest), set()
     if package.get("run", {}).get("kind") == "two_cluster_recovery":
         from two_cluster_recovery import check_case
 

@@ -1,0 +1,13 @@
+{
+ "id": "two-cluster-e2-staged-v1",
+ "schema_version": "1.0",
+ "scope": "Staged native OPC UA/Modbus/S7 acquisition and alias addition, native-derived replay through deployed edge/cloud MQTT, and paired authenticated operator commands; not continuous automatic native-to-actuation lineage or controlled comparative performance",
+ "signals": ["speed", "temperature", "count"],
+ "protocols": ["opcua", "modbus", "s7"],
+ "cases_per_protocol": 4,
+ "data_drain_s": 30,
+ "response_window_s": 45,
+ "source_addition_scope": "Existing isolated native gateway-alias task; no live two-cluster alias installation or human integration-effort measurement",
+ "replay_rebased_fields": ["source_timestamp", "server_timestamp", "received_at"],
+ "actors": ["broker-link", "actuation-control-orchestrator", "actuation-event-validator", "actuation-signal-publisher", "opcua-simulator", "data-converter", "uns-contextualizer-orchestrator", "uns-auto-contextualizer", "mqtt-uns-publisher"]
+}

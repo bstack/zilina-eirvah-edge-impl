@@ -1,0 +1,19 @@
+{
+  "id": "two-cluster-c11-v1",
+  "schema_version": "1.0",
+  "scope": "Bounded local mixed traffic, cloud RabbitMQ service outage and isolated broker-capacity probe; not WAN partition, full-system saturation or controlled E1 evidence",
+  "data_count": 300,
+  "data_rate": 20,
+  "command_count": 5,
+  "command_interval_s": 3,
+  "engineering_reply_limit_s": 10,
+  "drain_s": 90,
+  "expired_count": 3,
+  "outage_hold_s": 12,
+  "queue_policy": {"x-max-length": 256, "x-overflow": "reject-publish", "x-message-ttl": 60000},
+  "capacity_extra": 16,
+  "node": "Palletizer.CycleCounter01",
+  "topic": "uniza/zilina/factory1/line_a/palletizer/cycle_counter_01/cycles_per_hr",
+  "queue_scope": "Temporary isolated queue copies actual deployed link queue arguments; this does not establish all application queues are bounded",
+  "latency_scope": "Ten-second local engineering guard and command deadline; no scientific SLA or throughput-improvement claim"
+}

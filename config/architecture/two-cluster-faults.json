@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-command-faults-v1",
+  "scope": "Six bounded command-fault cases through authenticated cloud ingress and edge native writing on two local kind clusters; no WAN, physical-plant or mixed-traffic guarantee",
+  "command_gate": "broker-link",
+  "edge": ["modbus-simulator", "actuation-signal-publisher", "decision-agent-stub"],
+  "cloud": ["broker-link", "actuation-event-validator", "actuation-control-orchestrator"]
+}

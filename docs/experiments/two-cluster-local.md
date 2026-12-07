@@ -229,3 +229,18 @@ Verified C03/C09 assurance: `rehearsal-2026-12-07T08-56-36-879054Z` passes all 4
 ### Recovery rehearsal
 
 `recovery_case.py --deployment <paired-deployment-folder>` now targets this two-cluster arrangement. It stops the cloud `broker-link` ingress to create pending work, retains edge databases through adapter/source/consumer restarts, tests an edge MQTT outage, and checks state freshness and sequence guards in the deployed consumer. It restores the original controls and replicas and never deletes volumes. See [C05/C06 recovery](conformance.md#c05c06-recovery-on-the-two-cluster-fixture) for commands, evidence and limits.
+
+
+### Command-fault rehearsal
+
+Run `fault_case.py --deployment <paired-deployment-folder>` for the six existing C10 failure/recovery cases through the two-cluster command route. The runner pauses automatic decisions, temporarily installs a loopback native fault proxy beside the edge writer, tests immutable retries and retained uncertain outcomes, and restores the original writer template, conveyor controls and replicas. The expiry case holds the actual cloud gateway. See [C10 command faults](conformance.md#c10-command-faults-on-the-two-cluster-fixture) for the capture and independent evaluator commands.
+
+
+### C11 mixed-traffic rehearsal
+
+`traffic_case.py --deployment <paired-deployment-folder>` runs the pinned local mixed-traffic, cloud RabbitMQ outage and isolated queue-capacity cases. It captures both stateless pipeline replicas, matches synthetic ingress samples at both MQTT brokers, checks overlapping authenticated commands and expired buffered work, and restores the fixture. It does not change queue policies, run HPA or flood the live command queue to saturation. The edge request queue remains unbounded; the capacity probe covers the deployed bounded cloud link-queue policy. See [C11 protocol and limits](conformance.md#c11-bounded-mixed-traffic-and-broker-recovery).
+
+
+### Staged C04/E2 rehearsal
+
+`two_cluster_e2.py --deployment <paired-deployment-folder> --native-run <native-run>` reuses independently passing OPC UA/Modbus/S7 acquisition and gateway-addition evidence, replays the acquired values through the deployed edge/cloud data path, and exercises the existing six paired operator commands through cloud coordination and edge writing. It restores the warmer setpoint and automatic consumer without resetting application history. This is staged input/operator replay, with automatic end-to-end lineage and controlled comparative experiments still outside its scope. See [the E2 protocol](interoperability.md#staged-e2-extension-for-the-current-two-cluster-fixture).

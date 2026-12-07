@@ -610,3 +610,88 @@ The evaluator selects recovery checks for this package rather than demanding unr
 - Two earlier incomplete attempts remain retained. A long host execution interruption caused timeouts; those attempts were not used to establish recovery success. Policy deadlines and age limits were not relaxed.
 
 This package is evaluated separately from the earlier C03/C09 command assurance package, whose pod history precedes these recovery restarts. Combining those captures into a single broader assurance claim requires an explicit coverage assessment.
+
+
+### C10 command faults on the two-cluster fixture
+
+```powershell
+.venv/Scripts/python.exe scripts/fault_case.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+```
+
+This reuses the six checks in `command-fault-case.json`: caller reply lost, disconnect before writing, native commit withheld, native acknowledgement lost, writer restart after a committed effect, and a command delayed beyond expiry. Requests enter the edge RabbitMQ broker, pass through the authenticated cloud gateway and cloud command services, and return to the edge writer. The expiry case pauses cloud `broker-link`, rather than the legacy single-cluster ingress.
+
+A temporary loopback-only sidecar proxies the selected simulated Modbus rejection mailbox. It withholds specific traffic and records which commit or acknowledgement crossed that boundary. The writer uses its existing image, code, security bindings and retained ledger volume. Its original deployment template is restored after capture. Automatic decisions are paused during injection, distinct available simulated bottles are selected, and original conveyor controls and replica counts are restored. Source history and persistent volumes are retained.
+
+The separate profile `config/architecture/two-cluster-faults.json` binds this deployment. Each case retains a cloud gateway request receipt, source snapshots and native-effect records, proxy events, writer journal records, immutable retry payloads and ledger outcomes. Pod/image/PVC identities and current source hashes are checked. Deadline assertions use the captured shared source/writer clock domain on the edge; cloud clock synchronization is not assumed. The existing 120-second injected-fault command window and ten-second delayed-expiry command are test inputs, not industrial latency requirements.
+
+Lost native acknowledgements and a writer restart after initiation can correctly leave the application outcome unknown. A passing check means the observed native effect and retained uncertainty match policy, and replay does not introduce another native initiation. It does not turn an uncertain command into a confirmed success.
+
+Evaluate the saved folder independently:
+
+```powershell
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/faults-<timestamp>
+```
+
+The evaluator recomputes the six fault verdicts and paired attribution from the captured records. It selects these checks without treating absent unrelated command traces as evidence. Other E0 packages and the E1/E2/E3 experiments retain their separate scope. This is a finite local simulated-Modbus fault test, not a WAN, other-protocol or real-plant guarantee.
+
+
+#### Verified local C10 command faults - 7 December 2026
+
+- Final capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/faults-2026-12-07T22-40-33-220908Z/report.md`.
+- Independent assessment: `results/conformance/2026-12-07T22-49-17-829356Z/report.md`. All nine selected entries pass: six fault cases, reply-meaning validation, paired attribution and the scoped C10 aggregate. C10 passes for this bounded cohort; the whole-study verdict remains unknown.
+- Native simulated rejection effects across the six cases are 1, 1, 0, 1, 1 and 0. Immutable retries introduce no duplicate writer initiation or simulated rejection effect. The pre-write retry completes; withheld commits, lost native acknowledgements and interrupted writers retain explicit uncertainty. The command held past expiry is refused without a native effect or a fresh writer ledger entry.
+- Every case retains a matching cloud ingress receipt and edge writer/source evidence. Writer restarts retain the ledger volume. The original writer template, command ingress, decision consumer and desired conveyor controls are restored; no capture or restoration errors are recorded.
+- An earlier successful capture remains at `faults-2026-12-07T22-24-57-607052Z`. Its initial independent assessment exposed a missing standalone reply-meaning check. That check now uses the retained replies and distinguishes caller timeouts from application outcomes. The final full rehearsal includes it directly, rather than merely dropping the old unknown placeholder.
+- Focused software regression checks pass (115 tests), alongside formatting, lint and type checks. These local results do not establish C11 mixed-traffic behavior, E2 protocol equivalence or controlled-infrastructure performance.
+
+
+### C11 bounded mixed traffic and broker recovery
+
+```powershell
+.venv/Scripts/python.exe scripts/traffic_case.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+```
+
+The selected profile is `config/architecture/two-cluster-traffic.json`. It keeps the fixture's existing replica counts, including two stateless orchestrators and two contextualizers. It does not enable HPA or change application queue policies. Automatic decisions are paused while the runner controls the conveyor; source inspection history, writer history and persistent volumes are preserved. Original controls, the cloud broker and the decision consumer are restored.
+
+The three cases are:
+
+1. **Mixed traffic.** Inject 300 uniquely correlated synthetic palletizer observations into `uns.ingress.raw` at 20/s. These traverse the deployed convert/contextualize/publish pipeline and the MQTT bridge. Match every ID, value, type, quality and source timestamp at both MQTT brokers. The injection bypasses native adapters and is not protocol-equivalence evidence. Real simulated inspection events must also be observed at both brokers during the load window. Five authenticated conveyor commands overlap the workload and require native readback, a completed ledger entry and one writer initiation each. Retain all client durations; the ten-second reply guard is a local engineering check, not an agreed scientific SLA or a tail-latency claim.
+2. **Cloud command-broker outage.** Stop cloud RabbitMQ, publish three immutable requests through edge RabbitMQ, and record the edge backlog. Hold beyond the ten-second command deadlines, restore the cloud broker and wait up to the declared 90-second drain window. All selected requests must receive bound refusal outcomes without writer history or native initiation; the source effect counter must stay unchanged. Both command-broker queues must drain. This interrupts a broker service; it does not reproduce a WAN partition, isolate a network link, or establish availability under arbitrary failures.
+3. **Queue-capacity component probe.** Read the actual cloud link-queue arguments (256 messages, reject-publish, 60-second TTL). A uniquely named temporary queue/exchange copies those arguments. Publish 272 opaque, non-actuating messages with confirmations, require 256 accepted and 16 negatively acknowledged, then consume and reconcile exactly the accepted IDs. Fresh broker round trips record occupancy before and after drain. Delete only the temporary probe resources. This is a test of the selected broker capacity policy, not saturation of the whole application or the command queue. Queue TTL expiry is not exercised by this short probe.
+
+The edge `eirvah.actuation.requests` queue currently has no declared length or TTL limit. The four cloud link queues are bounded. The profile records this distinction rather than claiming that every application queue is bounded or that the architecture is protected from sustained end-to-end overload. That limit requires a separate deployment-policy choice and further experiments if claimed in the paper.
+
+The saved package includes inputs, edge/cloud MQTT observations, command replies and durations, independent source readback, writer ledger/journal data, queue declarations/backlogs, publication confirmations, drained IDs and pod/image/PVC/source bindings. The source and writer clock domains must match for the local expiry check. Cloud clock synchronization is not assumed. Incomplete capture or unconfirmed restoration stays unknown. No loss is concealed by aggregate counters.
+
+```powershell
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/traffic-<timestamp>
+```
+
+The evaluator recomputes the scoped C11 checks from these records. Passing them does not establish an E1 capacity limit, improved isolation, universal delivery guarantees, other MQTT outage policies or full E0 conformance. Earlier C03/C09, C05/C06 and C10 packages retain their own scope.
+
+
+#### Verified local C11 profile - 7 December 2026
+
+- Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/traffic-2026-12-07T23-07-03-237625Z/report.md`.
+- Independent assessment: `results/conformance/2026-12-07T23-10-42-830260Z/report.md`. All five selected entries pass, including scoped C11 conformance and paired attribution. Other rule families remain separate; the whole-study verdict is unknown.
+- All 300 injected observation IDs match at both MQTT brokers. Real simulated inspection events overlap the workload at both brokers. All five overlapping signed commands have approved outcomes, independent native setpoint readback, completed ledger entries and one writer initiation each.
+- The cloud command-broker outage retained three requests at the edge. After restoration, all three were refused with their original identities/deadlines, no writer ledger entry and no native effect. Selected command queues drained completely.
+- The isolated capacity queue accepted 256 distinct IDs, negatively acknowledged 16, reported 256 queued before draining and zero afterward, and yielded exactly the accepted IDs. The temporary queue and exchange were deleted. This is a link-queue policy result, not evidence that the unbounded edge ingress is overload-safe.
+- Broker/consumer replicas and original conveyor controls were restored without capture or restoration errors. Existing stateless pipeline replicas were retained. Persistent application history was not cleared.
+- Earlier incomplete setup captures remain retained. The first full capture, `traffic-2026-12-07T23-04-06-749678Z`, passed mixed traffic and reconnect but failed capacity evidence: aio-pika's passive declaration returned a cached queue object/count. Collection now uses an actual queue-declaration round trip with unchanged arguments. The old failure was not relabelled or overwritten.
+- Focused regression validation: 139 tests pass, alongside Ruff, formatting, strict mypy for the changed scripts, and `git diff --check`.
+
+
+### C04/E2 on the two-cluster deployment
+
+`two_cluster_e2.py --deployment <paired-deployment-folder> --native-run <passing-native-run>` extends the existing native E2 preparation with deployed edge/cloud information delivery and paired operator command/process response. The native run must independently pass with the gateway-alias task included. The source-addition and quality cases retain their isolated/in-process scopes; the deployed portion does not impersonate an automatic consumer.
+
+The six selected checks cover native acquisition/addition, golden and quality matrices, deployed meaning, paired response, realization attribution and the scoped C04 aggregate. `conformance.py --deployment-evidence <paired-deployment-folder>/e2-<timestamp>` recomputes them from retained inputs, observations, DLQ records, command/ledger/process evidence and source metadata. See [the staged E2 protocol](interoperability.md#staged-e2-extension-for-the-current-two-cluster-fixture) for commands and exact limits. Passing this finite profile does not establish an uninterrupted automatic feedback trace or complete the controlled E2 study.
+
+
+#### Verified staged C04/E2 - 7 December 2026
+
+Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/e2-2026-12-07T23-28-35-043378Z/report.md`.
+Independent assessment: `results/conformance/2026-12-07T23-34-43-637714Z/report.md`.
+
+All six selected entries pass. The package independently verifies fresh native/addition evidence, golden/quality cases, 33 valid deliveries at both brokers, three conversion refusals, six source-linked operator commands and their simulated responses, cloud receipts, exact shared realization identity and restoration. C04 passes for this staged profile; the overall study remains unknown. See the interoperability document for the isolated-native, in-process and operator-replay boundaries and the retained first checker failure.

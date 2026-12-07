@@ -189,7 +189,7 @@ def completed(entry: dict[str, Any]) -> bool:
     )
 
 
-def evaluate(data: dict[str, Any]) -> dict[str, Any]:
+def evaluate(data: dict[str, Any], *, actor_names: list[str] | None = None) -> dict[str, Any]:
     report: dict[str, Any] = dict(
         command_case="unknown",
         mode="paired_replay_to_simulated_process",
@@ -213,7 +213,7 @@ def evaluate(data: dict[str, Any]) -> dict[str, Any]:
         inventory = data["inventory_before"]
         stable = inventory == data["inventory_after"] and {
             p["component"] for p in inventory["pods"].values()
-        } == set(ACTORS)
+        } == set(ACTORS if actor_names is None else actor_names)
         checks = [
             dict(check="complete_command_matrix", status="pass" if matrix else "fail"),
             dict(check="stable_deployed_path", status="pass" if stable else "fail"),
