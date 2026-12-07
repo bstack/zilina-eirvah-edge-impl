@@ -1,0 +1,10 @@
+{
+  "id": "two-cluster-recovery-v1",
+  "schema_version": "1.0",
+  "scope": "Bounded recovery on two owned local kind clusters sharing one Docker host; simulated native effects, not WAN or physical-plant guarantees",
+  "state_topics": {
+    "speed": "uniza/zilina/factory1/line_a/conveyor/belt_01/speed_setpoint",
+    "reject_count": "uniza/zilina/factory1/line_a/reject_station/reject_counter_01/reject_count",
+    "rejected_bottle": "uniza/zilina/factory1/line_a/reject_station/rejector_01/last_rejected_bottle"
+  }
+}

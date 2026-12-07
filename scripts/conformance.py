@@ -1234,6 +1234,17 @@ def main() -> None:
             ]
         if "assurance" in deployment_evidence.get("run", {}):
             selected += ["C03.full_semantics", "C09.complete_history"]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_recovery":
+            from two_cluster_recovery import check_case
+
+            selected = [
+                c["check"]
+                for c in check_case(
+                    deployment_evidence["run"].get("recovery", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
         report["deployment_checks"] = [
             {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
         ]
@@ -1257,6 +1268,8 @@ def main() -> None:
             ROOT / "scripts/assurance_components.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_recovery.py",
+            ROOT / "config/architecture/two-cluster-recovery.json",
             ROOT / "scripts/two_cluster_assurance.py",
             ROOT / "config/architecture/two-cluster-assurance.json",
             ROOT / "scripts/two_cluster_contracts.py",

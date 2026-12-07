@@ -575,3 +575,38 @@ Independent assessment: `results/conformance/2026-12-07T09-04-30-681815Z/report.
 - The first incomplete semantic capture remains retained. Fresh receiver-qualified samples establish the successful result; missing old receipts were not reconstructed or relabelled.
 
 Validation: 629 script tests pass with eight skips, including the new assurance and receiver-readiness regressions. The assurance CLI test isolates process-injected Git config overrides after an earlier suite run exposed an incomplete inherited configuration. Ruff, configured mypy and diff checks pass. No application-image rebuild, cluster recreation or live-ledger modification was required.
+
+
+### C05/C06 recovery on the two-cluster fixture
+
+Run the retained recovery cases against an existing owned paired deployment:
+
+```powershell
+.venv/Scripts/python.exe scripts/recovery_case.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+```
+
+The runner uses the edge MQTT broker, source simulator, adapters, decision consumer and native writer. It pauses `broker-link` in the cloud as the actual command ingress. It does not pause the obsolete single-cluster ingress and assume commands have stopped. The paired configuration and owned security bindings are checked before mutations; credentials remain in memory.
+
+The same recovery oracle checks adapter epochs, pod restarts, durable inspection ownership, delivery coverage and simulated rejection effects. The additional profile is `config/architecture/two-cluster-recovery.json`. Fifteen live negative cases cover the three state streams consumed by the controller (speed, rejection count and last rejected bottle): out-of-order, missing-position, stale, future-dated and bad-quality observations. Their correlation IDs must appear in the deployed consumer audit with the expected refusal. This does not reuse timestamp-only replay results as evidence for the positioned consumer.
+
+The capture retains source events and effects, consumer inbox rows and audits, selected writer ledger rows, pod/image/PVC identities and deployed source hashes. Source/consumer/writer timestamps require their captured shared local clock domain; cloud timestamps are not assumed synchronized. Volumes and historical records are preserved. Cleanup restores the original replicas, jam setting and conveyor controls. Incomplete capture or unconfirmed restoration cannot pass.
+
+Evaluate a saved recovery folder independently:
+
+```powershell
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/recovery-<timestamp>
+```
+
+The evaluator selects recovery checks for this package rather than demanding unrelated command-journal cases. Its C05/C06 verdicts concern this bounded local recovery cohort. Earlier C03/C09 assurance packages retain their own scope; they are not silently merged across pod restarts. Missing timing, interoperability, command-fault or congestion experiments remain separate obligations. These are two one-node clusters sharing one Docker host, not the proposed university or public/private/hybrid performance environments.
+
+
+#### Verified local recovery - 7 December 2026
+
+- Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/recovery-2026-12-07T22-09-50-258921Z/report.md`.
+- Independent evaluation: `results/conformance/2026-12-07T22-17-54-485491Z/report.md`. All nine selected entries pass, including the scoped C05/C06 aggregates. The whole-study verdict remains unknown because this package does not include the other experiment families.
+- All 126 source-created inspection events have durable consumer dispositions: 56 passed inspection, 11 completed rejection, five refused and 54 expired. All 11 completed rejection commands reconcile with the writer ledger and one successful simulated native rejection per bottle. Expired/refused work remains visible; it is not counted as successful completion.
+- The edge MQTT outage retained 32 pending source events; the final pending count is zero. Forged receipt handling, completed-inspection replay and source/consumer database retention checks pass. Pending work retained its original command ID, payload and deadline after restart and was refused after expiry.
+- All 15 deployed invalid-state cases pass across the three selected state streams. The cloud ingress hold, pod/image/PVC bindings, source hashes and restoration checks pass.
+- Two earlier incomplete attempts remain retained. A long host execution interruption caused timeouts; those attempts were not used to establish recovery success. Policy deadlines and age limits were not relaxed.
+
+This package is evaluated separately from the earlier C03/C09 command assurance package, whose pod history precedes these recovery restarts. Combining those captures into a single broader assurance claim requires an explicit coverage assessment.

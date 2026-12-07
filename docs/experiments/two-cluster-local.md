@@ -224,3 +224,8 @@ Verified timing recovery: `rehearsal-2026-12-07T08-12-20-267227Z` under deployme
 Add `--assurance` to the full rehearsal to include all-binding C03 semantic checks, four live receiver-topic samples and C09 isolated retention/recovery checks bound to the current writer. This includes `--contracts`; it cannot be combined with `--command-timing-only`. See [the C03/C09 protocol](conformance.md#two-cluster-c03c09-assurance).
 
 Verified C03/C09 assurance: `rehearsal-2026-12-07T08-56-36-879054Z` passes all 41 functional checks and all 30 selected deployment checks. Assessment `results/conformance/2026-12-07T09-04-30-681815Z` passes C03/C09 for the selected profile and calibrates all 112 writer records; C04/C05/C06/C10/C11 remain separate obligations. See conformance.md for evidence scope and the retained incomplete first attempt.
+
+
+### Recovery rehearsal
+
+`recovery_case.py --deployment <paired-deployment-folder>` now targets this two-cluster arrangement. It stops the cloud `broker-link` ingress to create pending work, retains edge databases through adapter/source/consumer restarts, tests an edge MQTT outage, and checks state freshness and sequence guards in the deployed consumer. It restores the original controls and replicas and never deletes volumes. See [C05/C06 recovery](conformance.md#c05c06-recovery-on-the-two-cluster-fixture) for commands, evidence and limits.

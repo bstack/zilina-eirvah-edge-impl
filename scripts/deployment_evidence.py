@@ -50,6 +50,13 @@ def read_package(path: Path) -> tuple[dict[str, Any], list[Path]]:
             package["errors"].append("missing or malformed " + source.name)
             package[key] = {}
     package["source"] = str(path.resolve())
+    if package["run"].get("kind") == "two_cluster_recovery":
+        from two_cluster_recovery import PROFILE as recovery_profile
+
+        package["profile"] = json.loads(recovery_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.append(recovery_profile)
+        return package, files
     try:
         extract(package)
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -146,6 +153,16 @@ def check_package(
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from conformance import binding
 
+    if package.get("run", {}).get("kind") == "two_cluster_recovery":
+        from two_cluster_recovery import check_case
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [
+                item("C12.recovery_attribution", "unknown", "Incomplete paired recovery inputs")
+            ], set()
+        return check_case(
+            package["run"].get("recovery", {}), package["deployment"], manifest
+        ), set()
     run = package.get("run", {})
     deployment = package.get("deployment", {})
     profile = json.loads(PROFILE.read_text())
