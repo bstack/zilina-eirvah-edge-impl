@@ -1,5 +1,9 @@
 # E0: scoped architecture and execution checks
 
+Written alignment: [Study Plan v2.2 specification and contract mapping](specification-and-contract-mapping.md) documents the implemented receipt and message/configuration bindings. Use `--reference config/architecture/conformance-reference-v2.2.json` for that document revision; historical references and captures are retained.
+
+Current combined audit: [E0 coverage against Definitions 1–8, 8 December 2026](e0-combined-coverage-2026-12-08.md). It recomputes nine selected packages and distinguishes current gaps from the historical implementation notes below.
+
 The offline evaluator implements selected checks from Study Plan v2.1 Definitions 1–8 and Conformance Matrix v1.0 C01–C13. It consumes the declared architecture and retained scenario evidence; it does not send commands, query secrets, change the cluster or modify the original evidence. No rebuild or redeployment is required.
 
 ## Run

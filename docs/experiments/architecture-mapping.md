@@ -1,5 +1,7 @@
 # Paper 1 architecture implementation mapping
 
+This page retains the initial source-baseline mapping. For the implemented two-cluster specification, receipt refinement, actual version fields and current status, use [the v2.2 specification and contract mapping](specification-and-contract-mapping.md). Dated pending/open notes below are historical.
+
 This mapping connects the current research implementation to Definitions 1–8 in study plan v2.1 and checks C01–C13 in the conformance matrix. The machine-readable companion is [local-control.json](../../config/architecture/local-control.json).
 
 It covers the five controls, the warmer production-mode rule, automatic inspection and rejection, and observation responsibilities. It is an initial source mapping of the local baseline, not the whole proposal architecture or a claim of formal conformance. No service behaviour or deployment configuration changes are required to use it.
