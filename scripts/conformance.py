@@ -1289,6 +1289,17 @@ def main() -> None:
                     manifest,
                 )
             ]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_state":
+            from two_cluster_state_checks import check_case as state_case_checks
+
+            selected = [
+                c["check"]
+                for c in state_case_checks(
+                    deployment_evidence["run"].get("state", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
         report["deployment_checks"] = [
             {"check": name, "status": verdict(grouped_checks.get(name, []))} for name in selected
         ]
@@ -1312,6 +1323,10 @@ def main() -> None:
             ROOT / "scripts/assurance_components.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_state.py",
+            ROOT / "scripts/two_cluster_state_checks.py",
+            ROOT / "scripts/c05_state_probe.py",
+            ROOT / "config/architecture/two-cluster-state.json",
             ROOT / "scripts/two_cluster_command_negatives.py",
             ROOT / "scripts/two_cluster_command_negative_checks.py",
             ROOT / "config/architecture/two-cluster-command-negatives.json",

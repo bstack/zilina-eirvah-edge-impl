@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-c05-state-v2",
+  "scope": "Finite MQTT state guards on the deployed durable consumer plus exact injected-time boundaries in isolated databases inside its container. Complements the existing epoch/recovery capture; not universal conformance or a native acquisition/latency experiment.",
+  "max_age_s": 5.0,
+  "epsilon_s": 0.001,
+  "settle_s": 7,
+  "age_margin_s": 0.25,
+  "topics": {
+    "speed": "uniza/zilina/factory1/line_a/conveyor/belt_01/speed_setpoint",
+    "reject_count": "uniza/zilina/factory1/line_a/reject_station/reject_counter_01/reject_count",
+    "rejected_bottle": "uniza/zilina/factory1/line_a/reject_station/rejector_01/last_rejected_bottle"
+  },
+  "live_modes": [
+    "initial_unknown",
+    "accepted",
+    "duplicate",
+    "conflict_value",
+    "conflict_time",
+    "bad_quality",
+    "aged_out",
+    "recovered"
+  ],
+  "component_modes": [
+    "initial_unknown",
+    "age_before",
+    "age_equal",
+    "age_after",
+    "age_future",
+    "snapshot_before",
+    "snapshot_equal",
+    "snapshot_after",
+    "restart_unknown",
+    "restart_duplicate",
+    "restart_conflict",
+    "restart_recovered"
+  ],
+  "fresh_modes": [
+    "duplicate",
+    "conflict_value",
+    "conflict_time",
+    "bad_quality"
+  ]
+}

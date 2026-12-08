@@ -757,3 +757,69 @@ not replace the other E0 packages or establish whole-study or universal conforma
 - Controller replicas and the original warmer setpoint were restored; writer and command services remain Ready. The application images, policy deadlines, broker routes and persistent histories were retained.
 
 Validation: 179 focused tests pass across command negatives, conformance, deployment evidence, contract checks and the existing assurance adapter. Ruff, configured mypy and diff checks pass. The five earlier saved packages independently re-evaluate to the same 67 passing selected entries.
+
+
+### Remaining C05 state checks on the two-cluster fixture
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_state.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/state-<timestamp>
+```
+
+The selected durable-state profile is `config/architecture/two-cluster-state.json`.
+It complements the earlier C05/C06 recovery capture; the older timestamp-only
+consumer replay is not used as proof of the current positioned consumer.
+
+The live phase pauses the owned Modbus adapter, lets previous samples age out,
+and restarts the consumer with its existing inbox and position database. It
+requires the actual subscription-ready log, not just Kubernetes readiness.
+For conveyor speed, rejection count and last rejected bottle, MQTT inputs test:
+
+- Unknown current state before any new valid sample.
+- Acceptance of a fresh next-position sample.
+- An exact duplicate, plus conflicting value and time at the same position.
+- Bad-quality input without replacement of valid state.
+- State ageing out while no valid source observations arrive.
+- Recovery after a fresh next-position sample.
+
+Each duplicate, conflict and bad-quality case is preceded by its own fresh,
+accepted next-position sample. These 12 setup samples and their acceptance audits
+are retained separately; their delivery is checked at the cloud broker too. This
+keeps the intended guard under test within the unchanged five-second age limit.
+Audit reads are fenced by the pre-publication serial instead of scanning older
+history on every poll.
+
+Each input is matched to the running consumer's durable audit and before/after
+positions. Refused observations must preserve the accepted value, timestamp and
+position; they cannot renew freshness. The same canonical inputs must appear
+unchanged at the cloud MQTT broker. Speed inputs use the controller's existing
+deadband rather than requesting recipe changes. This is administrative canonical
+message injection, not an experiment on native acquisition or network capacity.
+
+Exact timing boundaries run separately inside the deployed consumer container.
+They import the production StateTracker and ConsumerStore, use private temporary
+databases and explicitly injected UTC times, and never write directly to the live
+inbox. Each selected stream tests ages just below, exactly on and just above five
+seconds, a future timestamp, snapshot ageing, and a reopened position guard.
+The declared state limit is inclusive: age <= 5 seconds is fresh. Reopening retains
+the position guard but leaves the current-value cache unknown until a new position
+is accepted; duplicate/conflicting deliveries must not repopulate it.
+
+The runner restores the adapter and consumer replicas, retaining both volumes.
+It requires an actual later source epoch with fresh accepted observations on all
+three streams. Probe metadata binds policy, deployed source hashes, pod identities,
+clock domains and database identity to the evidence. No public debugging endpoint,
+application clock change, policy relaxation or application rebuild is required.
+Missing observations or unconfirmed restoration cannot produce a selected pass.
+
+
+#### Verified remaining C05 cases - 8 December 2026
+
+- Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/state-2026-12-08T12-07-25-503821Z/report.md`.
+- Independent evaluation: `results/conformance/2026-12-08T12-11-16-222297Z/report.md`. All 75 selected checks pass: 24 live cases, 12 fresh preconditions, 36 exact boundary/reopen cases, and three attribution/delivery/restoration checks.
+- All 36 live MQTT inputs, including the setup samples, reach the cloud broker unchanged. Duplicate and conflicting inputs are refused without advancing stored positions or replacing the latest valid value/time. Missing current state is unknown; ageing state becomes stale and rejected inputs do not refresh it.
+- Exact age tests run in private databases inside the deployed container. Five seconds is accepted/fresh, just over five seconds is stale, and future observations are refused. Reopening retains the position binding while keeping the current-value cache unknown until a fresh next position is accepted.
+- The consumer and adapter have new pod identities with the same application images and retained volumes. The inbox database identity is unchanged. Actual source observations restore all three streams using later producer epochs; both deployments are Ready with one replica.
+- The earlier retained capture `state-2026-12-08T11-58-21-952535Z` did not exercise the duplicate/conflict guards: its probes arrived outside the freshness window and were correctly refused as stale. Profile v2 adds separately retained accepted preconditions and serial-fenced audit polling. The five-second policy and application clocks were not relaxed, and the earlier report remains unchanged. One earlier setup attempt ended before any cluster mutation.
+
+Validation: 169 focused tests pass across C05 state, existing two-cluster recovery, recovery storage, command negatives and conformance/deployment evaluation. Ruff, configured mypy and diff checks pass. The six earlier evidence packages re-evaluate to the same 81 passing selected entries. The whole-study verdict remains unknown: this selected C05 package does not combine the other E0 families or replace the planned controlled experiments.
