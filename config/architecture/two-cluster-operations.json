@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-motor-operations-v1",
+  "scope": "Three selected motor operations and exact command replays across two local kind clusters on one host. Simulated native feedback and acknowledgements; no real-machine safety, timing SLA or universal exactly-once claim.",
+  "cases": {
+    "conveyor_reset": [
+      "conveyor",
+      "reset"
+    ],
+    "capper_stop": [
+      "capper",
+      "stop"
+    ],
+    "capper_reset": [
+      "capper",
+      "reset"
+    ]
+  },
+  "actors": [
+    "modbus-simulator",
+    "s7-simulator",
+    "actuation-signal-publisher",
+    "actuation-event-validator",
+    "actuation-control-orchestrator",
+    "broker-link"
+  ],
+  "journal_actors": [
+    "actuation-signal-publisher",
+    "actuation-event-validator",
+    "actuation-control-orchestrator"
+  ]
+}

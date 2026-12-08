@@ -912,3 +912,72 @@ packages retained all 156 selected passes. These are engineering checks on two
 single-node kind clusters sharing one local host. The 24-hour boundaries use
 injected time in private stores; they are not a live 24-hour soak or a universal
 proof of delivery, recovery or physical effect.
+
+
+## Remaining motor operations on two clusters
+
+Run the selected operation coverage package against the already owned deployment:
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_operations.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+```
+
+The profile is `config/architecture/two-cluster-operations.json`. It covers conveyor
+fault reset over Modbus, capper stop over S7 and capper fault reset over S7. The
+runner first establishes the required native state: a running capper for stop,
+and an acknowledged injected fault for each reset. Operation 4 is simulator-only
+administrative fault setup through a loopback port-forward; it is not an allowed
+production command or an example of bypassing normal approval.
+
+Each evaluated command uses the standard edge RabbitMQ ingress, cloud gateway,
+validator and coordinator, followed by edge writing. The saved evidence includes
+cloud receipt and validation records, ordered writer admission/initiation/native
+acknowledgement records, a completed command ledger binding, and native feedback.
+Reset must clear the fault, preserve the speed setpoint and leave the motor
+stopped. Capper stop must change a running motor to stopped with zero actual speed.
+
+The exact same ID and payload are replayed. A replay must return the retained
+completion time without a second write initiation or changed native mailbox.
+The conveyor check also reconciles its durable simulated native effect journal.
+S7 uses mailbox/acknowledgement and feedback evidence; this is not a claim that the
+S7 simulator supplies a durable physical-effect journal. Feedback here is simulated
+motor state, not measured real-machine dynamics or safety certification.
+
+The consumer remains running, application images/configurations are unchanged,
+and all persistent histories are retained. The runner restores both motors' initial
+running/fault/setpoint states and records pod/image/configuration/PVC identity before
+and after. An interrupted or incomplete capture stays unknown. Reevaluate the saved
+package using `scripts/conformance.py --deployment-evidence <operations-folder>`;
+the independent evaluator recomputes the selected checks from the retained data.
+
+### Verified motor operation capture — 8 December 2026
+
+The clean capture at
+`results/two-cluster/2026-12-06T23-03-55-704093Z/operations-2026-12-08T20-25-37-037567Z`
+passed all five selected checks: deployment attribution, the cloud/edge command
+route, conveyor reset, capper stop and capper reset. Each operation includes an
+exact replay with one native write initiation and one acknowledgement. Independent
+reevaluation at `results/conformance/2026-12-08T20-27-14-158959Z` confirms
+`deployment_overall: pass`. Its whole-study result remains unknown.
+
+The initial capture `operations-2026-12-08T20-22-24-749565Z` is retained unchanged.
+Its operation verdicts were unknown because the initial checker incorrectly
+expected a command digest in the device-acknowledgement record. The corrected
+checker requires the digest on admission and initiation, matching command fields
+on all three records, their shared attempt ID and ordered sequence, plus the
+matching acknowledgement protocol. The subsequent clean capture used the
+corrected checker throughout.
+
+Both resets cleared acknowledged simulator faults while preserving the speed
+setpoint and leaving the motor stopped. Capper stop changed running/1200 rpm to
+stopped/zero rpm. Exact replays retained the original completion timestamp and
+native mailbox. The conveyor native effect journal also confirms one reset effect.
+This supports the selected command contracts and execution/conformance rules in
+Definitions 5–7; it does not establish all possible motor behaviours or a timing SLA.
+
+The conveyor was restored stopped, not faulted, with setpoint 0.4 m/s; the capper was
+restored running, not faulted, at 1200 rpm. The owned edge/cloud actor inventories
+were unchanged, services remained ready, and persistent histories were preserved.
+Validation passed 173 focused tests, including 24 new operation-oracle tests;
+Ruff lint/format and mypy checks passed. Independent reevaluation retained all
+201 selected passes from the eight earlier evidence packages.

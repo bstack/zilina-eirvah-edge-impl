@@ -50,6 +50,13 @@ def read_package(path: Path) -> tuple[dict[str, Any], list[Path]]:
             package["errors"].append("missing or malformed " + source.name)
             package[key] = {}
     package["source"] = str(path.resolve())
+    if package["run"].get("kind") == "two_cluster_operations":
+        from two_cluster_operations import PROFILE as operations_profile
+
+        package["profile"] = json.loads(operations_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.append(operations_profile)
+        return package, files
     if package["run"].get("kind") == "two_cluster_inspection":
         from two_cluster_inspection_checks import PROFILE as inspection_profile
 
@@ -195,6 +202,20 @@ def check_package(
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from conformance import binding
 
+    if package.get("run", {}).get("kind") == "two_cluster_operations":
+        from two_cluster_operations import check_case as operations_checks
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [
+                item(
+                    "C12.motor_operations_attribution",
+                    "unknown",
+                    "Incomplete motor operation inputs",
+                )
+            ], set()
+        return operations_checks(
+            package["run"].get("operations", {}), package["deployment"], manifest
+        ), set()
     if package.get("run", {}).get("kind") == "two_cluster_inspection":
         from two_cluster_inspection_checks import check_case as inspection_checks
 

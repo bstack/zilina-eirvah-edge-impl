@@ -1300,6 +1300,17 @@ def main() -> None:
                     manifest,
                 )
             ]
+        if deployment_evidence.get("run", {}).get("kind") == "two_cluster_operations":
+            from two_cluster_operations import check_case as operations_case_checks
+
+            selected = [
+                c["check"]
+                for c in operations_case_checks(
+                    deployment_evidence["run"].get("operations", {}),
+                    deployment_evidence["deployment"],
+                    manifest,
+                )
+            ]
         if deployment_evidence.get("run", {}).get("kind") == "two_cluster_inspection":
             from two_cluster_inspection_checks import check_case as inspection_case_checks
 
@@ -1334,6 +1345,8 @@ def main() -> None:
             ROOT / "scripts/assurance_components.py",
             ROOT / "scripts/deployment_evidence.py",
             ROOT / "scripts/deployment_timing.py",
+            ROOT / "scripts/two_cluster_operations.py",
+            ROOT / "config/architecture/two-cluster-operations.json",
             ROOT / "scripts/two_cluster_inspection.py",
             ROOT / "scripts/two_cluster_inspection_checks.py",
             ROOT / "scripts/c06_inspection_probe.py",
