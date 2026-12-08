@@ -695,3 +695,65 @@ Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/e2-2026-12-07T23-28-35
 Independent assessment: `results/conformance/2026-12-07T23-34-43-637714Z/report.md`.
 
 All six selected entries pass. The package independently verifies fresh native/addition evidence, golden/quality cases, 33 valid deliveries at both brokers, three conversion refusals, six source-linked operator commands and their simulated responses, cloud receipts, exact shared realization identity and restoration. C04 passes for this staged profile; the overall study remains unknown. See the interoperability document for the isolated-native, in-process and operator-replay boundaries and the retained first checker failure.
+
+
+### Two-cluster command-negative assurance
+
+Run against the existing owned fixture; no application rebuild is needed:
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_command_negatives.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/command-negatives-<timestamp>
+```
+
+The selected profile is `config/architecture/two-cluster-command-negatives.json`.
+The runner obtains genuine approvals from the deployed cloud validator. It changes
+one command field at a time: ID, target, payload, deadline or requester. Separate
+cases remove approval at the cloud gateway and directly at the edge writer,
+change its writer audience, or use a deliberately invalid signing key. Invalid
+ingress evidence and a requester changed after ingress signing are submitted to
+the deployed validator.
+
+The fault-injection entry points are administrative loopback NATS port-forwards.
+They do not represent ordinary user access. Well-formed approved-write probes
+enter cloud NATS and cross the actual RabbitMQ broker link to the edge writer;
+missing approval at the cloud gateway is refused before that hop. Each selected
+cross-cluster attempt requires an edge gateway receipt. The capture records these
+boundaries explicitly rather than calling every probe a complete business route.
+
+The expiry case keeps a genuinely approved command unchanged and waits beyond its
+original deadline before forwarding it. The existing clock collector brackets the
+writer's refusal. Missing clock coverage remains unknown; the deadline and maximum
+clock bracket are unchanged. This tests delay after cloud approval, not every
+possible delay inside native I/O.
+
+For C09, the normal authenticated edge AMQP path first executes a valid command,
+then receives the same ID with a different value and finally an exact original
+replay. Both different payloads must have actual cloud-validation receipts. The
+writer ledger must retain the original digest and result, with one initiation and
+one simulator write. A returned unknown remains unknown; the independent checks
+must establish that no additional initiation or effect occurred.
+
+Each negative case retains its submitted command and redacted envelope, actual
+reply, writer journal boundaries, selected ledger queries, simulator setpoint and
+write counter. Keys and operative signatures are excluded. The independent
+checker also verifies pod/image/PVC/configuration identity, deployed source
+hashes, gateway receipts and restoration. The controller is paused during the
+capture, then restored with the original warmer setpoint. Persistent histories
+are retained.
+
+The new evidence is selected C07/C08/C09 assurance with C12 attribution. It does
+not replace the other E0 packages or establish whole-study or universal conformance.
+
+
+#### Verified command-negative capture - 8 December 2026
+
+- Capture: `results/two-cluster/2026-12-06T23-03-55-704093Z/command-negatives-2026-12-08T08-48-49-952590Z/report.md`.
+- Independent evaluation: `results/conformance/2026-12-08T08-52-00-388872Z/report.md`. All 14 selected checks pass for 13 live cases plus realization/evidence attribution. The whole-study verdict remains unknown because this selected package does not contain the other E0 families.
+- All 12 approval/ingress negative cases have zero additional simulator writes and no selected writer ledger entry or admitted initiation. The altered-ID case also checks the unused original identity.
+- The C09 case has one valid original write. A different payload with the same ID is rejected as `command_id_reused`; the original completed ledger row and digest are unchanged. Exact original replay returns the original completion without a second initiation or simulator write.
+- All 18 writer records have measured clock brackets, with no timing issues or uncalibrated records. The unchanged genuine approval was issued before its original deadline; the measured writer refusal occurs after expiry.
+- Both earlier captures remain unchanged. The first exposed missing source annotations in the timing adapter and a null error-payload assumption. The second exposed an evaluator lookup for a top-level journal host that the metadata does not contain. The corrected evaluator uses the retained writer source and per-record host identities. Fresh capture-time fingerprints establish the passing result; earlier reports were not relabelled.
+- Controller replicas and the original warmer setpoint were restored; writer and command services remain Ready. The application images, policy deadlines, broker routes and persistent histories were retained.
+
+Validation: 179 focused tests pass across command negatives, conformance, deployment evidence, contract checks and the existing assurance adapter. Ruff, configured mypy and diff checks pass. The five earlier saved packages independently re-evaluate to the same 67 passing selected entries.

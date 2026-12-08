@@ -50,6 +50,13 @@ def read_package(path: Path) -> tuple[dict[str, Any], list[Path]]:
             package["errors"].append("missing or malformed " + source.name)
             package[key] = {}
     package["source"] = str(path.resolve())
+    if package["run"].get("kind") == "two_cluster_command_negatives":
+        from two_cluster_command_negative_checks import PROFILE as negative_profile
+
+        package["profile"] = json.loads(negative_profile.read_text())
+        package.update(segments=[], entries=[])
+        files.append(negative_profile)
+        return package, files
     if package["run"].get("kind") == "two_cluster_e2":
         from two_cluster_e2_checks import PROFILE as e2_profile
 
@@ -174,6 +181,20 @@ def check_package(
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from conformance import binding
 
+    if package.get("run", {}).get("kind") == "two_cluster_command_negatives":
+        from two_cluster_command_negative_checks import check_case as negative_checks
+
+        if package.get("errors") or manifest != package.get("manifest"):
+            return [
+                item(
+                    "C12.command_negative_attribution",
+                    "unknown",
+                    "Incomplete command-negative inputs",
+                )
+            ], set()
+        return negative_checks(
+            package["run"].get("negatives", {}), package["deployment"], manifest
+        ), set()
     if package.get("run", {}).get("kind") == "two_cluster_e2":
         from two_cluster_e2_checks import check_case as e2_checks
 

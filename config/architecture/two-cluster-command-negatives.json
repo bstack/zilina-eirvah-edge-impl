@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "id": "two-cluster-command-negatives-v1",
+  "scope": "Finite command tampering, authentic approval expiry and immutable-ID conflicts on the owned local two-cluster fixture. Administrative NATS injection is explicit; normal AMQP is used for positive and ledger-conflict controls. No universal security or WAN claim.",
+  "actors": [
+    "broker-link",
+    "actuation-event-validator",
+    "actuation-control-orchestrator",
+    "actuation-signal-publisher",
+    "opcua-simulator"
+  ],
+  "approval_cases": [
+    "missing_approval_edge",
+    "missing_approval_cloud",
+    "tampered_id",
+    "tampered_target",
+    "tampered_payload",
+    "tampered_deadline",
+    "tampered_requester",
+    "wrong_writer",
+    "wrong_key",
+    "expired_after_approval"
+  ],
+  "ingress_cases": [
+    "forged_identity",
+    "altered_requester"
+  ],
+  "deadline_s": 10,
+  "expiry_deadline_s": 4,
+  "expiry_wait_margin_s": 2
+}
