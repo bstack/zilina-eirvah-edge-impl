@@ -823,3 +823,92 @@ Missing observations or unconfirmed restoration cannot produce a selected pass.
 - The earlier retained capture `state-2026-12-08T11-58-21-952535Z` did not exercise the duplicate/conflict guards: its probes arrived outside the freshness window and were correctly refused as stale. Profile v2 adds separately retained accepted preconditions and serial-fenced audit polling. The five-second policy and application clocks were not relaxed, and the earlier report remains unchanged. One earlier setup attempt ended before any cluster mutation.
 
 Validation: 169 focused tests pass across C05 state, existing two-cluster recovery, recovery storage, command negatives and conformance/deployment evaluation. Ruff, configured mypy and diff checks pass. The six earlier evidence packages re-evaluate to the same 81 passing selected entries. The whole-study verdict remains unknown: this selected C05 package does not combine the other E0 families or replace the planned controlled experiments.
+
+
+### Remaining C06 inspection checks on the two-cluster fixture
+
+```powershell
+.venv/Scripts/python.exe scripts/two_cluster_inspection.py --deployment results/two-cluster/2026-12-06T23-03-55-704093Z
+.venv/Scripts/python.exe scripts/conformance.py --deployment-evidence <paired-deployment-folder>/inspection-<timestamp>
+```
+
+The selected profile is `config/architecture/two-cluster-inspection.json`. The live
+phase uses the deployed durable consumer and real edge/cloud brokers. Passed lab
+inspections, exact replays, changed results/bottle IDs/timestamps, future and expired
+inspections, a sequence gap and a new session are published as canonical messages.
+These synthetic inputs do not request physical rejection. A verified ownership
+receipt and read-only inbox records establish the positive cases. Conflicting
+payloads require the actual validation/error log sequence, unchanged ownership,
+no receipt for the altered digest, and a subsequent owned barrier message. Absence
+of a receipt alone is not treated as proof of refusal. Receipt signatures and keys
+are not exported.
+
+Exact boundaries use a temporary pod with the same application image and pinned
+source hashes, no persistent volume or service-account token, and private SQLite
+databases. This keeps full-capacity tests out of the running consumer's memory and
+live queues. The temporary pod is deleted after its UID and ownership label are
+checked. Application images and policies are unchanged.
+
+The selected policies differ deliberately from the older volatile consumer replay:
+
+- New inspections require age < 2 seconds; exactly two seconds is expired. C05's
+  separate state freshness limit remains inclusive at five seconds.
+- The consumer limits pending commands to 128, not all retained inbox rows. At
+  capacity it refuses new pending ownership without replacing existing rows; a
+  settled command releases a slot.
+- The source limits unreceived events to 4,096. Acknowledged retained records do
+  not consume that pending limit. Overflow preserves existing events and source
+  state; acknowledging an event permits another event to be retained.
+- Immutable identity is a session/sequence pair. Unique fresh identities may have
+  numeric gaps; the number of lost deliveries is not inferred from that gap.
+  The source stream changes session when its 16-bit sequence wraps.
+- Completed/nonpending inbox rows and acknowledged source events become eligible
+  for cleanup only after 24 hours, when the relevant API performs cleanup. Exact
+  boundary checks use injected time, not a 24-hour live soak. Unreceived source
+  events are not discarded by that cleanup. Pending consumer work is preserved,
+  then explicitly becomes unknown after its recovery window, retaining its original
+  command and deadline. Duplicate lookup never renews the original command.
+
+A native-source cohort is separately generated while the adapter is paused. The
+checker must name those IDs as missing and report incomplete/unknown coverage.
+The adapter is then restored, the held cohort drains, and fresh native inspections
+continue until an actual rejection completes through cloud validation/coordination
+and edge native writing. Source serials/counters, inbox identities, command/ledger
+bindings and simulated native rejection effects must reconcile. Passed, expired,
+refused and unresolved work are not counted as completed rejection effects.
+
+Finally, four copies of the saved complete cohort deliberately omit an inbox,
+source, effect or writer record. The evaluator must detect the expected fail or
+unknown; those detection cases passing does not make the corrupted evidence
+conformant. The original evidence is retained. The runner restores conveyor
+controls and adapter replicas and preserves all persistent history.
+
+### Verified C06 two-cluster capture — 8 December 2026
+
+The capture at
+`results/two-cluster/2026-12-06T23-03-55-704093Z/inspection-2026-12-08T20-05-37-273562Z`
+passed all 45 selected checks. Independent reevaluation at
+`results/conformance/2026-12-08T20-12-53-795210Z` also reports
+`deployment_overall: pass`. Its whole-study result remains unknown: this selected
+package does not supply every E0 or experimental obligation.
+
+The capture contains 10 live inspection cases, three ordered barrier messages,
+26 isolated component boundary cases, withheld/recovered delivery and command-route
+checks, attribution, and four deliberate saved-evidence omissions. The withheld
+cohort correctly reported six missing IDs as unknown. After adapter restoration,
+all 12 generated source inspections had terminal owned dispositions; one completed
+rejection reconciled with its writer record and simulated native rejection effect.
+The six native effect records in that window also include conveyor controls and
+must not be reported as six rejected bottles.
+
+The temporary same-image component pod was removed. Original conveyor controls
+were restored exactly (stopped, not faulted, speed register 40), the adapter returned
+to one ready replica, and persistent source, consumer and writer histories were
+preserved. The live negative cases produced no additional native effect.
+
+Focused regression validation passed 149 tests. Ruff lint/format checks and mypy
+for the three new scripts passed. Independent reevaluation of the seven earlier
+packages retained all 156 selected passes. These are engineering checks on two
+single-node kind clusters sharing one local host. The 24-hour boundaries use
+injected time in private stores; they are not a live 24-hour soak or a universal
+proof of delivery, recovery or physical effect.
