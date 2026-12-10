@@ -1,0 +1,124 @@
+# All runs use mocked providers and plan-only execution. No Azure credentials/API.
+mock_provider "azurerm" {
+  mock_resource "azurerm_resource_group" {
+    defaults = { name = "eirvah-test-rg", location = "northeurope" }
+  }
+  mock_resource "azurerm_subnet" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Network/virtualNetworks/test/subnets/test" }
+  }
+  mock_resource "azurerm_network_security_group" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Network/networkSecurityGroups/test" }
+  }
+  mock_resource "azurerm_public_ip" {
+    defaults = {
+      id         = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Network/publicIPAddresses/test"
+      ip_address = "192.0.2.10"
+    }
+  }
+  mock_resource "azurerm_network_interface" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Network/networkInterfaces/test" }
+  }
+  mock_resource "azurerm_linux_virtual_machine" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Compute/virtualMachines/test" }
+  }
+  mock_resource "azurerm_managed_disk" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/eirvah-test-rg/providers/Microsoft.Compute/disks/test" }
+  }
+}
+variables {
+  subscription_id    = "00000000-0000-0000-0000-000000000001"
+  operator_ipv4_cidr = "192.0.2.1/32"
+  ssh_public_key     = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9h mock-test-only"
+  image_version      = "24.04.202510010"
+}
+run "private_and_edge" {
+  command = plan
+  variables { scenario = "D1" }
+  assert {
+    condition     = output.capacity.azure_vms == 5 && output.capacity.azure_vcpu == 28 && length(azurerm_managed_disk.openstack) == 1 && !contains(keys(azurerm_linux_virtual_machine.node), "cloud-control")
+    error_message = "D1 must contain only edge, OpenStack host and driver, including one private data disk."
+  }
+}
+run "hybrid" {
+  command = plan
+  variables { scenario = "D2" }
+  assert {
+    condition     = output.capacity.azure_vms == 8 && output.capacity.azure_vcpu == 38 && output.capacity.nested_guests == 3
+    error_message = "D2 must include both direct clusters, one OpenStack host and one driver; nested guests are not extra Azure VMs."
+  }
+}
+run "public_and_edge" {
+  command = plan
+  variables { scenario = "D3" }
+  assert {
+    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 22 && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
+    error_message = "D3 must have no OpenStack host or data disk."
+  }
+  assert {
+    condition     = alltrue([for s in values(azurerm_subnet.group) : !s.default_outbound_access_enabled]) && length(azurerm_public_ip.node) == 7
+    error_message = "Explicit outbound must be provided without default outbound connectivity."
+  }
+  assert {
+    condition     = alltrue([for n in values(azurerm_network_security_group.group) : anytrue([for r in n.security_rule : r.name == "deny-other-inbound" && r.access == "Deny"])])
+    error_message = "Every group must deny unlisted inbound traffic, including default VNet access."
+  }
+  assert {
+    condition     = alltrue([for vm in values(azurerm_linux_virtual_machine.node) : vm.disable_password_authentication && vm.source_image_reference[0].version == var.image_version])
+    error_message = "All hosts require SSH keys and a fixed image revision."
+  }
+}
+run "smaller_edge_only" {
+  command = plan
+  variables {
+    scenario         = "D3"
+    edge_worker_size = "Standard_D2s_v5"
+  }
+  assert {
+    condition     = output.capacity.azure_vcpu == 18 && azurerm_linux_virtual_machine.node["cloud-worker-1"].size == "Standard_D4s_v5" && azurerm_linux_virtual_machine.node["edge-worker-1"].size == "Standard_D2s_v5"
+    error_message = "Reducing edge workers must not silently resize the public cluster."
+  }
+}
+run "declared_link" {
+  command = plan
+  variables {
+    scenario = "D3"
+    cross_boundary_rules = {
+      edge-to-cloud-example = { source = "edge", destination = "cloud", protocol = "Tcp", ports = ["5671"] }
+    }
+  }
+  assert {
+    condition     = anytrue([for r in azurerm_network_security_group.group["cloud"].security_rule : r.name == "link-edge-to-cloud-example" && r.source_address_prefix == "10.80.10.0/24"])
+    error_message = "Declared links must be scoped to their source and destination groups."
+  }
+}
+run "reject_missing_group_link" {
+  command = plan
+  variables {
+    scenario = "D3"
+    cross_boundary_rules = {
+      bad = { source = "edge", destination = "openstack", protocol = "Tcp", ports = ["5671"] }
+    }
+  }
+  expect_failures = [azurerm_resource_group.study]
+}
+run "reject_public_ssh" {
+  command = plan
+  variables {
+    scenario           = "D3"
+    operator_ipv4_cidr = "0.0.0.0/0"
+  }
+  expect_failures = [var.operator_ipv4_cidr]
+}
+run "reject_invalid_scenario" {
+  command = plan
+  variables { scenario = "D4" }
+  expect_failures = [var.scenario]
+}
+run "reject_unpinned_image" {
+  command = plan
+  variables {
+    scenario      = "D3"
+    image_version = "latest"
+  }
+  expect_failures = [var.image_version]
+}

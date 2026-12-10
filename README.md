@@ -169,3 +169,7 @@ Automatic sampled bottle inspection and rejection: [automatic-inspection.md](doc
 ## Local experiment automation
 
 Repeatable workloads, protected fixture resets, repetitions, resource capture and combined E0/E1/E2/split reports: [experiment-automation.md](docs/experiments/experiment-automation.md). The supplied profiles rehearse the experiment machinery locally; formal study acceptance remains separate.
+
+## Azure experiment infrastructure
+
+Scenario-based Azure and nested OpenStack Terraform resource definitions, offline validation and future create/teardown instructions: [deploy/terraform/README.md](deploy/terraform/README.md). No infrastructure has been deployed; OpenStack/k3s/application bootstrap remains a separate stage.

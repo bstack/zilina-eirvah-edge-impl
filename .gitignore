@@ -164,3 +164,15 @@ secrets/
 .tilt-cache/
 *.local.env
 results/
+
+# Terraform research state and personal inputs
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+**/terraform.tfstate.d/
+**/crash.log
+**/crash.*.log
+# Commit .terraform.lock.hcl and *.tfvars.example.

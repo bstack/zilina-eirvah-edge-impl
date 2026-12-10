@@ -1,0 +1,18 @@
+#cloud-config
+hostname: ${hostname}
+preserve_hostname: false
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - jq
+  - python3
+  - python3-venv
+ssh_pwauth: false
+disable_root: true
+write_files:
+  - path: /etc/eirvah-infrastructure.json
+    permissions: '0644'
+    content: |
+      {"scenario":"${scenario}","role":"${role}","stage":"host-only"}
+# No k3s installer, secrets, OpenStack installation, disk formatting or EirVah deployment.

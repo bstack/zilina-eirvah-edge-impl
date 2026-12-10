@@ -1,0 +1,11 @@
+scenario = "D1"
+prefix = "eirvah"
+project_id = "REPLACE-WITH-AUTHENTICATED-PROJECT-UUID"
+ssh_public_key = "REPLACE-WITH-RSA-PUBLIC-KEY-TEXT"
+image_id = "REPLACE-WITH-UPLOADED-IMAGE-UUID"
+external_network_id = "REPLACE-WITH-LAB-EXTERNAL-NETWORK-UUID"
+external_network_name = "REPLACE-WITH-SAME-EXTERNAL-NETWORK-NAME"
+management_ipv4_cidr = "REPLACE-WITH-VERIFIED-MANAGEMENT-SOURCE/32"
+# Point this at a DNS resolver reachable from the nested guests.
+dns_nameservers = ["REPLACE-WITH-REACHABLE-DNS-IP"]
+application_rules = {}
