@@ -176,3 +176,9 @@ results/
 **/crash.log
 **/crash.*.log
 # Commit .terraform.lock.hcl and *.tfvars.example.
+
+# Generated installation inventories, variables and administrative credentials
+/deploy/bootstrap/generated/
+**/admin-openrc.sh
+**/clouds.yaml
+**/passwords.yml

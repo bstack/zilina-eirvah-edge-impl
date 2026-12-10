@@ -1,0 +1,35 @@
+---
+- name: Import a checksum-pinned private guest image on the OpenStack parent
+  hosts: openstack_hosts
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+  tasks:
+    - name: Require an explicitly chosen guest image and checksum
+      ansible.builtin.assert:
+        that:
+          - guest_image_url is match('^https://')
+          - "'/current/' not in guest_image_url"
+          - guest_image_sha256 is match('^[a-f0-9]{64}$')
+          - scenario in ['D1', 'D2']
+    - name: Require the dedicated data disk to be mounted before downloading
+      ansible.builtin.command: mountpoint -q /var/lib/docker
+      changed_when: false
+    - name: Create the image cache on the mounted data disk
+      ansible.builtin.file:
+        path: /var/lib/docker/eirvah-images
+        state: directory
+        mode: '0700'
+    - name: Download the selected image with checksum verification
+      ansible.builtin.get_url:
+        url: '{{ guest_image_url }}'
+        dest: '/var/lib/docker/eirvah-images/{{ guest_image_sha256 }}.qcow2'
+        checksum: 'sha256:{{ guest_image_sha256 }}'
+        mode: '0600'
+    - name: Import or verify the image and export nonsecret Terraform inputs
+      ansible.builtin.script: roles/openstack/files/seed-image.sh
+      environment:
+        EIRVAH_IMAGE_SHA256: '{{ guest_image_sha256 }}'
+        EIRVAH_SCENARIO: '{{ scenario }}'
+      no_log: true

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "k3s_version": "v1.37.3+k3s1",
+  "k3s_sha256": "08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c",
+  "kolla_ansible_version": "23.0.0",
+  "ansible_core_version": "2.20.12",
+  "openstack_client_version": "10.7.0",
+  "openstack_release": "2026.2",
+  "kolla_collection_revision": "c51c78dfc98cb9fd2ce505072047ed9f0a422fcc",
+  "python_minimum": "3.12",
+  "resolved_on": "2026-12-10"
+}

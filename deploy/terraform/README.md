@@ -1,6 +1,6 @@
 # Azure research infrastructure (D1-D3)
 
-Status: resource definitions implemented and tested with mocked providers. **No Azure/OpenStack resources have been deployed or live-planned.** This is the Terraform infrastructure stage, not a complete cluster/application installation.
+Status: resource definitions implemented and tested with mocked providers. **No Azure/OpenStack resources have been deployed or live-planned.** This is the Terraform infrastructure stage. Separate [OpenStack/k3s installation automation](../bootstrap/README.md) is now implemented and offline-validated; live installation and application deployment remain pending.
 
 ## What is included
 
@@ -109,10 +109,10 @@ Use matching `d1`/`d2` examples and workspaces for the other scenarios. Keep sta
 For D1/D2, subsequent stages are:
 
 1. Wait for cloud-init; inspect the driver/host inventory with `terraform output -json inventory`.
-2. Bootstrap the pinned OpenStack release on the dedicated parent. **Kolla-Ansible, KVM setup, parent disk preparation and external network configuration are not implemented here.** The 512 GiB disk is attached but never automatically formatted, avoiding destructive guesses about storage layout.
+2. Bootstrap the pinned OpenStack release on the dedicated parent. Use the separate [installation playbooks](../bootstrap/README.md) for guarded Kolla installation, data-disk preparation and host-local external networking. These have not been executed against live hosts. The 512 GiB disk is attached but never automatically formatted, avoiding destructive guesses about storage layout.
 3. Prepare a versioned guest image, external lab network/pool, reachable DNS and protected guest routes. Obtain the authenticated research project UUID. Private flavor creation/access needs OpenStack administrator permission in this self-managed lab.
 4. Authenticate to that OpenStack using `OS_*`/external `clouds.yaml`; do not disable certificate validation. Copy `openstack/private.tfvars.example` to a private path and supply the matching project/image/network values. Initialize that root and select the same scenario workspace; plan/review/apply separately. The provider must be configured from the working OpenStack API, not a guessed endpoint during Azure creation.
-5. Install pinned k3s using a separate Ansible/bootstrap stage, then deploy EirVah using scenario-specific Kustomize and explicit protected routes. **Those installation/service-placement stages are not part of this Terraform change.** Existing split manifests are a starting point, not an implemented D1/D2/D3 placement system.
+5. Install pinned k3s using a separate Ansible/bootstrap stage, then deploy EirVah using scenario-specific Kustomize and explicit protected routes. The separate bootstrap stage now automates k3s installation and node/metrics checks; scenario application placement and protected cross-boundary connections remain subsequent work. Existing split manifests are a starting point, not an implemented D1/D2/D3 placement system.
 6. Verify cluster/node inventory, routing, command security, journal persistence and capture completeness before experimental runs.
 
 Do not represent a successful Terraform apply or mock test as an E0/E1/E2/E3 result.

@@ -1,0 +1,24 @@
+---
+kolla_base_distro: ubuntu
+openstack_release: {{ openstack_release | to_json }}
+# Release tag is fixed; record actual image digests after installation before main runs.
+openstack_tag: {{ (openstack_release ~ "-ubuntu-noble") | to_json }}
+network_interface: {{ openstack_management_interface | to_json }}
+api_interface: {{ openstack_management_interface | to_json }}
+tunnel_interface: {{ openstack_management_interface | to_json }}
+kolla_internal_vip_address: {{ openstack_vip | to_json }}
+neutron_external_interface: {{ openstack_external_interface | to_json }}
+neutron_plugin_agent: openvswitch
+neutron_bridge_name: br-ex
+enable_haproxy: true
+enable_keepalived: true
+enable_neutron_provider_networks: true
+nova_compute_virt_type: kvm
+nova_libvirt_cpu_mode: host-passthrough
+nova_cpu_allocation_ratio: 1.0
+nova_ram_allocation_ratio: 1.0
+enable_cinder: false
+enable_horizon: false
+kolla_enable_tls_internal: true
+kolla_copy_ca_into_containers: true
+kolla_admin_openrc_cacert: /etc/kolla/certificates/ca/root.crt

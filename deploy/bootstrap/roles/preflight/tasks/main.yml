@@ -1,0 +1,30 @@
+---
+- name: Require explicit installation execution and the supported platform
+  ansible.builtin.assert:
+    that:
+      - bootstrap_execute | default(false) | bool
+      - not ansible_check_mode
+      - scenario in ['D1', 'D2', 'D3']
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version == '24.04'
+      - ansible_facts.architecture == 'x86_64'
+    fail_msg: "Use the explicit execution path on managed Ubuntu 24.04 x86 hosts; check mode is not an installation rehearsal."
+- name: Wait for first-boot cloud-init
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+- name: Read Terraform-created host ownership marker
+  ansible.builtin.slurp:
+    src: /etc/eirvah-infrastructure.json
+  register: ownership
+- name: Refuse hosts outside the selected scenario and role
+  ansible.builtin.assert:
+    that:
+      - (ownership.content | b64decode | from_json).scenario == scenario
+      - (ownership.content | b64decode | from_json).role == expected_role
+- name: Create protected bootstrap evidence directory
+  ansible.builtin.file:
+    path: /var/lib/eirvah-bootstrap
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'

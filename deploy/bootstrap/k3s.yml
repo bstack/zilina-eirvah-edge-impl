@@ -1,0 +1,22 @@
+---
+- name: Verify the selected managed hosts before changing them
+  hosts: k3s_nodes
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+- name: Install independent cluster servers first
+  hosts: k3s_servers
+  become: true
+  roles:
+    - k3s
+- name: Join the two workers to each server
+  hosts: k3s_agents
+  become: true
+  roles:
+    - k3s
+- name: Verify every expected cluster node
+  hosts: k3s_servers
+  become: true
+  roles:
+    - k3s_verify

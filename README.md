@@ -172,4 +172,4 @@ Repeatable workloads, protected fixture resets, repetitions, resource capture an
 
 ## Azure experiment infrastructure
 
-Scenario-based Azure and nested OpenStack Terraform resource definitions, offline validation and future create/teardown instructions: [deploy/terraform/README.md](deploy/terraform/README.md). No infrastructure has been deployed; OpenStack/k3s/application bootstrap remains a separate stage.
+Scenario-based Azure and nested OpenStack Terraform resource definitions, offline validation and future create/teardown instructions: [deploy/terraform/README.md](deploy/terraform/README.md). No infrastructure has been deployed. Separate [OpenStack/k3s installation automation](deploy/bootstrap/README.md) is implemented and offline-validated; live installation and application deployment remain pending.

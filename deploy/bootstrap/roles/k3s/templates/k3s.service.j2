@@ -1,0 +1,19 @@
+[Unit]
+Description=EirVah pinned k3s {{ expected_role }}
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/k3s {{ 'server' if expected_role == 'control_plane' else 'agent' }}
+KillMode=process
+Delegate=yes
+LimitNOFILE=1048576
+LimitNPROC=infinity
+TasksMax=infinity
+TimeoutStartSec=0
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

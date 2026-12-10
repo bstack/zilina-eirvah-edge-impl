@@ -1,0 +1,8 @@
+---
+- name: Verify managed k3s cluster nodes without installing services
+  hosts: k3s_servers
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+    - k3s_verify

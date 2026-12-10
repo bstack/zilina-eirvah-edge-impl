@@ -1,0 +1,6 @@
+server: {{ ('https://' ~ k3s_server_ip ~ ':6443') | to_json }}
+token: {{ (hostvars[k3s_server_host].k3s_join_token.content | b64decode | trim) | to_json }}
+node-name: {{ inventory_hostname | to_json }}
+node-ip: {{ k3s_node_ip | to_json }}
+node-label:
+  - "eirvah.uniza/placement={{ cluster_name }}"

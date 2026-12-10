@@ -1,0 +1,8 @@
+---
+- name: Install a single-host OpenStack lab inside the selected Azure parent
+  hosts: openstack_hosts
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+    - openstack

@@ -1,0 +1,34 @@
+---
+- name: Determine the exact expected nodes for this cluster
+  ansible.builtin.set_fact:
+    expected_cluster_nodes: '{{ (groups.k3s_servers + groups.k3s_agents) | select("match", "^" ~ cluster_name ~ "-") | list | sort }}'
+- name: Wait for all three nodes at the pinned version to report Ready
+  ansible.builtin.command: /usr/local/bin/k3s kubectl get nodes -o json
+  register: cluster_nodes
+  changed_when: false
+  retries: 90
+  delay: 5
+  until:
+    - cluster_nodes.rc == 0
+    - (cluster_nodes.stdout | from_json)['items'] | map(attribute='metadata.name') | sort | list == expected_cluster_nodes
+    - (cluster_nodes.stdout | from_json)['items'] | map(attribute='status.nodeInfo.kubeletVersion') | unique | list == [k3s_version]
+    - (cluster_nodes.stdout | from_json)['items'] | map(attribute='status.conditions') | flatten | selectattr('type', 'equalto', 'Ready') | selectattr('status', 'equalto', 'True') | list | length == 3
+- name: Wait for DNS and metrics-server deployment availability
+  ansible.builtin.command:
+    argv: [/usr/local/bin/k3s, kubectl, -n, kube-system, rollout, status, 'deployment/{{ item }}', '--timeout=180s']
+  loop: [coredns, metrics-server]
+  changed_when: false
+- name: Check that metrics are actually available for every node
+  ansible.builtin.command: /usr/local/bin/k3s kubectl get --raw=/apis/metrics.k8s.io/v1beta1/nodes
+  register: metrics_nodes
+  changed_when: false
+  retries: 30
+  delay: 5
+  until:
+    - metrics_nodes.rc == 0
+    - (metrics_nodes.stdout | from_json)['items'] | map(attribute='metadata.name') | sort | list == expected_cluster_nodes
+- name: Save node/version/metrics evidence without kubeconfig or tokens
+  ansible.builtin.copy:
+    dest: /var/lib/eirvah-bootstrap/k3s-verification.json
+    mode: '0600'
+    content: '{{ {"scenario": scenario, "cluster": cluster_name, "k3s_version": k3s_version, "nodes": (cluster_nodes.stdout | from_json), "metrics": (metrics_nodes.stdout | from_json)} | to_nice_json }}'

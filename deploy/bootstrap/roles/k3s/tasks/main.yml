@@ -1,0 +1,108 @@
+---
+- name: Validate the pinned release and cluster role
+  ansible.builtin.assert:
+    that:
+      - k3s_version is match('^v[0-9]+\.[0-9]+\.[0-9]+\+k3s[0-9]+$')
+      - k3s_sha256 is match('^[a-f0-9]{64}$')
+      - expected_role in ['control_plane', 'worker']
+      - k3s_server_host in groups['k3s_servers']
+- name: Check that swap is disabled
+  ansible.builtin.command: swapon --show --noheadings
+  register: swap_state
+  changed_when: false
+- name: Reject active swap instead of changing an unknown host policy
+  ansible.builtin.assert:
+    that: swap_state.stdout | trim | length == 0
+- name: Install kernel/network prerequisites
+  ansible.builtin.apt:
+    name: [ca-certificates, iptables, iproute2]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+- name: Load required modules
+  ansible.builtin.command:
+    argv: [modprobe, '{{ item }}']
+    creates: '/sys/module/{{ item }}'
+  loop: [overlay, br_netfilter]
+- name: Persist required modules
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/eirvah-k3s.conf
+    content: "overlay\nbr_netfilter\n"
+    mode: '0644'
+- name: Configure Kubernetes forwarding
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-eirvah-k3s.conf
+    content: "net.ipv4.ip_forward=1\nnet.bridge.bridge-nf-call-iptables=1\nnet.bridge.bridge-nf-call-ip6tables=1\n"
+    mode: '0644'
+  register: forwarding
+- name: Apply only the owned sysctl configuration
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/90-eirvah-k3s.conf
+  when: forwarding.changed
+- name: Check for an existing k3s binary
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: existing_binary
+- name: Inspect an existing release
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: existing_version
+  changed_when: false
+  when: existing_binary.stat.exists
+- name: Refuse implicit upgrades or adoption of a different version
+  ansible.builtin.assert:
+    that: not existing_binary.stat.exists or k3s_version in existing_version.stdout
+    fail_msg: "Existing k3s differs from the frozen version; use an explicitly reviewed migration or a fresh fixture."
+- name: Download the exact release with verified checksum
+  ansible.builtin.get_url:
+    url: 'https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s'
+    dest: /usr/local/bin/k3s
+    checksum: 'sha256:{{ k3s_sha256 }}'
+    mode: '0755'
+  register: binary_download
+- name: Create the private k3s configuration directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+- name: Configure a server without manually generating or rotating its token
+  ansible.builtin.template:
+    src: server.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: '0600'
+  register: server_config
+  when: expected_role == 'control_plane'
+- name: Configure a worker with its own cluster's existing server token
+  ansible.builtin.template:
+    src: agent.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: '0600'
+  register: agent_config
+  no_log: true
+  when: expected_role == 'worker'
+- name: Install the native systemd service
+  ansible.builtin.template:
+    src: k3s.service.j2
+    dest: '/etc/systemd/system/{{ "k3s" if expected_role == "control_plane" else "k3s-agent" }}.service'
+    mode: '0644'
+  register: service_unit
+- name: Start or restart k3s when its owned configuration changes
+  ansible.builtin.systemd_service:
+    name: '{{ "k3s" if expected_role == "control_plane" else "k3s-agent" }}'
+    enabled: true
+    daemon_reload: '{{ service_unit.changed }}'
+    state: '{{ "restarted" if binary_download.changed or service_unit.changed or server_config.changed | default(false) or agent_config.changed | default(false) else "started" }}'
+- name: Wait for the local server API
+  ansible.builtin.command: /usr/local/bin/k3s kubectl get --raw=/readyz
+  register: api_ready
+  changed_when: false
+  retries: 60
+  delay: 5
+  until: api_ready.rc == 0 and api_ready.stdout == 'ok'
+  when: expected_role == 'control_plane'
+- name: Read the persisted join token for this cluster only
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  register: k3s_join_token
+  no_log: true
+  when: expected_role == 'control_plane'

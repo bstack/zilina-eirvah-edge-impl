@@ -1,0 +1,15 @@
+node-name: {{ inventory_hostname | to_json }}
+node-ip: {{ k3s_node_ip | to_json }}
+advertise-address: {{ k3s_node_ip | to_json }}
+cluster-cidr: {{ k3s_cluster_cidr | to_json }}
+service-cidr: {{ k3s_service_cidr | to_json }}
+flannel-backend: vxlan
+write-kubeconfig-mode: "0600"
+secrets-encryption: true
+node-label:
+  - "eirvah.uniza/placement={{ cluster_name }}"
+node-taint:
+  - "node-role.kubernetes.io/control-plane=true:NoSchedule"
+disable:
+  - traefik
+  - servicelb

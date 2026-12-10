@@ -1,0 +1,2 @@
+# Separate Linux controller venv, not the application environment.
+ansible-core==2.20.12

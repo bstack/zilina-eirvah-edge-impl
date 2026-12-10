@@ -1,0 +1,17 @@
+#!/bin/sh
+# Owned host-local lab interfaces only. Never bridge or readdress the Azure NIC.
+set -eu
+ip link show {{ openstack_management_interface }} >/dev/null 2>&1 || ip link add {{ openstack_management_interface }} type dummy
+ip address replace {{ openstack_management_address }} dev {{ openstack_management_interface }}
+ip link set {{ openstack_management_interface }} arp on multicast on
+ip link set {{ openstack_management_interface }} up
+ip link show {{ openstack_external_interface }} >/dev/null 2>&1 || ip link add {{ openstack_external_interface }} type veth peer name {{ openstack_gateway_interface }}
+ip link set {{ openstack_external_interface }} up
+ip link set {{ openstack_gateway_interface }} up
+ip address replace {{ openstack_external_gateway }} dev {{ openstack_gateway_interface }}
+sysctl -w net.ipv4.ip_forward=1
+iptables -w -t nat -N EIRVAH_OS_SNAT 2>/dev/null || true
+iptables -w -t nat -C EIRVAH_OS_SNAT -j MASQUERADE 2>/dev/null || iptables -w -t nat -A EIRVAH_OS_SNAT -j MASQUERADE
+iptables -w -t nat -C POSTROUTING -s {{ openstack_external_network }} -o {{ openstack_egress_interface }} -j EIRVAH_OS_SNAT 2>/dev/null || iptables -w -t nat -A POSTROUTING -s {{ openstack_external_network }} -o {{ openstack_egress_interface }} -j EIRVAH_OS_SNAT
+iptables -w -C FORWARD -s {{ openstack_external_network }} -o {{ openstack_egress_interface }} -j ACCEPT 2>/dev/null || iptables -w -I FORWARD 1 -s {{ openstack_external_network }} -o {{ openstack_egress_interface }} -j ACCEPT
+iptables -w -C FORWARD -d {{ openstack_external_network }} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || iptables -w -I FORWARD 1 -d {{ openstack_external_network }} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
