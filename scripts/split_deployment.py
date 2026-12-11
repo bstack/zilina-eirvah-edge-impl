@@ -21,8 +21,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 import yaml
 from configure_actuation_security import SECRET_NAME, build_secret
-from interoperability import ROOT
 
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config/deployments/local-split.json"
 CLOUD = [
     "rabbitmq",

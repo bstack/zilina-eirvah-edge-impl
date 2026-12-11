@@ -107,3 +107,9 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "enable_protected_overlay" {
+  description = "Allow only the selected VM peers to reach the driver's WireGuard UDP endpoint. Broker/API ports remain private."
+  type        = bool
+  default     = false
+}

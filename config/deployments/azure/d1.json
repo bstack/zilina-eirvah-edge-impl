@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "id": "eirvah-d1-pilot",
+  "scenario": "D1",
+  "authority": "private",
+  "monitoring": "private",
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d1-edge",
+      "namespace": "eirvah-d1-edge"
+    },
+    "private": {
+      "context": "eirvah-d1-private",
+      "namespace": "eirvah-d1-private"
+    }
+  },
+  "mqtt_topics": [
+    "uniza/zilina/factory1/line_a/#"
+  ],
+  "public_mqtt_topics": [],
+  "public_exports_approved": false,
+  "fixture": {
+    "start_parked": true
+  }
+}

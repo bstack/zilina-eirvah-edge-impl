@@ -25,10 +25,10 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
-from interoperability import ROOT
 from split_deployment import CLOUD, EDGE, materialize, render
 
 OWNER = "eirvah-two-cluster-local"
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config/deployments/local-two-cluster.json"
 
 

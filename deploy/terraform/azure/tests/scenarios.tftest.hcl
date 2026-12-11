@@ -122,3 +122,19 @@ run "reject_unpinned_image" {
   }
   expect_failures = [var.image_version]
 }
+
+run "protected_overlay_only_opens_driver_udp" {
+  command = plan
+  variables {
+    scenario                 = "D2"
+    enable_protected_overlay = true
+  }
+  assert {
+    condition     = anytrue([for r in azurerm_network_security_group.group["driver"].security_rule : r.name == "wireguard-selected-peers" && r.protocol == "Udp" && r.destination_port_range == "51820"])
+    error_message = "The protected overlay must expose only the driver's selected-peer UDP endpoint."
+  }
+  assert {
+    condition     = alltrue([for name, nsg in azurerm_network_security_group.group : name == "driver" || !anytrue([for r in nsg.security_rule : r.name == "wireguard-selected-peers"])])
+    error_message = "Spokes do not require new public ingress rules."
+  }
+}

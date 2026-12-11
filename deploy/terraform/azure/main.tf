@@ -89,6 +89,20 @@ resource "azurerm_network_security_group" "group" {
     destination_address_prefix = local.group_cidrs[each.key]
   }
   dynamic "security_rule" {
+    for_each = each.key == "driver" && var.enable_protected_overlay ? [true] : []
+    content {
+      name                       = "wireguard-selected-peers"
+      priority                   = 120
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Udp"
+      source_port_range          = "*"
+      destination_port_range     = "51820"
+      source_address_prefixes    = concat([for name, node in local.nodes : "${azurerm_public_ip.node[name].ip_address}/32" if name != "driver"], [for name, node in local.nodes : "${node.ip}/32" if name != "driver"])
+      destination_address_prefix = local.group_cidrs["driver"]
+    }
+  }
+  dynamic "security_rule" {
     for_each = { for name, rule in var.cross_boundary_rules : name => rule if rule.destination == each.key }
     content {
       name                       = "link-${security_rule.key}"

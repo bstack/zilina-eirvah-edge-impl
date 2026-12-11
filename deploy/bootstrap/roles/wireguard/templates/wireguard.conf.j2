@@ -1,0 +1,22 @@
+[Interface]
+Address = {{ protected_ip }}/24
+ListenPort = 51820
+PrivateKey = {{ protected_private_key.content | b64decode | trim }}
+MTU = 1380
+PostUp = /usr/local/sbin/eirvah-protected-firewall
+
+{% if inventory_hostname == 'driver' %}
+{% for peer in groups.protected_nodes | sort if peer != 'driver' %}
+[Peer]
+PublicKey = {{ hostvars[peer].protected_public_key.stdout }}
+AllowedIPs = {{ hostvars[peer].protected_ip }}/32{% if peer == 'openstack' %}, 10.89.0.0/24, 10.90.0.0/24{% endif %}
+
+{% endfor %}
+{% else %}
+[Peer]
+PublicKey = {{ hostvars.driver.protected_public_key.stdout }}
+Endpoint = {{ protected_hub_endpoint }}:51820
+AllowedIPs = 10.200.0.0/24{% if 'openstack' in groups.protected_nodes %}, 10.89.0.0/24, 10.90.0.0/24{% endif %}
+
+PersistentKeepalive = 25
+{% endif %}

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Filter before kube-proxy translates NodePorts, on this interface only.
+set -eu
+# Fail closed while replacing the owned rule chain.
+iptables -w -t mangle -I PREROUTING 1 -i eirvah0 -j DROP
+iptables -w -t mangle -N EIRVAH_VPN_IN 2>/dev/null || true
+iptables -w -t mangle -F EIRVAH_VPN_IN
+iptables -w -t mangle -A EIRVAH_VPN_IN -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+iptables -w -t mangle -A EIRVAH_VPN_IN -s 10.200.0.0/24 -d 10.200.0.1/32 -p icmp -j RETURN
+{% for peer in groups.protected_nodes if peer != 'driver' %}
+iptables -w -t mangle -A EIRVAH_VPN_IN -s 10.200.0.1/32 -d {{ hostvars[peer].protected_ip }}/32 -p icmp -j RETURN
+{% endfor %}
+{% for flow in protected_flows %}
+iptables -w -t mangle -A EIRVAH_VPN_IN -s {{ flow.source }}/32 -d {{ flow.destination }}/32 -p tcp --dport {{ flow.port }} -j RETURN
+{% endfor %}
+iptables -w -t mangle -A EIRVAH_VPN_IN -j DROP
+iptables -w -t mangle -C PREROUTING -i eirvah0 -j EIRVAH_VPN_IN 2>/dev/null || iptables -w -t mangle -I PREROUTING 1 -i eirvah0 -j EIRVAH_VPN_IN
+# The pre-DNAT chain has already rejected unlisted flows; accept only this overlay in forwarding.
+iptables -w -C FORWARD -i eirvah0 -j ACCEPT 2>/dev/null || iptables -w -I FORWARD 1 -i eirvah0 -j ACCEPT
+# Remove only this owned interface's temporary guard once all rules are complete.
+while iptables -w -t mangle -C PREROUTING -i eirvah0 -j DROP 2>/dev/null; do
+    iptables -w -t mangle -D PREROUTING -i eirvah0 -j DROP
+done

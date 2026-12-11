@@ -1,0 +1,74 @@
+---
+- name: Verify and prepare only owned protected-network peers
+  hosts: protected_nodes
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+  tasks:
+    - name: Require the explicit Terraform protected-ingress setting
+      ansible.builtin.assert:
+        that: protected_ingress_configured | default(false) | bool
+        fail_msg: "Enable protected_overlay in the reviewed Terraform scenario first; this playbook never changes Azure NSGs."
+    - name: Install WireGuard and scoped firewall tools
+      ansible.builtin.apt:
+        name: [wireguard-tools, iptables]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Create the protected key directory
+      ansible.builtin.file:
+        path: /etc/wireguard
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Retain an existing key or generate a new peer key
+      ansible.builtin.shell: 'umask 077; test -s /etc/wireguard/eirvah.key || wg genkey > /etc/wireguard/eirvah.key; wg pubkey < /etc/wireguard/eirvah.key'
+      register: protected_public_key
+      changed_when: false
+    - name: Validate the public key returned by each peer
+      ansible.builtin.assert:
+        that: protected_public_key.stdout is match('^[A-Za-z0-9+/]{43}=$')
+- name: Configure the hub and selected spokes
+  hosts: protected_nodes
+  become: true
+  gather_facts: false
+  roles:
+    - wireguard
+- name: Verify that all selected peers have established the protected transport
+  hosts: protected_nodes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Trigger a handshake with the hub
+      ansible.builtin.command: ping -c 1 -W 3 10.200.0.1
+      changed_when: false
+      register: hub_ping
+      retries: 12
+      delay: 5
+      until: hub_ping.rc == 0
+      when: inventory_hostname != 'driver'
+    - name: Read public-key handshake timestamps only
+      ansible.builtin.command: wg show eirvah0 latest-handshakes
+      register: protected_handshakes
+      changed_when: false
+    - name: Require an established handshake for each configured remote peer
+      ansible.builtin.assert:
+        that:
+          - protected_handshakes.stdout_lines | length == ((groups.protected_nodes | length - 1) if inventory_hostname == 'driver' else 1)
+          - protected_handshakes.stdout_lines | select('search', '\s0$') | list | length == 0
+    - name: Save handshake evidence without private keys
+      ansible.builtin.copy:
+        dest: /var/lib/eirvah-bootstrap/protected-handshakes.txt
+        content: '{{ protected_handshakes.stdout }}'
+        mode: '0600'
+    - name: Record transport version without dumping private key configuration
+      ansible.builtin.command: wg --version
+      register: protected_version
+      changed_when: false
+    - name: Save nonsecret transport provenance
+      ansible.builtin.copy:
+        dest: /var/lib/eirvah-bootstrap/protected-transport.json
+        mode: '0600'
+        content: '{{ {"scenario": scenario, "wireguard": protected_version.stdout, "kernel": ansible_facts.kernel, "overlay_ip": protected_ip, "public_key": protected_public_key.stdout} | to_nice_json }}'

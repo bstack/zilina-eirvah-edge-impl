@@ -7,9 +7,12 @@ flannel-backend: vxlan
 write-kubeconfig-mode: "0600"
 secrets-encryption: true
 node-label:
+  - "eirvah.uniza/scenario={{ scenario }}"
   - "eirvah.uniza/placement={{ cluster_name }}"
 node-taint:
   - "node-role.kubernetes.io/control-plane=true:NoSchedule"
 disable:
   - traefik
   - servicelb
+tls-san:
+  - {{ protected_ip | to_json }}

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "id": "eirvah-d2-pilot",
+  "scenario": "D2",
+  "authority": "private",
+  "monitoring": "cloud",
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d2-edge",
+      "namespace": "eirvah-d2-edge"
+    },
+    "private": {
+      "context": "eirvah-d2-private",
+      "namespace": "eirvah-d2-private"
+    },
+    "cloud": {
+      "context": "eirvah-d2-cloud",
+      "namespace": "eirvah-d2-cloud"
+    }
+  },
+  "mqtt_topics": [
+    "uniza/zilina/factory1/line_a/#"
+  ],
+  "public_mqtt_topics": [
+    "uniza/zilina/factory1/line_a/conveyor/belt_01/speed_setpoint"
+  ],
+  "public_exports_approved": false,
+  "fixture": {
+    "start_parked": true
+  }
+}

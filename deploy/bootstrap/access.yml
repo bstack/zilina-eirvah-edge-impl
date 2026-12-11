@@ -1,0 +1,54 @@
+---
+- name: Export separate administrative kubeconfigs to the trusted controller
+  hosts: k3s_servers
+  become: true
+  gather_facts: true
+  roles:
+    - preflight
+  tasks:
+    - name: Require an explicitly selected private controller output directory
+      ansible.builtin.assert:
+        that:
+          - kubeconfig_output_dir is match('^/.+')
+          - kubeconfig_output_dir != '/'
+    - name: Read the cluster-local administrative kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: source_kubeconfig
+      no_log: true
+    - name: Build an independent protected context without changing global kubectl state
+      ansible.builtin.set_fact:
+        protected_kubeconfig:
+          apiVersion: v1
+          kind: Config
+          clusters:
+            - name: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+              cluster:
+                server: 'https://{{ protected_ip }}:6443'
+                certificate-authority-data: '{{ (source_kubeconfig.content | b64decode | from_yaml).clusters[0].cluster["certificate-authority-data"] }}'
+          users:
+            - name: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+              user: '{{ (source_kubeconfig.content | b64decode | from_yaml).users[0].user }}'
+          contexts:
+            - name: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+              context:
+                cluster: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+                user: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+                namespace: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+          current-context: 'eirvah-{{ scenario | lower }}-{{ cluster_name }}'
+      no_log: true
+    - name: Create the private kubeconfig directory on the controller
+      ansible.builtin.file:
+        path: '{{ kubeconfig_output_dir }}'
+        state: directory
+        mode: '0700'
+      delegate_to: localhost
+      become: false
+    - name: Save only the dedicated scenario context
+      ansible.builtin.copy:
+        dest: '{{ kubeconfig_output_dir }}/{{ cluster_name }}.yaml'
+        content: '{{ protected_kubeconfig | to_nice_yaml }}'
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+      no_log: true

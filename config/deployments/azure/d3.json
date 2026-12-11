@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "id": "eirvah-d3-pilot",
+  "scenario": "D3",
+  "authority": "cloud",
+  "monitoring": "cloud",
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d3-edge",
+      "namespace": "eirvah-d3-edge"
+    },
+    "cloud": {
+      "context": "eirvah-d3-cloud",
+      "namespace": "eirvah-d3-cloud"
+    }
+  },
+  "mqtt_topics": [
+    "uniza/zilina/factory1/line_a/#"
+  ],
+  "public_mqtt_topics": [],
+  "public_exports_approved": false,
+  "fixture": {
+    "start_parked": true
+  }
+}

@@ -14,3 +14,6 @@ cloud_worker_size = "Standard_D4s_v5"
 # Empty by default: cross-group application traffic remains blocked.
 # Add only the routes needed by the selected protected broker design.
 cross_boundary_rules = {}
+
+# Needed by the separate protected-connection playbook; opens only selected-peer UDP to the hub.
+enable_protected_overlay = true

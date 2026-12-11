@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from deployment_topology import OVERLAY, build_plan, load_config
+
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / "deploy" / "bootstrap"
 CLUSTERS = {
@@ -44,7 +46,9 @@ def _user(value: object) -> str:
     return value
 
 
-def build_inventory(azure: dict, private: dict | None = None) -> dict:
+def build_inventory(
+    azure: dict, private: dict | None = None, *, controller_on_driver: bool = False
+) -> dict:
     scenario = azure.get("scenario")
     if scenario not in ("D1", "D2", "D3"):
         raise ValueError("Expected D1, D2 or D3 Terraform inventory")
@@ -69,13 +73,27 @@ def build_inventory(azure: dict, private: dict | None = None) -> dict:
     if driver_ip != azure.get("ssh_jump_host"):
         raise ValueError("Jump host must match the Terraform driver")
     driver_user = _user(driver["username"])
-    children = {name: {"hosts": {}} for name in ("k3s_servers", "k3s_agents", "openstack_hosts")}
+    children = {
+        name: {"hosts": {}}
+        for name in ("k3s_servers", "k3s_agents", "openstack_hosts", "driver_hosts")
+    }
     children["k3s_nodes"] = {"children": {"k3s_servers": {}, "k3s_agents": {}}}
-    all_vars = {"scenario": scenario, "ansible_python_interpreter": "/usr/bin/python3"}
+    all_vars = {
+        "scenario": scenario,
+        "ansible_python_interpreter": "/usr/bin/python3",
+        "protected_ingress_configured": azure.get("protected_overlay_enabled", False),
+    }
     inventory = {"all": {"vars": all_vars, "children": children}}
     for name, node in nodes.items():
         if name == "driver":
             _address(node["private_ip"], "10.80.40.0/24")
+            children["driver_hosts"]["hosts"]["driver"] = {
+                "ansible_host": driver_ip,
+                "ansible_user": driver_user,
+                "expected_role": "experiment_driver",
+                "protected_ip": OVERLAY["driver"],
+                "protected_hub_endpoint": driver_ip,
+            }
             continue
         group = node["group"]
         node_ip = _address(
@@ -86,6 +104,8 @@ def build_inventory(azure: dict, private: dict | None = None) -> dict:
             "ansible_user": _user(node["username"]),
             "ansible_ssh_common_args": f"-o ProxyJump={driver_user}@{driver_ip}",
             "expected_role": node["role"],
+            "protected_ip": OVERLAY[name],
+            "protected_hub_endpoint": driver_ip,
         }
         if group == "openstack":
             children["openstack_hosts"]["hosts"][name] = host
@@ -108,6 +128,8 @@ def build_inventory(azure: dict, private: dict | None = None) -> dict:
                 "ansible_user": "ubuntu",
                 "ansible_ssh_common_args": f"-o ProxyJump={driver_user}@{driver_ip},{parent_user}@{parent_ip}",
                 "expected_role": role,
+                "protected_ip": OVERLAY[f"private-{name}"],
+                "protected_hub_endpoint": driver_ip,
             }
             _cluster_host(
                 children,
@@ -116,11 +138,26 @@ def build_inventory(azure: dict, private: dict | None = None) -> dict:
                 "private",
                 _address(node["private_ip"], CLUSTERS["private"][0]),
             )
+    children["protected_nodes"] = {
+        "children": {"k3s_nodes": {}, "openstack_hosts": {}, "driver_hosts": {}}
+    }
     addresses = [
         h["ansible_host"] for group in children.values() for h in group.get("hosts", {}).values()
     ]
     if len(addresses) != len(set(addresses)):
         raise ValueError("Duplicate installation targets")
+    if controller_on_driver:
+        children["driver_hosts"]["hosts"]["driver"]["ansible_connection"] = "local"
+        for group in children.values():
+            for name, host in group.get("hosts", {}).items():
+                if name == "driver":
+                    continue
+                if name.startswith("private-"):
+                    host["ansible_ssh_common_args"] = (
+                        f"-o ProxyJump={_user(nodes['openstack']['username'])}@{nodes['openstack']['private_ip']}"
+                    )
+                else:
+                    host.pop("ansible_ssh_common_args", None)
     return inventory
 
 
@@ -141,11 +178,14 @@ def _cluster_host(children: dict, name: str, host: dict, cluster: str, node_ip: 
 
 def build_variables(scenario: str) -> dict:
     pins = json.loads((BOOTSTRAP / "versions.json").read_text(encoding="utf-8"))
+    config = load_config(ROOT / "config" / "deployments" / "azure" / f"{scenario.lower()}.json")
     return {
         **pins,
+        "protected_flows": build_plan(config)["flows"],
         "scenario": scenario,
         "bootstrap_execute": False,
         "openstack_format_blank_disk": False,
+        "kubeconfig_output_dir": "",
         "guest_image_url": "",
         "guest_image_sha256": "",
         "openstack_data_device": "/dev/disk/azure/scsi1/lun0",
@@ -175,19 +215,30 @@ def main(argv: list[str] | None = None) -> int:
     render.add_argument("--azure-output", type=Path, required=True)
     render.add_argument("--private-output", type=Path)
     render.add_argument("--output-dir", type=Path, required=True)
+    render.add_argument(
+        "--controller-on-driver",
+        action="store_true",
+        help="Render only for execution on the owned Azure driver; uses local ownership checks",
+    )
     run = commands.add_parser(
         "run", help="Print command; --execute is required for any remote action"
     )
     run.add_argument("--inventory", type=Path, required=True)
     run.add_argument("--vars-file", type=Path, required=True)
-    run.add_argument("--stage", choices=["openstack", "image", "k3s", "verify"], required=True)
+    run.add_argument(
+        "--stage",
+        choices=["openstack", "image", "k3s", "verify", "connections", "access"],
+        required=True,
+    )
     run.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "render":
             azure = _read_json(args.azure_output)
             inv = build_inventory(
-                azure, _read_json(args.private_output) if args.private_output else None
+                azure,
+                _read_json(args.private_output) if args.private_output else None,
+                controller_on_driver=args.controller_on_driver,
             )
             variables = build_variables(azure["scenario"])
             args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -208,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.stage in ("openstack", "image") and scenario == "D3":
             raise ValueError("D3 must not install OpenStack")
         if (
-            args.stage in ("k3s", "verify")
+            args.stage in ("k3s", "verify", "access")
             and scenario != "D3"
             and "private-control" not in inv["all"]["children"]["k3s_servers"]["hosts"]
         ):

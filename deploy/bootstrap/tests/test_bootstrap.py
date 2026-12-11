@@ -223,6 +223,7 @@ def test_templates_keep_tokens_private_and_match_kvm_tls_profile():
     context = {
         **build_variables("D1"),
         "inventory_hostname": "edge-control",
+        "protected_ip": "10.200.0.10",
         "expected_role": "control_plane",
         "cluster_name": "edge",
         "k3s_node_ip": "10.80.10.10",
@@ -236,6 +237,20 @@ def test_templates_keep_tokens_private_and_match_kvm_tls_profile():
             }
         },
     }
+    context.update(
+        {
+            "protected_private_key": {"content": base64.b64encode(b"test-private-key").decode()},
+            "protected_hub_endpoint": "192.0.2.10",
+            "groups": {"protected_nodes": ["driver", "edge-control"]},
+        }
+    )
+    context["hostvars"]["driver"] = {
+        "protected_public_key": {"stdout": "test-public-key"},
+        "protected_ip": "10.200.0.1",
+    }
+    context["hostvars"]["edge-control"].update(
+        {"protected_ip": "10.200.0.10", "protected_public_key": {"stdout": "test-public-key"}}
+    )
     rendered = {}
     for path in root.rglob("*.j2"):
         text = environment.from_string(path.read_text(encoding="utf-8")).render(context)
@@ -270,8 +285,29 @@ def test_all_playbooks_and_role_tasks_are_valid_yaml():
     import yaml
 
     paths = list(Path("deploy/bootstrap").rglob("*.yml"))
-    assert len(paths) == 8
+    assert len(paths) >= 8
     for path in paths:
         parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert isinstance(parsed, list), path
         assert all(isinstance(item, dict) and "name" in item for item in parsed), path
+
+
+def test_driver_controller_mode_avoids_a_self_ssh_jump():
+    inv = build_inventory(azure("D2"), private(), controller_on_driver=True)
+    children = inv["all"]["children"]
+    assert children["driver_hosts"]["hosts"]["driver"]["ansible_connection"] == "local"
+    assert "ansible_ssh_common_args" not in children["k3s_servers"]["hosts"]["edge-control"]
+    assert (
+        children["k3s_servers"]["hosts"]["private-control"]["ansible_ssh_common_args"]
+        == "-o ProxyJump=researcher@10.80.30.10"
+    )
+    assert children["k3s_servers"]["hosts"]["private-control"]["protected_ip"] == "10.200.0.30"
+
+
+def test_protected_flow_plan_never_opens_nats_or_plain_amqp():
+    variables = build_variables("D2")
+    assert not any(flow["port"] in (4222, 5672, 1883) for flow in variables["protected_flows"])
+    assert any(
+        flow["destination"] == "10.89.0.3" and flow["port"] == 5000
+        for flow in variables["protected_flows"]
+    )

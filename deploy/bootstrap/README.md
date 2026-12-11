@@ -12,9 +12,9 @@ Status: implemented, **offline-validated only**. No SSH, Azure deployment, remot
 | `k3s` | The selected edge/public/private VMs | Install the same checksum-verified k3s binary, configure independent clusters, preserve join tokens and verify nodes plus metrics. |
 | `verify` | Cluster control planes | Recheck host ownership, exact node membership, version, readiness, DNS and metrics; no installation. |
 
-D1 creates edge/private clusters, D2 all three, D3 edge/public. Render D1/D2 once before OpenStack installation, then **render again into a fresh directory after the private guests exist**. The wrapper refuses a D1/D2 k3s run without the private cluster inventory. The driver is an SSH jump host, not a Kubernetes worker and is not modified by these playbooks.
+D1 creates edge/private clusters, D2 all three, D3 edge/public. Render D1/D2 once before OpenStack installation, then **render again into a fresh directory after the private guests exist**. The wrapper refuses a D1/D2 k3s run without the private cluster inventory. The driver remains outside Kubernetes. The new optional `connections` stage configures it as the protected-network hub; use `--controller-on-driver` only when executing the controller on that owned VM.
 
-This change does not deploy EirVah services or complete the protected cross-environment broker links. It does not run Terraform apply or destroy. Existing local kind clusters and application settings remain unchanged.
+Separate [D1-D3 application and protected-connection automation](../../docs/experiments/azure-deployment.md) is now implemented and offline-validated. Neither stage has been deployed. It does not run Terraform apply or destroy. Existing local kind clusters and application settings remain unchanged.
 
 ## Pins and reproducibility
 
@@ -144,3 +144,7 @@ The offline checks are not experimental conformance results or proof of deployab
 - [Released Kolla package](https://pypi.org/project/kolla-ansible/23.0.0/)
 - [K3s configuration](https://docs.k3s.io/installation/configuration)
 - [K3s requirements and networking](https://docs.k3s.io/installation/requirements)
+
+## Protected connections and API contexts
+
+The `connections` stage installs the selected WireGuard hub/spokes and pre-DNAT flow allowlist; `access` exports private kubeconfigs with the protected API endpoints. Both require explicit execution, and connections requires the Terraform protected-ingress inventory flag. See the [complete staged workflow](../../docs/experiments/azure-deployment.md). Regenerate inputs for private guests and select an explicit private Linux kubeconfig output directory before running access. Neither stage was executed here.

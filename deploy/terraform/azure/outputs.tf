@@ -5,7 +5,8 @@ output "resource_group_name" {
 output "inventory" {
   description = "Host inventory for the separate Ansible/bootstrap stage; not evidence that clusters are installed."
   value = {
-    scenario = var.scenario
+    scenario                  = var.scenario
+    protected_overlay_enabled = var.enable_protected_overlay
     nodes = { for name, node in local.nodes : name => {
       group      = node.group
       role       = node.role

@@ -1,0 +1,35 @@
+---
+- name: Read this peer's private key without logging it
+  ansible.builtin.slurp:
+    src: /etc/wireguard/eirvah.key
+  register: protected_private_key
+  no_log: true
+- name: Configure forwarding needed by the hub and OpenStack API route
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/91-eirvah-protected.conf
+    content: "net.ipv4.ip_forward=1\nnet.ipv4.conf.all.src_valid_mark=1\n"
+    mode: '0644'
+- name: Apply only the protected-network sysctl file
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/91-eirvah-protected.conf
+  changed_when: false
+- name: Install the pre-DNAT flow allowlist
+  ansible.builtin.template:
+    src: firewall.sh.j2
+    dest: /usr/local/sbin/eirvah-protected-firewall
+    mode: '0750'
+  register: protected_firewall
+- name: Install the hub/spoke configuration, preserving private keys
+  ansible.builtin.template:
+    src: wireguard.conf.j2
+    dest: /etc/wireguard/eirvah0.conf
+    mode: '0600'
+  register: protected_config
+  no_log: true
+- name: Enable the owned overlay interface
+  ansible.builtin.systemd_service:
+    name: wg-quick@eirvah0
+    enabled: true
+    state: '{{ "restarted" if protected_config.changed or protected_firewall.changed else "started" }}'
+- name: Reconcile the scoped firewall even if the interface was already up
+  ansible.builtin.command: /usr/local/sbin/eirvah-protected-firewall
+  changed_when: false
