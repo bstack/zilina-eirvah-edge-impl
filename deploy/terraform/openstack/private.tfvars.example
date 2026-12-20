@@ -8,4 +8,7 @@ external_network_name = "REPLACE-WITH-SAME-EXTERNAL-NETWORK-NAME"
 management_ipv4_cidr = "REPLACE-WITH-VERIFIED-MANAGEMENT-SOURCE/32"
 # Point this at a DNS resolver reachable from the nested guests.
 dns_nameservers = ["REPLACE-WITH-REACHABLE-DNS-IP"]
+# Reduced private workers, inside the 8-vCPU/64-GiB E8s_v5 OpenStack host.
+worker_vcpu = 2
+worker_ram_mib = 8192
 application_rules = {}

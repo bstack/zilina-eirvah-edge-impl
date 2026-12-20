@@ -12,8 +12,8 @@ variables {
 run "private_guests" {
   command = plan
   assert {
-    condition     = length(openstack_compute_instance_v2.node) == 3 && openstack_compute_flavor_v2.study["worker"].vcpus == 4 && openstack_compute_flavor_v2.study["worker"].ram == 16384
-    error_message = "Private cluster must have three guests with the original worker allocation."
+    condition     = length(openstack_compute_instance_v2.node) == 3 && openstack_compute_flavor_v2.study["worker"].vcpus == 2 && openstack_compute_flavor_v2.study["worker"].ram == 8192
+    error_message = "Private cluster must have three guests with the reduced 2-vCPU/8-GiB worker allocation."
   }
   assert {
     condition     = openstack_networking_secgroup_v2.study.delete_default_rules && openstack_networking_secgroup_rule_v2.management.port_range_min == 22 && length(openstack_networking_secgroup_rule_v2.application) == 0

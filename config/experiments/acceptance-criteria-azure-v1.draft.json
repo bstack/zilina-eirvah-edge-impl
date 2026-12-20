@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0",
+  "id": "paper1-acceptance-azure-v1-draft",
+  "status": "draft_for_pilot_review_not_frozen",
+  "enforcement": "Planning document only; current runners do not load or enforce this file. Existing runtime profiles are unchanged.",
+  "agreed_constraints": {
+    "region": "northeurope",
+    "currency": "USD",
+    "total_spending_ceiling": 200,
+    "planned_envelope": 150,
+    "contingency_reserve": 50,
+    "all_clusters_hosted_in_azure": true,
+    "real_self_managed_openstack": true,
+    "provisioning_authorized": false
+  },
+  "infrastructure": {
+    "control_plane": {
+      "azure_sku": "Standard_F2s_v2",
+      "vcpu": 2,
+      "ram_gib": 4,
+      "managed_os_disk_gib": 64
+    },
+    "worker": {
+      "azure_sku": "Standard_D4s_v5",
+      "vcpu": 4,
+      "ram_gib": 16,
+      "managed_os_disk_gib": 64
+    },
+    "driver": {
+      "azure_sku": "Standard_F2s_v2",
+      "vcpu": 2,
+      "ram_gib": 4,
+      "managed_os_disk_gib": 64
+    },
+    "cluster": {
+      "control_planes": 1,
+      "workers": 2,
+      "vcpu": 10,
+      "ram_gib": 36
+    },
+    "openstack_host": {
+      "azure_sku": "Standard_D16s_v5",
+      "vcpu": 16,
+      "ram_gib": 64,
+      "managed_os_disk_gib": 64,
+      "managed_data_disk_gib": 512,
+      "private_guest_cluster_included_in_host_cost": true,
+      "kvm_required": true
+    },
+    "disk_tiers": {
+      "os": "Premium SSD P6 LRS",
+      "openstack_data": "Premium SSD P20 LRS"
+    },
+    "main_performance_environment": "D3 direct Azure edge/public VM clusters; no nested OpenStack performance ranking"
+  },
+  "retail_snapshot": "results\\azure-planning\\2026-12-08T21-23-39-039699Z",
+  "compute_hourly_usd": {
+    "Standard_F2s_v2": 0.096,
+    "Standard_D4s_v5": 0.214,
+    "Standard_D16s_v5": 0.856
+  },
+  "scenarios": {
+    "D1": {
+      "azure_billed_vms": 5,
+      "openstack_guest_vms": 3,
+      "azure_vcpu": 28,
+      "fs_v2_vcpu": 4,
+      "ds_v5_vcpu": 24,
+      "compute_per_hour": 1.476,
+      "disk_estimate_per_hour": 0.17021,
+      "session_planning_rate_per_hour": 2.5
+    },
+    "D2": {
+      "azure_billed_vms": 8,
+      "openstack_guest_vms": 3,
+      "azure_vcpu": 38,
+      "fs_v2_vcpu": 6,
+      "ds_v5_vcpu": 32,
+      "compute_per_hour": 2.0,
+      "disk_estimate_per_hour": 0.21216,
+      "session_planning_rate_per_hour": 3.0
+    },
+    "D3": {
+      "azure_billed_vms": 7,
+      "openstack_guest_vms": 0,
+      "azure_vcpu": 22,
+      "fs_v2_vcpu": 6,
+      "ds_v5_vcpu": 16,
+      "compute_per_hour": 1.144,
+      "disk_estimate_per_hour": 0.097875,
+      "session_planning_rate_per_hour": 2.0
+    }
+  },
+  "proposed_acceptance": {
+    "mandatory_e0_expected_verdicts_detected_fraction": 1.0,
+    "unexpected_invalid_writes_or_duplicate_effects": 0,
+    "id_accounting_fraction": 1.0,
+    "protected_command_primary_endpoint": "driver submission at authenticated boundary to correlated acknowledged result; monotonic same-driver duration",
+    "protected_command_p95_limit_s": 1.0,
+    "valid_command_completion_fraction": 0.99,
+    "valid_industrial_data_completion_fraction": 0.99,
+    "achieved_offered_schedule_fraction": 0.98,
+    "drain_limit_s": 180,
+    "backlog_allowance": "max(5, ceil(0.001 * offered_valid_industrial_data_count)) additional unfinished IDs between comparable boundary windows",
+    "backlog_trend_allowance": "final-five-minute unfinished-ID slope <= 0.001 * offered_rate; retain raw trajectory",
+    "native_readback_limit_s": 5,
+    "thermal_response_limit_s": 45,
+    "thermal_tolerance_c": 0.75,
+    "thermal_distinct_updates": 3,
+    "resource_sample_interval_s": 5,
+    "resource_sample_coverage_fraction": 0.95,
+    "maximum_relevant_resource_gap_s": 15,
+    "p99_enabled_by_default": false
+  },
+  "proposed_effects": {
+    "fixed_three_vs_one_capacity_ratio_min": 1.5,
+    "isolation_command_processing_p95_reduction_fraction_min": 0.2,
+    "hpa_compute_integral_reduction_vs_fixed_three_min": 0.2,
+    "hpa_p95_relative_penalty_max": 0.1,
+    "confidence_requirement": "paired run-level interval must exclude no improvement; method and final repetition count agreed before main collection; five blocks are provisional, not a power guarantee",
+    "e2_consumer_changes": "canonical variant requires zero downstream consumer code/config changes; source-specific variant must require at least one legitimate change for a consumer-stability benefit claim"
+  },
+  "run_design": {
+    "warmup_s": 120,
+    "measurement_s": 600,
+    "drain_s": 180,
+    "paired_blocks_proposed": 5,
+    "e3_trials_per_scenario_proposed": 3,
+    "protected_manual_command_rate_per_s": 1,
+    "steady_rates": null,
+    "rates_status": "calibrate four common absolute rates before freeze",
+    "hpa_min": 1,
+    "hpa_max": 3,
+    "hpa_scale_up_ready_limit_s": 120,
+    "hpa_scale_down_ready_limit_s": 180,
+    "hpa_scope": "pod replicas, not Azure VM/node autoscaling"
+  },
+  "session_lifecycle": {
+    "default_max_session_hours": 6,
+    "export_evidence_before_destroy": true,
+    "retain_history_within_recovery_test_session": true,
+    "preserve_state_and_evidence_outside_ephemeral_stack": true,
+    "fresh_session_is_new_realization": true,
+    "no_spot_for_main_runs": true,
+    "destroy_nested_guests_before_openstack_host": true
+  },
+  "stage_budget_usd": {
+    "D3_initial_pilot_4h": 8,
+    "openstack_install_smoke_8h": 10,
+    "D3_main_and_rehearsal_36h": 72,
+    "D1_campaign_8h": 20,
+    "D2_campaign_8h": 24,
+    "retained_storage_network_allowance": 10,
+    "unallocated_inside_planned_envelope": 6,
+    "reserve": 50
+  },
+  "not_yet_verified": [
+    "personal subscription and credit expiry",
+    "regional and VM-family quotas and SKU availability",
+    "actual KVM exposure and OpenStack guest connectivity",
+    "pilot acceptance thresholds and feasible workload rates",
+    "main multi-context driver and full-run capture/analysis support",
+    "bounded execution-journal capacity for full sessions",
+    "actual network/disk charges and cleanup automation"
+  ]
+}

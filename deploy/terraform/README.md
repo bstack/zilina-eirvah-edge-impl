@@ -13,17 +13,17 @@ The previous kind clusters, manifests, running services and experiment profiles 
 
 ## Scenario selection
 
-| Scenario | Azure-billed VMs | OpenStack guests inside parent | Azure vCPU, original sizes |
+| Scenario | Azure-billed VMs | OpenStack guests inside parent | Azure vCPU, reduced workers |
 | --- | --- | --- | --- |
-| D1 private + edge | Edge control + 2 workers; OpenStack parent; driver = **5** | Private control + 2 workers = **3** | **28** |
-| D2 hybrid + edge | Edge 3; public 3; OpenStack parent; driver = **8** | **3** | **38** |
-| D3 public + edge | Edge 3; public 3; driver = **7** | **0** | **22** |
+| D1 private + edge | Edge control + 2 workers; OpenStack parent; driver = **5** | Private control + 2 workers = **3** | **16** |
+| D2 hybrid + edge | Edge 3; public 3; OpenStack parent; driver = **8** | **3** | **22** |
+| D3 public + edge | Edge 3; public 3; driver = **7** | **0** | **14** |
 
-Every direct cluster defaults to F2s_v2 control (2 vCPU / 4 GiB) and two D4s_v5 workers (4 vCPU / 16 GiB). All OS disks are 64 GiB Premium SSD. The OpenStack parent is D16s_v5 (16 vCPU / 64 GiB) with a separate 512 GiB Premium SSD. Its private guest allocation is 10 vCPU / 36 GiB and is **included in the parent**, not additional Azure billing.
+Every direct cluster defaults to F2s_v2 control (2 vCPU / 4 GiB) and two D2s_v5 workers (2 vCPU / 8 GiB each): 6 vCPU / 20 GiB per cluster. All OS disks are 64 GiB Premium SSD. The OpenStack parent is E8s_v5 (8 vCPU / 64 GiB) with a separate 512 GiB Premium SSD. Its private guest allocation is 6 vCPU / 20 GiB and is **included in the parent**, not additional Azure billing.
 
-`edge_worker_size = "Standard_D2s_v5"` selects the proposed smaller edge pilot: 6 vCPU / 20 GiB. Public workers retain D4s_v5 unless `cloud_worker_size` is also explicitly changed. That reduces total Azure allocations to 24 vCPU in D1, 34 in D2, 18 in D3. These are resource choices, not measured sufficiency. Match experimental pairs and record any sizing changes.
+The reduced allocation applies to edge, public-cloud and nested private-cloud workers. The selected OpenStack host is E8s_v5 (8 vCPU / 64 GiB); its NIC enables the accelerated networking required by this series; the experiment driver remains F2s_v2 (2 vCPU / 4 GiB). Azure host totals are D1: 16 vCPU / 88 GiB; D2: 22 vCPU / 108 GiB; D3: 14 vCPU / 44 GiB. Nested guest allocations are included in their parent, not counted again. Disk sizes and public-IP counts are unchanged.
 
-The private guest root has independent worker CPU/RAM inputs. Leave its 4 vCPU / 16384 MiB defaults unless the private experiment allocation is deliberately revised.
+These defaults are proposed resources, not measured minimum requirements. Before main collection, pilot the complete baseline and confirm memory headroom, stable brokers/monitoring, a driver that sustains the workload, and usable capacity for 1-versus-3 replicas and HPA. Identify the measured service as the bottleneck rather than an unrelated broker, driver or monitoring limit. Match resources within comparisons, preserve predeclared acceptance criteria, and record any sizing/profile revision before collecting main results. D4s_v5 remains an explicit override; private worker inputs remain independent. Recalculate cost estimates for the selected sizes before deployment.
 
 ## Network and security boundary
 
@@ -45,7 +45,7 @@ OpenStack lab floating IPs are not Azure public IPs and are not automatically re
 
 ## Before any real deployment
 
-1. Use the **personal** research subscription. Confirm remaining credit/expiry, North Europe VM availability and quotas, including the 16-vCPU OpenStack SKU. Original D2 needs 32 DSv5-family and 6 FSv2-family vCPU. Do not silently upgrade the subscription or change SKUs.
+1. Use the **personal** research subscription. Confirm remaining credit/expiry, North Europe VM availability and quotas, including the 8-vCPU E8s_v5 OpenStack SKU. Reduced D2 needs 8 DSv5-family, 8 ESv5-family and 6 FSv2-family vCPU (22 regional total), plus 8 Standard public IPv4 addresses. Do not silently upgrade the subscription or change SKUs.
 2. Verify required resource providers `Microsoft.Compute` and `Microsoft.Network` are registered. The provider uses `resource_provider_registrations = "none"` to avoid registering services automatically.
 3. Resolve one exact Ubuntu 24.04 image version in North Europe and use it for all comparable hosts. `latest` is rejected. Check that this image and the eventual pinned OpenStack installer release are compatible.
 4. Create/select an RSA SSH key of at least 2048 bits. Supply only its public text. Keep the private key outside the repository; use SSH agent/ProxyJump rather than copying the private key to the driver.
@@ -81,7 +81,7 @@ terraform -chdir=deploy/terraform/openstack validate
 terraform -chdir=deploy/terraform/openstack test
 ```
 
-Initialization downloads providers only. All supplied tests use mock providers and `command = plan`, so no cloud credentials, live resource refresh, provisioning or deletion is exercised. Tests verify D1/D2/D3 composition, optional smaller edge, explicit outbound, default-deny ingress, selected links, pinned image, key authentication and invalid input rejection. They do not establish Azure quota, actual networking, bootstrap success, cost or destroy behaviour against real resources.
+Initialization downloads providers only. All supplied tests use mock providers and `command = plan`, so no cloud credentials, live resource refresh, provisioning or deletion is exercised. Tests verify D1/D2/D3 composition, reduced worker defaults, selected E8s_v5 OpenStack host, independent public-worker override, explicit outbound, default-deny ingress, selected links, pinned image, key authentication and invalid input rejection. They do not establish Azure quota, actual networking, bootstrap success, cost or destroy behaviour against real resources.
 
 ## Future create workflow - DO NOT execute until deployment is approved
 
@@ -148,3 +148,7 @@ Terraform owns all Azure VM OS disks, the additional OpenStack disk and every pu
 - [Terraform mock-provider testing](https://developer.hashicorp.com/terraform/language/tests/mocking)
 
 Protected overlay and application workflow: [D1-D3 deployment automation](../../docs/experiments/azure-deployment.md). The new Terraform examples opt into selected-peer WireGuard ingress; the variable itself defaults false. No live plan or deployment has been run.
+
+## Calculated execution schedule and cost
+
+See [schedule and Azure budget v2](../../docs/experiments/experiment-schedule-and-azure-budget-v2.md) and its planning JSON for the 65 E1 runs, proposed 20 E2 runs, nine E3 trials, setup allowances and current prices. This is a plan, not an implemented cloud scheduler. E8s_v5 is provisional until host/KVM and subscription preflight pass.

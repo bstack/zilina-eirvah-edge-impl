@@ -37,19 +37,21 @@ variable "management_ipv4_cidr" {
   }
 }
 variable "worker_vcpu" {
-  type    = number
-  default = 4
+  description = "Private-cluster worker vCPUs; the reduced baseline is 2. OpenStack host sizing is independent."
+  type        = number
+  default     = 2
   validation {
     condition     = contains([2, 4], var.worker_vcpu)
-    error_message = "Use 4 vCPU originally, or 2 for the smaller pilot."
+    error_message = "Use 2 vCPU for the reduced baseline, or explicitly revise to 4."
   }
 }
 variable "worker_ram_mib" {
-  type    = number
-  default = 16384
+  description = "Private-cluster worker RAM; the reduced baseline is 8192 MiB (8 GiB)."
+  type        = number
+  default     = 8192
   validation {
     condition     = contains([8192, 16384], var.worker_ram_mib)
-    error_message = "Use 16384 MiB originally, or 8192 for the smaller pilot."
+    error_message = "Use 8192 MiB for the reduced baseline, or explicitly revise to 16384."
   }
 }
 variable "dns_nameservers" {

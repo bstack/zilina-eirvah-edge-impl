@@ -7,9 +7,9 @@ operator_ipv4_cidr = "REPLACE-WITH-YOUR-PUBLIC-IP/32"
 ssh_public_key    = "REPLACE-WITH-RSA-PUBLIC-KEY-TEXT"
 image_version     = "REPLACE-WITH-EXACT-UBUNTU-24.04-IMAGE-VERSION"
 
-# Original allocation. A smaller edge-only pilot can use Standard_D2s_v5.
-edge_worker_size = "Standard_D4s_v5"
-cloud_worker_size = "Standard_D4s_v5"
+# Reduced worker allocation at both direct Azure clusters; validate in a pilot.
+edge_worker_size = "Standard_D2s_v5"
+cloud_worker_size = "Standard_D2s_v5"
 
 # Empty by default: cross-group application traffic remains blocked.
 # Add only the routes needed by the selected protected broker design.

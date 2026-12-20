@@ -55,22 +55,22 @@ variable "operator_ipv4_cidr" {
 }
 
 variable "edge_worker_size" {
-  description = "Original 4 vCPU/16 GiB workers; use D2s_v5 (2/8) for the smaller pilot. Applies to the edge cluster."
+  description = "Edge workers default to 2 vCPU/8 GiB. Validate capacity in a pilot before main collection; record any larger allocation."
   type        = string
-  default     = "Standard_D4s_v5"
+  default     = "Standard_D2s_v5"
   validation {
     condition     = contains(["Standard_D4s_v5", "Standard_D2s_v5"], var.edge_worker_size)
-    error_message = "Select the original D4s_v5 or the smaller pilot D2s_v5."
+    error_message = "Select D2s_v5 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
   }
 }
 
 variable "cloud_worker_size" {
-  description = "Original 4 vCPU/16 GiB workers; use D2s_v5 (2/8) for the smaller pilot. Applies to the public-cloud cluster."
+  description = "Public-cloud workers default to 2 vCPU/8 GiB. Match comparison resources and validate capacity before main collection."
   type        = string
-  default     = "Standard_D4s_v5"
+  default     = "Standard_D2s_v5"
   validation {
     condition     = contains(["Standard_D4s_v5", "Standard_D2s_v5"], var.cloud_worker_size)
-    error_message = "Select the original D4s_v5 or the smaller pilot D2s_v5."
+    error_message = "Select D2s_v5 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
   }
 }
 

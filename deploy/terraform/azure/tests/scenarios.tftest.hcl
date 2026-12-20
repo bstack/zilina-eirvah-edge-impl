@@ -35,7 +35,7 @@ run "private_and_edge" {
   command = plan
   variables { scenario = "D1" }
   assert {
-    condition     = output.capacity.azure_vms == 5 && output.capacity.azure_vcpu == 28 && length(azurerm_managed_disk.openstack) == 1 && !contains(keys(azurerm_linux_virtual_machine.node), "cloud-control")
+    condition     = output.capacity.azure_vms == 5 && output.capacity.azure_vcpu == 16 && output.capacity.azure_ram_gib == 88 && length(azurerm_managed_disk.openstack) == 1 && !contains(keys(azurerm_linux_virtual_machine.node), "cloud-control")
     error_message = "D1 must contain only edge, OpenStack host and driver, including one private data disk."
   }
 }
@@ -43,7 +43,7 @@ run "hybrid" {
   command = plan
   variables { scenario = "D2" }
   assert {
-    condition     = output.capacity.azure_vms == 8 && output.capacity.azure_vcpu == 38 && output.capacity.nested_guests == 3
+    condition     = output.capacity.azure_vms == 8 && output.capacity.azure_vcpu == 22 && output.capacity.azure_ram_gib == 108 && azurerm_linux_virtual_machine.node["openstack"].size == "Standard_E8s_v5" && azurerm_network_interface.node["openstack"].accelerated_networking_enabled && output.capacity.nested_guests == 3
     error_message = "D2 must include both direct clusters, one OpenStack host and one driver; nested guests are not extra Azure VMs."
   }
 }
@@ -51,7 +51,7 @@ run "public_and_edge" {
   command = plan
   variables { scenario = "D3" }
   assert {
-    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 22 && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
+    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 14 && output.capacity.azure_ram_gib == 44 && alltrue([for name, vm in azurerm_linux_virtual_machine.node : vm.size == "Standard_D2s_v5" if strcontains(name, "worker")]) && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
     error_message = "D3 must have no OpenStack host or data disk."
   }
   assert {
@@ -67,15 +67,15 @@ run "public_and_edge" {
     error_message = "All hosts require SSH keys and a fixed image revision."
   }
 }
-run "smaller_edge_only" {
+run "larger_public_workers_only" {
   command = plan
   variables {
-    scenario         = "D3"
-    edge_worker_size = "Standard_D2s_v5"
+    scenario          = "D3"
+    cloud_worker_size = "Standard_D4s_v5"
   }
   assert {
     condition     = output.capacity.azure_vcpu == 18 && azurerm_linux_virtual_machine.node["cloud-worker-1"].size == "Standard_D4s_v5" && azurerm_linux_virtual_machine.node["edge-worker-1"].size == "Standard_D2s_v5"
-    error_message = "Reducing edge workers must not silently resize the public cluster."
+    error_message = "A deliberate public-worker increase must leave the reduced edge workers unchanged."
   }
 }
 run "declared_link" {

@@ -19,10 +19,10 @@ locals {
   nodes = merge(local.cluster_nodes, {
     driver = { group = "driver", role = "experiment_driver", size = "Standard_F2s_v2", ip = "10.80.40.10" }
     }, var.scenario != "D3" ? {
-    openstack = { group = "openstack", role = "openstack_host", size = "Standard_D16s_v5", ip = "10.80.30.10" }
+    openstack = { group = "openstack", role = "openstack_host", size = "Standard_E8s_v5", ip = "10.80.30.10" }
   } : {})
-  sku_vcpu = { Standard_F2s_v2 = 2, Standard_D2s_v5 = 2, Standard_D4s_v5 = 4, Standard_D16s_v5 = 16 }
-  sku_ram  = { Standard_F2s_v2 = 4, Standard_D2s_v5 = 8, Standard_D4s_v5 = 16, Standard_D16s_v5 = 64 }
+  sku_vcpu = { Standard_F2s_v2 = 2, Standard_D2s_v5 = 2, Standard_D4s_v5 = 4, Standard_E8s_v5 = 8 }
+  sku_ram  = { Standard_F2s_v2 = 4, Standard_D2s_v5 = 8, Standard_D4s_v5 = 16, Standard_E8s_v5 = 64 }
   tags = merge(var.tags, {
     project = "eirvah-paper1", scenario = var.scenario, managed_by = "terraform", purpose = "disposable-research"
   })
@@ -148,12 +148,13 @@ resource "azurerm_public_ip" "node" {
 }
 
 resource "azurerm_network_interface" "node" {
-  for_each              = local.nodes
-  name                  = "${local.name}-${each.key}-nic"
-  location              = azurerm_resource_group.study.location
-  resource_group_name   = azurerm_resource_group.study.name
-  ip_forwarding_enabled = each.value.role == "openstack_host"
-  tags                  = local.tags
+  for_each                       = local.nodes
+  name                           = "${local.name}-${each.key}-nic"
+  location                       = azurerm_resource_group.study.location
+  resource_group_name            = azurerm_resource_group.study.name
+  ip_forwarding_enabled          = each.value.role == "openstack_host"
+  accelerated_networking_enabled = each.value.role == "openstack_host"
+  tags                           = local.tags
   ip_configuration {
     name                          = "primary"
     subnet_id                     = azurerm_subnet.group[each.value.group].id
