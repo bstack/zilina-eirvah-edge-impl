@@ -6,9 +6,11 @@ import asyncio
 import random
 import secrets
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from math import isfinite
 from typing import Any
 
 import structlog
@@ -55,6 +57,7 @@ class RegisterBlock:
     # Reject Station (addresses 6-7)
     reject_count: int = 0  # cumulative accepted bottle-rejection commands
     conveyor_active: int = 1
+    bottle_distance_m: float = 0.0  # fractional travel towards the next bottle
 
     conveyor: MotorControl = field(init=False)
     valve: ValveControl = field(default_factory=ValveControl)
@@ -77,8 +80,19 @@ class RegisterBlock:
         ]
 
     def tick(
-        self, *, rng: random.Random, delta_max: int = 20, jam_probability: float = 0.001
+        self,
+        *,
+        rng: random.Random,
+        elapsed_s: float = 0.5,
+        bottle_spacing_m: float = 0.25,
+        delta_max: int = 20,
+        jam_probability: float = 0.001,
+        on_bottle: Callable[[int], bool] | None = None,
     ) -> None:
+        if not isfinite(elapsed_s) or elapsed_s < 0:
+            raise ValueError("elapsed_s must be finite and nonnegative")
+        if not isfinite(bottle_spacing_m) or bottle_spacing_m <= 0:
+            raise ValueError("bottle_spacing_m must be finite and positive")
         span = abs(delta_max)
         if self.valve.opened:
             self.fill_level_raw = max(500, min(950, self.fill_level_raw + rng.randint(-span, span)))
@@ -88,9 +102,22 @@ class RegisterBlock:
         self.belt_speed_raw = self.conveyor.speed
         self.jam_detected = int(self.conveyor.faulted)
         self.conveyor_active = int(self.belt_speed_raw > 0)
-        if self.belt_speed_raw:
+        distance = Decimal(str(self.bottle_distance_m))
+        distance += Decimal(self.belt_speed_raw) * Decimal(str(elapsed_s)) / 100
+        spacing = Decimal(str(bottle_spacing_m))
+        while distance >= spacing and self.belt_speed_raw:
+            distance -= spacing
+            self.bottle_distance_m = float(distance)
             self.bottle_count = self.bottle_count % 65535 + 1
             self.reject.observe(self.bottle_count)
+            if on_bottle is not None and not on_bottle(self.bottle_count):
+                # Backpressure pauses the plant; blocked wall time is not banked.
+                distance = Decimal(0)
+                self.belt_speed_raw = 0
+                self.conveyor_active = 0
+                self.throughput_raw = 0
+                break
+        self.bottle_distance_m = float(distance)
         self.reject_count = self.reject.count
 
 
@@ -202,35 +229,47 @@ class SimulatorRuntime:
                 store.setValues(_HR, ack, [sequence, status])
                 _log.info("device_command", target=address, operation=operation, outcome=status)
 
+    def _advance(self, elapsed_s: float, now: datetime) -> None:
+        def record_bottle(bottle_id: int) -> bool:
+            previous = self._inspection.inspected
+            self._inspection.observe(bottle_id, now)
+            if self._journal is not None and self._inspection.inspected != previous:
+                event = decode_inspection(self._inspection.registers())
+                self._journal.commit(self._snapshot(), event.model_dump(mode="json"))
+            return self._journal is None or self._journal.pending() < self._settings.outbox_capacity
+
+        full = (
+            self._journal is not None and self._journal.pending() >= self._settings.outbox_capacity
+        )
+        if full:
+            self._block.belt_speed_raw = 0
+            self._block.throughput_raw = 0
+            self._block.conveyor_active = 0
+            self._block.bottle_distance_m = 0.0
+        else:
+            self._block.tick(
+                rng=self._rng,
+                elapsed_s=elapsed_s,
+                bottle_spacing_m=self._settings.bottle_spacing_m,
+                jam_probability=self._settings.jam_probability,
+                on_bottle=record_bottle,
+            )
+        if self._journal is not None:
+            self._journal.commit(self._snapshot())
+            full = self._journal.pending() >= self._settings.outbox_capacity
+            self._metrics.set_recovery(self._journal.pending(), int(full))
+
     async def _tick_loop(self) -> None:
         interval = self._settings.tick_rate_ms / 1000.0
+        clock = asyncio.get_running_loop().time
+        previous = clock()
         while True:
             await asyncio.sleep(interval)
+            current = clock()
+            self._advance(current - previous, datetime.now(UTC))
+            previous = current
+            # Commands take effect at this boundary, not retroactively over the elapsed interval.
             self._process_controls()
-            previous_bottle = self._block.bottle_count
-            previous_inspected = self._inspection.inspected
-            full = (
-                self._journal is not None
-                and self._journal.pending() >= self._settings.outbox_capacity
-            )
-            if full:
-                self._block.belt_speed_raw = 0
-                self._block.throughput_raw = 0
-                self._block.conveyor_active = 0
-            else:
-                self._block.tick(rng=self._rng, jam_probability=self._settings.jam_probability)
-                if self._block.bottle_count != previous_bottle:
-                    self._inspection.observe(self._block.bottle_count, datetime.now(UTC))
-            if self._journal is not None:
-                event = (
-                    decode_inspection(self._inspection.registers())
-                    if self._inspection.inspected != previous_inspected
-                    else None
-                )
-                self._journal.commit(
-                    self._snapshot(), event.model_dump(mode="json") if event else None
-                )
-                self._metrics.set_recovery(self._journal.pending(), int(full))
             if self._context is not None:
                 self._context[self._settings.unit_id].setValues(_HR, 0, self._block.as_list())
                 self._context[self._settings.unit_id].setValues(

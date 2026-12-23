@@ -18,6 +18,53 @@ Every controlled target owns separate state. Motor start is rejected while fault
 
 The conveyor emits synthetic bottle IDs while moving. The reject mechanism accepts only IDs among the last 32 observed bottles, and suppresses a second rejection of that bottle in this window. This state is in memory, clears on restart and does not establish durable command deduplication or exactly-once physical effects. Bottle IDs wrap through 1–65535; they are local simulator identities, not globally unique business identities. Rejection counts saturate at 65535. Declare/reset the simulation window for experiments.
 
+## Conveyor speed and bottle arrivals
+
+Bottle arrivals follow conveyor travel: speed (m/s) multiplied by elapsed monotonic time,
+with one bottle per configured spacing. `MODBUS_SIMULATOR_BOTTLE_SPACING_M` defaults to
+0.25 m, preserving the original nominal two bottles/s at 0.50 m/s. At 0.40 and 0.70 m/s,
+the corresponding nominal rates are 1.6 and 2.8 bottles/s. Spacing is a synthetic
+experimental assumption, not a value calibrated from the bottling or Fischertechnik datasets.
+
+Fractional travel carries across ticks, speed changes and journal-backed restarts.
+Stopped, zero-speed or faulted conveyors produce no new bottles. Offline time is not
+simulated on restart. Each arrival updates the recent-bottle rejection window and sampled
+inspection, including multiple arrivals within one tick. With a source journal enabled,
+each inspection is retained separately; a full outbox pauses production without banking
+blocked time for a later catch-up burst.
+
+The arrival count is independent of the configured tick interval when the same moving
+speed/time history is used and faults/backpressure are absent. Jam injection and other
+station noise retain their existing tick-based behaviour. Filler throughput remains its
+separate demonstration signal; this change does not couple every station into one physical
+material-flow model. Nominal arrivals use the commanded simulated belt speed; acceleration
+and conveyor slip are not modelled. Existing bottle-ID wrap and inspection sampling rules
+are unchanged, but their frequency now follows conveyor speed.
+
+## Contextual research references
+
+The published [beverage bottling dataset](https://doi.org/10.5281/zenodo.18146866)
+(David, Monson and Soares Junior, 2026) provides context for production counting,
+operating periods and downtime. Its collection combines photoelectric sensors, a PLC,
+Modbus ASCII/RTU and MQTT; the released workbook contains production summaries and a
+downtime log. It does not establish our sensor frequencies or conveyor parameters.
+
+The [Fischertechnik model-factory dataset](https://doi.org/10.5281/zenodo.7610985)
+(Seiger, 2023) provides context for sensor readings and station events carried over MQTT.
+It contains about 90 minutes of messages from a physical model factory. A bounded
+inspection also found camera payloads and repeated records. We do not replay this trace
+or claim that our traffic distribution matches it.
+
+These are contextual references, not calibration datasets for this simulator. Paper 1
+evaluates architecture conformance, preservation of meaning, scaling and command handling
+under repeatable conditions. Neither dataset provides the matching conveyor, thermal,
+valve and rejection measurements needed to identify and validate our process parameters;
+fitting them would introduce unsupported assumptions. Declared synthetic parameters keep
+the comparisons repeatable and their expected outcomes checkable. Bottle spacing, warmer
+dynamics, inspection failures and stress rates remain experimental choices. Results do
+not predict a real factory's throughput, defect rate or physical control performance.
+No dataset replay or additional experiment is introduced by these references.
+
 ## Commands through the existing application path
 
 After building and deploying the changed services/configuration, open a separate terminal:

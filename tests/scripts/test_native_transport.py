@@ -144,3 +144,81 @@ async def test_s7_write_is_applied_and_acknowledged_over_tcp() -> None:
             await task
         server.stop()
         server.destroy()
+
+
+async def test_speed_generated_bottle_can_be_inspected_and_rejected_over_modbus() -> None:
+    from modbus_simulator.config import SimulatorSettings
+    from modbus_simulator.server import SimulatorRuntime
+    from pymodbus.client import AsyncModbusTcpClient
+    from pymodbus.server import ServerAsyncStop
+
+    port = unused_port()
+    with patch("modbus_simulator.server.SimulatorMetrics"):
+        runtime = SimulatorRuntime(
+            SimulatorSettings(
+                host="127.0.0.1",
+                port=port,
+                tick_rate_ms=50,
+                initial_conveyor_running=False,
+                jam_probability=0,
+                inspection_every_n_bottles=1,
+                inspection_fail_every_n=1,
+            )
+        )
+    runtime._inspection.session = 1
+    task = asyncio.create_task(runtime.run())
+    client = AsyncModbusTcpClient("127.0.0.1", port=port)
+    target = NativeTarget(
+        protocol="modbus",
+        host="127.0.0.1",
+        port=port,
+        command_address=20,
+        ack_address=50,
+        operation=2,
+        value_type="double",
+        scale=100,
+        minimum=0,
+        maximum=0.8,
+    )
+    try:
+        async with asyncio.timeout(5):
+            while not await client.connect():
+                await asyncio.sleep(0.01)
+
+        await write_native_value(target, 0.8)
+        running = target.model_copy(
+            update={"operation": 1, "value_type": "bool", "scale": 1, "maximum": 1}
+        )
+        await write_native_value(running, True)
+        async with asyncio.timeout(5):
+            while True:
+                reading = await client.read_holding_registers(32, count=10, slave=1)
+                if not reading.isError() and reading.registers[4] > 0:
+                    break
+                await asyncio.sleep(0.01)
+        await write_native_value(running, False)
+        bottle_id = reading.registers[5]
+        reject = target.model_copy(
+            update={
+                "command_address": 28,
+                "ack_address": 54,
+                "operation": 1,
+                "value_type": "int64",
+                "scale": 1,
+                "maximum": 65535,
+            }
+        )
+        await write_native_value(reject, bottle_id)
+        feedback = await client.read_holding_registers(6, count=6, slave=1)
+
+        assert reading.registers[6] == 2  # failed inspection
+        assert bottle_id >= 1
+        assert not feedback.isError()
+        assert feedback.registers[0] == 1  # one rejection
+        assert feedback.registers[5] == bottle_id  # last rejected bottle
+    finally:
+        client.close()
+        await ServerAsyncStop()
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
