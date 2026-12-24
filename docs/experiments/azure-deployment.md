@@ -1,6 +1,6 @@
 # D1-D3 protected connections and application deployment
 
-Status: implementation and offline checks only. No Azure resource changes, SSH, VPN activation, Kubernetes API requests, image publishing or application deployment have been performed. Linux Ansible syntax checks and the live pilot remain required.
+Status: implementation and offline checks only. No Azure resource changes, SSH, VPN activation, Kubernetes API requests, image publishing or application deployment have been performed. D3 Linux Ansible syntax checks now pass in an isolated offline container; the live pilot remains required. See the [readiness report](d3-offline-readiness.md) and [D3 pilot runbook](d3-pilot-runbook.md).
 
 ## Selected realization
 
@@ -110,10 +110,15 @@ python scripts/scenario_deployment.py render --config config/deployments/azure/d
 
 ## Verification boundaries
 
-Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. Ansible's own syntax check on Linux, actual image pulls and the end-to-end pilot are still pending.
+Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. The four D3 stages now pass Ansible's own syntax check in an isolated Linux container; target-host execution, actual image pulls and the end-to-end pilot remain pending. D1/D2 OpenStack playbook syntax was not assessed by that D3 check.
 
 ## Sources
 
 - [WireGuard quick start and keepalive](https://www.wireguard.com/quickstart/)
 - [Mosquitto bridge options](https://mosquitto.org/man/mosquitto-conf-5.html)
 - [Prometheus remote-write filtering](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+
+
+## Bounded D3 pilot execution
+
+The [driver/pilot guide](d3-driver-and-pilot.md) supplies a dedicated driver installer and D3 functional runner. Planning is local; cloud execution is explicit and validates the owned D3 topology. A separate local mode is restricted to the owned two-kind-cluster fixture and labels its evidence accordingly. The full comparative cloud campaign, image publication and Azure deployment remain separate steps.

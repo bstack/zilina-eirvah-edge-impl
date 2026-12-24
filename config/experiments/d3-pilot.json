@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "scope": "d3_functional_pilot",
+  "workload_seconds": 30,
+  "command_rate_hz": 1,
+  "arrival_window_s": 5,
+  "sample_interval_s": 5,
+  "max_seconds": 600,
+  "command_p95_budget_s": 1,
+  "minimum_completion_fraction": 0.99,
+  "minimum_offered_fraction": 0.98,
+  "minimum_resource_coverage": 0.95,
+  "maximum_resource_gap_s": 15
+}

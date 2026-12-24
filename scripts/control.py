@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -55,7 +56,9 @@ def build_command(target: str, action: str, value: object = None) -> ActuationRe
     )
 
 
-async def send(command: ActuationRequest, amqp_url: str) -> dict[str, Any]:
+async def send(
+    command: ActuationRequest, amqp_url: str, *, trace: Callable[[str], None] | None = None
+) -> dict[str, Any]:
     connection = await aio_pika.connect_robust(amqp_url)
     async with connection:
         channel = await connection.channel()
@@ -72,6 +75,8 @@ async def send(command: ActuationRequest, amqp_url: str) -> dict[str, Any]:
 
         await queue.consume(consume)
         commands = await channel.get_exchange("eirvah.actuation.commands")
+        if trace is not None:
+            trace("submitting")
         await commands.publish(
             aio_pika.Message(
                 body=command.model_dump_json().encode(),
@@ -80,8 +85,13 @@ async def send(command: ActuationRequest, amqp_url: str) -> dict[str, Any]:
             ),
             routing_key="eirvah.actuation.requests",
         )
+        if trace is not None:
+            trace("published")
         print("command_id=" + command.correlation_id, flush=True)
-        return await asyncio.wait_for(result, timeout=12)
+        reply = await asyncio.wait_for(result, timeout=12)
+        if trace is not None:
+            trace("result")
+        return reply
 
 
 def main() -> None:

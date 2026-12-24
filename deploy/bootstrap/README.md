@@ -127,7 +127,7 @@ uv pip install --python results/bootstrap-validation/.venv/Scripts/python.exe -r
 results/bootstrap-validation/.venv/Scripts/python.exe -m pytest -c deploy/bootstrap/pytest.ini deploy/bootstrap/tests/test_bootstrap.py -q
 ```
 
-All Ansible YAML and rendered templates are parsed, and shell scripts are checked with `bash -n`. This Windows host has no supported Linux Ansible controller running, so **Ansible's own Linux syntax check and a real installation have not been run**. Run the following on the future controller before execution:
+All Ansible YAML and rendered templates are parsed, and shell scripts are checked with `bash -n`. The later [D3 offline audit](../../docs/experiments/d3-offline-readiness.md) ran Ansible Core 2.20.12 syntax checks for `connections`, `k3s`, `verify` and `access` successfully in an isolated Linux container with networking disabled. This does not establish target-host installation. D1/D2 OpenStack and image playbook syntax remains outside that D3 check. Recheck the relevant playbooks with the final private inventory/variables on the future controller before execution:
 
 ```sh
 cd deploy/bootstrap
@@ -148,3 +148,8 @@ The offline checks are not experimental conformance results or proof of deployab
 ## Protected connections and API contexts
 
 The `connections` stage installs the selected WireGuard hub/spokes and pre-DNAT flow allowlist; `access` exports private kubeconfigs with the protected API endpoints. Both require explicit execution, and connections requires the Terraform protected-ingress inventory flag. See the [complete staged workflow](../../docs/experiments/azure-deployment.md). Regenerate inputs for private guests and select an explicit private Linux kubeconfig output directory before running access. Neither stage was executed here.
+
+
+## Dedicated D3 experiment driver
+
+[Driver setup and bounded pilot](../../docs/experiments/d3-driver-and-pilot.md) adds `setup-driver.sh`, which defaults to planning and requires explicit installation on the owned D3 Ubuntu driver. It installs the missing driver tools and keeps controller and experiment environments separate. It does not provision infrastructure, install a Kubernetes server or replace the staged cluster bootstrap above.
