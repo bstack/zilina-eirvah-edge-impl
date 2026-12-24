@@ -1,0 +1,122 @@
+name: Publish study application image
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full reviewed source commit (no branch names)
+        required: true
+        type: string
+      python_base_image:
+        description: Python 3.12 linux/amd64 image pinned by sha256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-image-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'bstack/zilina-eirvah-edge-impl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      PYTHON_BASE_IMAGE: ${{ inputs.python_base_image }}
+      IMAGE_REPOSITORY: ghcr.io/bstack/zilina-eirvah-edge-impl
+    steps:
+      - name: Validate explicit inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$PYTHON_BASE_IMAGE" =~ ^docker.io/library/python:3\.12[^@[:space:]]*@sha256:[a-f0-9]{64}$ ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Build tracked source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          context=$(mktemp -d)
+          git archive "$SOURCE_SHA" pyproject.toml uv.lock libs services deploy/study-application.Dockerfile | tar -x -C "$context"
+          echo "IMAGE_TAG=$IMAGE_REPOSITORY:sha-$SOURCE_SHA" >> "$GITHUB_ENV"
+          docker buildx build --platform linux/amd64 --load --provenance=false \
+            --build-arg "PYTHON_BASE_IMAGE=$PYTHON_BASE_IMAGE" \
+            --label org.opencontainers.image.source=https://github.com/bstack/zilina-eirvah-edge-impl \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label org.opencontainers.image.licenses=Apache-2.0 \
+            --label "org.opencontainers.image.description=EirVah experimental multi-service application for the D3 pilot" \
+            --tag "$IMAGE_REPOSITORY:sha-$SOURCE_SHA" \
+            --metadata-file "$RUNNER_TEMP/local-build.json" \
+            --file "$context/deploy/study-application.Dockerfile" "$context"
+      - name: Offline runtime smoke check
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint python "$IMAGE_TAG" -c '
+          import importlib, json
+          from pathlib import Path
+          modules = [p.parent.name.replace("-", "_") + ".__main__" for p in Path("/workspace/services").glob("*/pyproject.toml")]
+          for module in modules:
+              importlib.import_module(module)
+          from snap7.client import Client
+          from snap7.server import Server
+          client, server = Client(), Server()
+          client.destroy()
+          server.destroy()
+          assert not any((Path("/workspace") / n).exists() for n in (".git", "results", ".env", "secrets"))
+          print(json.dumps({"status": "pass", "service_imports": modules, "native_s7": "pass"}))'
+      - name: Publish reviewed image
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          if docker buildx imagetools inspect "$IMAGE_TAG" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing source tag' >&2
+            exit 1
+          fi
+          docker push "$IMAGE_TAG"
+          docker buildx imagetools inspect "$IMAGE_TAG" --format '{{json .Manifest}}' > "$RUNNER_TEMP/published-manifest.json"
+          python - <<'PY'
+          import datetime, hashlib, json, os
+          from pathlib import Path
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          manifest = json.loads((temporary / "published-manifest.json").read_text())
+          record = {"source_commit": os.environ["SOURCE_SHA"], "python_base_image": os.environ["PYTHON_BASE_IMAGE"],
+                    "platform": "linux/amd64", "tag": os.environ["IMAGE_TAG"],
+                    "reference": os.environ["IMAGE_REPOSITORY"] + "@" + manifest["digest"],
+                    "published_at": datetime.datetime.now(datetime.UTC).isoformat(),
+                    "workflow_run": os.environ["GITHUB_SERVER_URL"] + "/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" + os.environ["GITHUB_RUN_ID"],
+                    "file_hashes": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+                                   for name in ("uv.lock", "deploy/study-application.Dockerfile", "pyproject.toml")}}
+          (temporary / "publication.json").write_text(json.dumps(record, indent=2) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("Published `" + record["reference"] + "` from `" + record["source_commit"] + "`.\n")
+          print(json.dumps(record, indent=2))
+          PY
+      - name: Upload publication record
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: study-image-publication
+          path: |
+            ${{ runner.temp }}/publication.json
+            ${{ runner.temp }}/local-build.json
+            ${{ runner.temp }}/published-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Clear temporary registry login
+        if: always()
+        run: docker logout ghcr.io
