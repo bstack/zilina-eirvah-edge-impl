@@ -80,7 +80,7 @@ Every completed or interrupted run attempts a separate checksum-verified export,
 
 Exit codes: 0 means the selected pilot checks and measurement coverage passed and the copy verified; selected budget misses are still visible. 1 indicates an explicit functional failure. 2 indicates unknown/incomplete evidence or a setup/export refusal. A valid main-study hypothesis result is not inferred from any of these codes.
 
-Images, live Azure quotas/credits, real VM/bootstrap validation, the comparative campaign adapter and main-study acceptance integration remain separate work. See the [pilot runbook](d3-pilot-runbook.md) for the full future provisioning/export/destroy sequence.
+The [application image and catalogue](ghcr-image-publication.md) are now published and verified locally. Live Azure quotas/credits, real VM/bootstrap validation, the comparative campaign adapter and main-study acceptance integration remain separate work. See the [pilot runbook](d3-pilot-runbook.md) for the full future provisioning/export/destroy sequence.
 
 ## Local implementation validation
 

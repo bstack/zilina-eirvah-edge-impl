@@ -1,6 +1,6 @@
 # D1-D3 protected connections and application deployment
 
-Status: implementation and offline checks only. No Azure resource changes, SSH, VPN activation, Kubernetes API requests, image publishing or application deployment have been performed. D3 Linux Ansible syntax checks now pass in an isolated offline container; the live pilot remains required. See the [readiness report](d3-offline-readiness.md) and [D3 pilot runbook](d3-pilot-runbook.md).
+Status: implementation and offline checks only. No Azure resource changes, SSH, VPN activation or Azure application deployment have been performed. The application image is now [published to GHCR](ghcr-image-publication.md) and its private catalogue has been verified locally. D3 Linux Ansible syntax checks now pass in an isolated offline container; the live pilot remains required. See the [readiness report](d3-offline-readiness.md) and [D3 pilot runbook](d3-pilot-runbook.md).
 
 ## Selected realization
 
@@ -55,7 +55,7 @@ Metrics retention is initially 24 hours with a 5 GiB PVC per cluster. Broker/con
 
 ## Images and controller tools
 
-Every application, broker and monitoring image must use a registry reference **with a sha256 digest**. `deploy/k3s/azure-images.example.json` intentionally contains placeholders; no image digest is invented. Build the experimental application image using `deploy/study-application.Dockerfile`, an explicitly selected Python 3.12 base digest and the existing `uv.lock`, then publish it to an accessible registry in a separately authorized step. No image was built or pushed here. Public registry images need no pull secret; a private registry needs separately provisioned pull credentials before use.
+Every application, broker and monitoring image must use a registry reference **with a sha256 digest**. `deploy/k3s/azure-images.example.json` intentionally contains placeholders; no image digest is invented. The first experimental image has now been built using `deploy/study-application.Dockerfile`, an explicit Python 3.12 base digest and the existing `uv.lock`, then published to GHCR. See the [publication record and actual catalogue location](ghcr-image-publication.md). For later revisions, use the manual pinned-source workflow. Public registry images need no pull secret; a private registry needs separately provisioned pull credentials before use.
 
 Example future build (do not run until publishing is authorized):
 
@@ -110,7 +110,7 @@ python scripts/scenario_deployment.py render --config config/deployments/azure/d
 
 ## Verification boundaries
 
-Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. The four D3 stages now pass Ansible's own syntax check in an isolated Linux container; target-host execution, actual image pulls and the end-to-end pilot remain pending. D1/D2 OpenStack playbook syntax was not assessed by that D3 check.
+Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. The four D3 stages now pass Ansible's own syntax check in an isolated Linux container; target-host execution, actual Azure-node image pulls and the end-to-end Azure pilot remain pending. D1/D2 OpenStack playbook syntax was not assessed by that D3 check.
 
 ## Sources
 

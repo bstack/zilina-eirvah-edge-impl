@@ -80,3 +80,8 @@ The working tree now adds `scripts/driver_setup.py`, `deploy/bootstrap/setup-dri
 Images, live personal-subscription quota/credit checks and real Azure VM/network validation are still outstanding. Nothing in this follow-up deploys to Azure. Local integration results and any retained failures are recorded in the implementation validation section of the driver/pilot guide.
 
 Local follow-up: the bounded two-cluster pilot completed with 30/30 commands and valid resource coverage; its descriptive p95 was 5.299 s and **missed** the selected 1 s budget. This is retained as a valid pilot finding, not a latency pass or an Azure result. See the [validation record](d3-driver-and-pilot.md#local-implementation-validation).
+
+
+## Image publication follow-up
+
+R1 is now complete for the selected D3 application revision: the [GHCR publication record](ghcr-image-publication.md) identifies the successful build, exact digest, eight-entry private catalogue and anonymous full-pull verification. Offline rendering accepted the catalogue without cluster access. Original findings above describe the earlier audit baseline. Actual Azure-node pulls, account checks and host/network validation remain outstanding.
