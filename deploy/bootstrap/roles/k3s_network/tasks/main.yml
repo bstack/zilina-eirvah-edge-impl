@@ -1,0 +1,35 @@
+---
+- name: Install the selected VXLAN diagnostic tool
+  ansible.builtin.apt:
+    name: ethtool
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+- name: Persist the selected correction for VXLAN interface recreation
+  ansible.builtin.copy:
+    src: 90-eirvah-flannel-checksum.rules
+    dest: /etc/udev/rules.d/90-eirvah-flannel-checksum.rules
+    owner: root
+    group: root
+    mode: '0644'
+  register: vxlan_rule
+- name: Reload device rules after changing the owned VXLAN rule
+  ansible.builtin.command: udevadm control --reload-rules
+  when: vxlan_rule.changed
+- name: Wait for the selected VXLAN interface after all nodes have joined
+  ansible.builtin.command: /usr/sbin/ethtool --show-features flannel.1
+  register: vxlan_before
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: vxlan_before.rc == 0
+- name: Disable transmit checksum offload only on the VXLAN interface
+  ansible.builtin.command: /usr/sbin/ethtool -K flannel.1 tx-checksum-ip-generic off
+  when: "'tx-checksum-ip-generic: on' in vxlan_before.stdout"
+- name: Verify the selected VXLAN correction
+  ansible.builtin.import_tasks: verify.yml
+- name: Retain the selected host-network settings without credentials
+  ansible.builtin.copy:
+    dest: /var/lib/eirvah-bootstrap/vxlan-offload.json
+    mode: '0600'
+    content: '{{ {"interface": "flannel.1", "kernel": ansible_facts.kernel, "tx_checksum_ip_generic": false, "features": vxlan_features.stdout} | to_nice_json }}'

@@ -1,4 +1,17 @@
 ---
+- name: Verify the selected persistent VXLAN correction without installing it
+  hosts: k3s_nodes
+  become: true
+  gather_facts: true
+  roles:
+    - role: preflight
+      when: k3s_disable_vxlan_tx_checksum_offload | default(false) | bool
+  tasks:
+    - name: Check selected host-network settings without repairing drift
+      ansible.builtin.import_role:
+        name: k3s_network
+        tasks_from: verify
+      when: k3s_disable_vxlan_tx_checksum_offload | default(false) | bool
 - name: Verify managed k3s cluster nodes without installing services
   hosts: k3s_servers
   become: true

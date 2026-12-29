@@ -183,7 +183,13 @@ def mqtt_secret(config: dict, zone: str, state: dict) -> dict:
     outgoing = next((x for x in plan["mqtt_links"] if x["source"] == zone), None)
     root = "uniza/zilina/factory1/line_a/#"
     acl = (
-        ("user publisher\ntopic write " + root + "\nuser consumer\ntopic read " + root + "\n")
+        (
+            "user publisher\ntopic write "
+            + root
+            + "\nuser consumer\ntopic read "
+            + root
+            + "\ntopic write uniza/zilina/factory1/line_a/inspector/inspector_01/inspection_receipt\n"
+        )
         if zone == "edge"
         else ""
     )
@@ -194,7 +200,7 @@ def mqtt_secret(config: dict, zone: str, state: dict) -> dict:
         acl += "user bridge\n" + "".join("topic write " + t + "\n" for t in incoming["topics"])
     if outgoing:
         acl += "user bridge-out\n" + "".join("topic read " + t + "\n" for t in outgoing["topics"])
-    cfg = "listener 1883 0.0.0.0\nallow_anonymous false\npassword_file /run/mosquitto-passwd\nacl_file /run/link-tls/acl\npersistence true\npersistence_location /mosquitto/data/\nmax_queued_messages 256\nmax_queued_bytes 1048576\nlog_dest stdout\nlistener 8883\ncafile /run/link-tls/ca.crt\ncertfile /run/link-tls/server.crt\nkeyfile /run/link-tls/server.key\nrequire_certificate false\n"
+    cfg = "listener 1883 0.0.0.0\nallow_anonymous false\npassword_file /run/mosquitto-passwd\nacl_file /run/mqtt-acl\npersistence true\npersistence_location /mosquitto/data/\nmax_queued_messages 256\nmax_queued_bytes 1048576\nlog_dest stdout\nlistener 8883\ncafile /run/link-tls/ca.crt\ncertfile /run/link-tls/server.crt\nkeyfile /run/link-tls/server.key\nrequire_certificate false\n"
     data = {**record["tls"], "passwd": b64(record["mqtt_passwd"]), "acl": b64(acl)}
     if outgoing:
         destination = outgoing["destination"]
@@ -447,13 +453,50 @@ def documents(config: dict, images: dict, state: dict) -> dict[str, list[dict]]:
                             if name == "mqtt-uns-publisher"
                             else "consumer-password",
                         )
+                if name == "modbus-data-subscriber":
+                    c["env"] = [
+                        e
+                        for e in c.get("env", [])
+                        if e["name"] != "MODBUS_DATA_SUBSCRIBER_MQTT_USERNAME"
+                    ]
+                    c["env"].append(
+                        {"name": "MODBUS_DATA_SUBSCRIBER_MQTT_USERNAME", "value": "consumer"}
+                    )
+                    env_secret(
+                        c,
+                        "MODBUS_DATA_SUBSCRIBER_MQTT_PASSWORD",
+                        "mqtt-clients",
+                        "consumer-password",
+                    )
                 if name == "rabbitmq" and c["name"] == "rabbitmq":
                     v = next(v for v in spec["volumes"] if v["name"] == "security")
                     v["secret"]["items"] = [
                         {"key": k, "path": k}
                         for k in ("definitions.json", "server-ca.crt", "server.crt", "server.key")
                     ]
-                    spec["securityContext"] = {"fsGroup": 999}
+                    spec["securityContext"] = {
+                        "fsGroup": 999,
+                        "fsGroupChangePolicy": "OnRootMismatch",
+                    }
+                    spec.setdefault("initContainers", []).append(
+                        {
+                            "name": "rabbitmq-cookie-permissions",
+                            "image": c["image"],
+                            "command": [
+                                "sh",
+                                "-ec",
+                                "if [ -f /var/lib/rabbitmq/.erlang.cookie ]; then chmod 600 /var/lib/rabbitmq/.erlang.cookie; fi",
+                            ],
+                            "securityContext": {"runAsUser": 999, "runAsGroup": 999},
+                            "volumeMounts": [
+                                {"name": "broker-storage", "mountPath": "/var/lib/rabbitmq"}
+                            ],
+                            "resources": {
+                                "requests": {"cpu": "10m", "memory": "16Mi"},
+                                "limits": {"cpu": "100m", "memory": "64Mi"},
+                            },
+                        }
+                    )
                 if name == "mosquitto" and zone not in ("edge", auth):
                     spec.setdefault("securityContext", {})["fsGroup"] = 1883
                     volume = next(v for v in spec["volumes"] if v["name"] == "config")
@@ -483,10 +526,18 @@ def documents(config: dict, images: dict, state: dict) -> dict[str, list[dict]]:
                         "secretName": "mqtt-link",
                         "items": [{"key": "passwd", "path": "passwd"}],
                     }
-                    # Earlier local renderer adds a conflicting ACL subPath; use one secret directory here.
+                    # Mount the ACL as a file rather than a projected Secret symlink.
                     c["volumeMounts"] = [
                         v for v in c["volumeMounts"] if v.get("mountPath") != "/run/mqtt-acl"
                     ]
+                    c["volumeMounts"].append(
+                        {
+                            "name": "link-tls",
+                            "mountPath": "/run/mqtt-acl",
+                            "subPath": "acl",
+                            "readOnly": True,
+                        }
+                    )
                 if name == "prometheus" and c["name"] == "prometheus":
                     c["args"] = [a for a in c["args"] if not a.startswith("--web.enable-lifecycle")]
                     if zone == plan["monitoring"]:
@@ -754,6 +805,44 @@ def validate_cluster(config: dict, zone: str, server: str, nodes: list[dict]) ->
             raise ValueError("Selected cluster contains an unready node")
 
 
+def bind_nodeport_sources(zone: str, nodes: list[dict], docs: list[dict]) -> None:
+    """Bind only verified node VXLAN gateway addresses, never the entire pod CIDR."""
+    pod_cidr = ipaddress.ip_network(
+        {"edge": "10.100.0.0/16", "cloud": "10.102.0.0/16", "private": "10.104.0.0/16"}[zone]
+    )
+    gateways: set[str] = set()
+    for node in nodes:
+        spec = node.get("spec", {})
+        raw = spec.get("podCIDR")
+        if not isinstance(raw, str):
+            raise ValueError("Every selected node must advertise an IPv4 pod CIDR")
+        network = ipaddress.ip_network(raw)
+        if (
+            network.version != 4
+            or network.prefixlen != 24
+            or not network.subnet_of(pod_cidr)
+            or spec.get("podCIDRs", [raw]) != [raw]
+        ):
+            raise ValueError("Node pod CIDR differs from the selected IPv4 VXLAN realization")
+        gateways.add(str(network.network_address) + "/32")
+    if len(gateways) != 3 or len(nodes) != 3:
+        raise ValueError("Three distinct node pod allocations are required")
+    policies = [
+        d
+        for d in docs
+        if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "selected-ingress"
+    ]
+    if len(policies) != 1:
+        raise ValueError("Expected one selected-ingress policy")
+    ingress = policies[0]["spec"]["ingress"][1]
+    if ingress["ports"] != [{"protocol": "TCP", "port": port} for port in (5671, 8883, 9090, 3000)]:
+        raise ValueError("Protected NodePort policy ports require review")
+    host_cidr = {"edge": "10.80.10.0/24", "cloud": "10.80.20.0/24", "private": "10.92.0.0/24"}[zone]
+    ingress["from"] = [
+        {"ipBlock": {"cidr": cidr}} for cidr in ["10.200.0.0/24", host_cidr, *sorted(gateways)]
+    ]
+
+
 def validate_existing(config: dict, zone: str, existing: list[dict], desired: list[dict]) -> None:
     secrets_by_name = {d["metadata"]["name"]: d for d in desired if d["kind"] == "Secret"}
     for item in existing:
@@ -790,6 +879,7 @@ def apply(config: dict, rendered: dict, *, execute: bool) -> None:
         raise ValueError(
             "Review the explicit synthetic MQTT/resource export policy before enabling D2 public export"
         )
+    rendered = copy.deepcopy(rendered)
     # Preflight every cluster before making the first mutation in any cluster.
     for zone, docs in rendered.items():
         server = invoke(
@@ -803,6 +893,7 @@ def apply(config: dict, rendered: dict, *, execute: bool) -> None:
         )
         nodes = json.loads(invoke(config, zone, "get", "nodes", "-o", "json"))["items"]
         validate_cluster(config, zone, server, nodes)
+        bind_nodeport_sources(zone, nodes, docs)
         lookup = {
             "apiVersion": "v1",
             "kind": "List",

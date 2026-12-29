@@ -1,0 +1,14 @@
+---
+- name: Read current VXLAN interface features without changing them
+  ansible.builtin.command: /usr/sbin/ethtool --show-features flannel.1
+  register: vxlan_features
+  changed_when: false
+- name: Read the persisted selected VXLAN correction
+  ansible.builtin.slurp:
+    src: /etc/udev/rules.d/90-eirvah-flannel-checksum.rules
+  register: vxlan_persisted_rule
+- name: Require both the live setting and its interface-recreation rule
+  ansible.builtin.assert:
+    that:
+      - "'tx-checksum-ip-generic: off' in vxlan_features.stdout"
+      - (vxlan_persisted_rule.content | b64decode | trim) == lookup('ansible.builtin.file', role_path ~ '/files/90-eirvah-flannel-checksum.rules')

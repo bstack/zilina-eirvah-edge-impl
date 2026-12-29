@@ -311,3 +311,97 @@ def test_protected_flow_plan_never_opens_nats_or_plain_amqp():
         flow["destination"] == "10.89.0.3" and flow["port"] == 5000
         for flow in variables["protected_flows"]
     )
+
+
+@pytest.mark.parametrize(
+    "size,enabled",
+    [
+        ("Standard_D2s_v6", True),
+        ("Standard_D2s_v5", False),
+        ("Standard_E8s_v5", False),
+        (None, False),
+    ],
+)
+def test_vxlan_correction_is_selected_by_verified_azure_host_size(size, enabled):
+    source = azure()
+    for node in source["nodes"].values():
+        node["size"] = size
+
+    inventory = build_inventory(source)
+
+    assert inventory["all"]["vars"]["k3s_disable_vxlan_tx_checksum_offload"] is False
+    groups = inventory["all"]["children"]
+    hosts = {**groups["k3s_servers"]["hosts"], **groups["k3s_agents"]["hosts"]}
+    assert len(hosts) == 6
+    assert all(h["k3s_disable_vxlan_tx_checksum_offload"] is enabled for h in hosts.values())
+    assert "k3s_disable_vxlan_tx_checksum_offload" not in groups["driver_hosts"]["hosts"]["driver"]
+
+
+def test_vxlan_correction_does_not_spread_to_other_sizes_or_private_guests():
+    source = azure("D2")
+    source["nodes"]["edge-control"]["size"] = "Standard_D2s_v6"
+
+    inventory = build_inventory(source, private())
+
+    groups = inventory["all"]["children"]
+    hosts = {**groups["k3s_servers"]["hosts"], **groups["k3s_agents"]["hosts"]}
+    assert {
+        name for name, h in hosts.items() if h.get("k3s_disable_vxlan_tx_checksum_offload", False)
+    } == {"edge-control"}
+
+
+def test_vxlan_persistent_rule_targets_only_the_known_interface_and_feature():
+    import shlex
+
+    rule = Path(
+        "deploy/bootstrap/roles/k3s_network/files/90-eirvah-flannel-checksum.rules"
+    ).read_text()
+
+    action = next(line for line in rule.splitlines() if line.startswith("ACTION"))
+    command = action.split('RUN+="', 1)[1].rstrip('"')
+
+    assert 'SUBSYSTEM=="net"' in action
+    assert 'KERNEL=="flannel.1"' in action
+    assert shlex.split(command) == [
+        "/usr/sbin/ethtool",
+        "-K",
+        "%k",
+        "tx-checksum-ip-generic",
+        "off",
+    ]
+
+
+def test_vxlan_setup_runs_after_workers_join_and_before_cluster_verification():
+    import yaml
+
+    plays = yaml.safe_load(Path("deploy/bootstrap/k3s.yml").read_text())
+
+    network_index = next(
+        i
+        for i, play in enumerate(plays)
+        if any(
+            isinstance(role, dict) and role.get("role") == "k3s_network"
+            for role in play.get("roles", [])
+        )
+    )
+
+    assert plays[network_index - 1]["hosts"] == "k3s_agents"
+    assert plays[network_index + 1]["roles"] == ["k3s_verify"]
+    assert plays[network_index]["hosts"] == "k3s_nodes"
+    assert (
+        plays[network_index]["roles"][0]["when"]
+        == "k3s_disable_vxlan_tx_checksum_offload | default(false) | bool"
+    )
+
+
+def test_vxlan_verify_does_not_repair_or_install_settings():
+    import yaml
+
+    tasks = yaml.safe_load(Path("deploy/bootstrap/roles/k3s_network/tasks/verify.yml").read_text())
+
+    commands = [t["ansible.builtin.command"] for t in tasks if "ansible.builtin.command" in t]
+
+    assert commands == ["/usr/sbin/ethtool --show-features flannel.1"]
+    assert all("ansible.builtin.apt" not in t and "ansible.builtin.copy" not in t for t in tasks)
+    assert any("ansible.builtin.slurp" in t for t in tasks)
+    assert any("ansible.builtin.assert" in t for t in tasks)

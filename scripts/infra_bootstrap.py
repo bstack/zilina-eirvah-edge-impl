@@ -82,6 +82,7 @@ def build_inventory(
         "scenario": scenario,
         "ansible_python_interpreter": "/usr/bin/python3",
         "protected_ingress_configured": azure.get("protected_overlay_enabled", False),
+        "k3s_disable_vxlan_tx_checksum_offload": False,
     }
     inventory = {"all": {"vars": all_vars, "children": children}}
     for name, node in nodes.items():
@@ -110,6 +111,7 @@ def build_inventory(
         if group == "openstack":
             children["openstack_hosts"]["hosts"][name] = host
         else:
+            host["k3s_disable_vxlan_tx_checksum_offload"] = node.get("size") == "Standard_D2s_v6"
             _cluster_host(children, name, host, group, node_ip)
     if private is not None:
         if scenario == "D3":

@@ -187,3 +187,12 @@ Companions: [Azure deployment](azure-deployment.md), [installation automation](.
 ## Local runner validation before the Azure pilot
 
 The new runner completed an owned two-cluster kind rehearsal: functional and measurement checks passed, 30/30 generated commands completed, and the evidence copy verified. The descriptive p95 was 5.299 s, exceeding the selected 1 s draft budget. Preserve this distinction when reviewing the first Azure pilot; a valid run may miss a performance target. See the [local validation and retained limitations](d3-driver-and-pilot.md#local-implementation-validation). Real VM installation, subscription checks and the wider session checklist above are still required. Image publication and anonymous registry access are now complete; see the [publication record](ghcr-image-publication.md).
+
+
+## 29 December pilot and automation follow-up
+
+The attended Sweden Central pilot deployed the seven D2s_v6 VMs, exercised the two clusters and completed a successful second bounded run: 33 selected checks passed, 30/30 workload commands completed, descriptive p95 0.490 s from 30 observations, and 100% selected resource-sample coverage. The failed first run, repair history and final reports were retained privately. Evidence hashes were verified off the disposable VMs before teardown; the D3 and automatically created Network Watcher groups were then removed and an independent check found zero Azure resources. These are pilot results, not formal E0/E1/E2/E3 conclusions.
+
+For the next session, use the integrated [selected-host VXLAN correction](../../deploy/bootstrap/README.md#selected-azure-vxlan-correction) and [node-derived NodePort policy](azure-deployment.md#nodeport-source-addresses-discovered-at-apply-time), rather than replaying the manual repairs. The bootstrap runs the selected correction before checking DNS/metrics, and application apply binds the gateway `/32` sources only after every cluster passes preflight. Keep the controller environment activated so `ansible-playbook` is on PATH.
+
+The revised automation has only been checked locally since the pilot. Verify interface-recreation/reboot persistence and retain the resolved policies in the next separately authorized Azure session. No new deployment is authorized by this follow-up.

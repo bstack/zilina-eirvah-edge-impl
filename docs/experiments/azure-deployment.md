@@ -1,6 +1,7 @@
 # D1-D3 protected connections and application deployment
 
-Status: implementation and offline checks only. No Azure resource changes, SSH, VPN activation or Azure application deployment have been performed. The application image is now [published to GHCR](ghcr-image-publication.md) and its private catalogue has been verified locally. D3 Linux Ansible syntax checks now pass in an isolated offline container; the live pilot remains required. See the [readiness report](d3-offline-readiness.md) and [D3 pilot runbook](d3-pilot-runbook.md).
+Status: an attended D3 Azure pilot completed on 29 December 2026, with a successful second bounded run after deployment repairs. Evidence was exported and verified and all resources were removed. The confirmed repairs are now represented in the local automation; this revised automation has not been redeployed. D1/D2 and the formal comparative campaign remain separate validation. The immutable [GHCR image catalogue](ghcr-image-publication.md) is unchanged.
+
 
 ## Selected realization
 
@@ -69,7 +70,7 @@ The operator controller environment now includes pinned Ansible, PyYAML and cryp
 
 ## Future end-to-end sequence
 
-Nothing in this section has been executed against infrastructure.
+The D3 sequence was exercised during the pilot. Every new session still requires its own quota/budget review and explicit execution authorization; D1/D2 remain separate trials.
 
 1. Review the Azure plan in the personal account and include `enable_protected_overlay=true`. Start with D3. Apply only after quota/cost checks and approval, using the existing Terraform workflow.
 2. Export Azure's `output -json inventory`. Render installer inputs with `--controller-on-driver` if running the future controller on the owned Azure driver. This makes the driver a local target, uses direct management SSH to Azure nodes, and only the parent hop for private guests. Host ownership checks still reject a different machine. Use a dedicated research SSH agent forwarded into this trusted driver rather than copying the private key there.
@@ -110,7 +111,7 @@ python scripts/scenario_deployment.py render --config config/deployments/azure/d
 
 ## Verification boundaries
 
-Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. The four D3 stages now pass Ansible's own syntax check in an isolated Linux container; target-host execution, actual Azure-node image pulls and the end-to-end Azure pilot remain pending. D1/D2 OpenStack playbook syntax was not assessed by that D3 check.
+Offline checks cover the D1-D3 manifests, image pin requirements, secret references, topic direction/filters, aggregate-only hybrid exports, retained trust, endpoint/ownership guards, print-only commands, WireGuard templates, installer inventory and mocked Terraform ingress. Existing two-cluster/split authentication/render checks are regression-tested separately. The offline checks do not contact Azure, start Docker or a VPN, execute remote playbooks or establish runtime TLS/routing/performance. The four revised D3 stages pass Ansible's syntax check in a network-disabled Linux container. The earlier Azure pilot exercised host installation, real image pulls and the bounded application path, but the revised persistent-rule and automatic policy-binding implementation has not been redeployed. D1/D2 OpenStack playbook syntax was not assessed by that D3 check.
 
 ## Sources
 
@@ -121,4 +122,17 @@ Offline checks cover the D1-D3 manifests, image pin requirements, secret referen
 
 ## Bounded D3 pilot execution
 
-The [driver/pilot guide](d3-driver-and-pilot.md) supplies a dedicated driver installer and D3 functional runner. Planning is local; cloud execution is explicit and validates the owned D3 topology. A separate local mode is restricted to the owned two-kind-cluster fixture and labels its evidence accordingly. The full comparative cloud campaign, image publication and Azure deployment remain separate steps.
+The [driver/pilot guide](d3-driver-and-pilot.md) supplies a dedicated driver installer and D3 functional runner. Planning is local; cloud execution is explicit and validates the owned D3 topology. A separate local mode is restricted to the owned two-kind-cluster fixture and labels its evidence accordingly. The first bounded Azure pilot completed; the full comparative cloud campaign remains separate.
+
+
+## NodePort source addresses discovered at apply time
+
+The D3 packet trace showed that kube-proxy can translate a protected NodePort connection to the forwarding node's Flannel gateway address before it reaches the destination pod. Allowing only WireGuard and management-subnet sources therefore blocked an intended connection under the pod NetworkPolicy.
+
+During an explicitly executed application apply, the deployment tool now reads each selected cluster's actual node inventory, checks its protected API endpoint, ownership, readiness and exact node membership, then derives the three gateway `/32` addresses from `spec.podCIDR`. Each allocation must be a distinct IPv4 `/24` inside the configured cluster pod range; missing, duplicate, inconsistent, dual-stack or out-of-range data stops the entire multi-cluster preflight before the first apply.
+
+Only those three `/32` sources are added to the existing protected-ingress rule, on TCP **5671, 8883, 9090 and 3000**. The rule's ports and existing same-namespace access are preserved. No whole pod subnet, plaintext broker port, new public ingress or cross-cluster NATS route is added. Reapplying derives the addresses again and replaces stale gateway entries.
+
+`plan`, `render` and apply without `--execute` remain offline. A rendered bundle deliberately cannot predict future node allocations; its final node-specific policy sources are resolved from the verified live inventory during apply. Save the resulting live NetworkPolicies with the session evidence.
+
+The retained pilot startup fixes are also part of rendering: Mosquitto reads its ACL through a read-only file mount, RabbitMQ restores owner-only cookie permissions without replacing its contents, and the Modbus receipt subscriber uses the scoped consumer credentials. That consumer can publish only the exact signed `inspection_receipt` topic; receipt signature verification and freshness bounds are unchanged.

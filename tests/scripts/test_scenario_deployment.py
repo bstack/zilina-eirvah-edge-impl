@@ -323,6 +323,24 @@ def test_repository_root_cannot_be_a_secret_directory():
         private_directory(ROOT)
 
 
+def selected_nodes(zone="cloud", scenario="D3"):
+    octet = {"edge": 100, "cloud": 102, "private": 104}[zone]
+    return [
+        {
+            "metadata": {
+                "name": zone + "-" + suffix,
+                "labels": {"eirvah.uniza/placement": zone, "eirvah.uniza/scenario": scenario},
+            },
+            "spec": {
+                "podCIDR": f"10.{octet}.{index}.0/24",
+                "podCIDRs": [f"10.{octet}.{index}.0/24"],
+            },
+            "status": {"conditions": [{"type": "Ready", "status": "True"}]},
+        }
+        for suffix, index in zip(("control", "worker-1", "worker-2"), (0, 7, 53), strict=True)
+    ]
+
+
 def test_multi_cluster_apply_preflights_every_cluster_before_mutation(d2_bundle, monkeypatch):
     from scenario_deployment import OVERLAY, apply
 
@@ -336,16 +354,7 @@ def test_multi_cluster_apply_preflights_every_cluster_before_mutation(d2_bundle,
         if args[0] == "config":
             return "https://" + OVERLAY[zone + "-control"] + ":6443"
         if args[:2] == ("get", "nodes"):
-            nodes = [
-                {
-                    "metadata": {
-                        "name": zone + "-" + suffix,
-                        "labels": {"eirvah.uniza/placement": zone, "eirvah.uniza/scenario": "D2"},
-                    },
-                    "status": {"conditions": [{"type": "Ready", "status": "True"}]},
-                }
-                for suffix in ("control", "worker-1", "worker-2")
-            ]
+            nodes = selected_nodes(zone, "D2")
             return json.dumps({"items": nodes})
         if args[0] == "get":
             return json.dumps({"items": []})
@@ -366,6 +375,13 @@ def test_multi_cluster_apply_preflights_every_cluster_before_mutation(d2_bundle,
         "edge",
     ]
     assert all(c[1] not in ("delete", "replace") for c in calls)
+    for zone, command, payload in calls:
+        if command == "apply":
+            policy = next(d for d in payload["items"] if d["kind"] == "NetworkPolicy")
+            sources = policy["spec"]["ingress"][1]["from"][2:]
+            assert {p["ipBlock"]["cidr"] for p in sources} == {
+                n["spec"]["podCIDR"].replace("/24", "/32") for n in selected_nodes(zone, "D2")
+            }
 
 
 def test_hybrid_apply_refuses_unapproved_exports_before_network_calls(d2_bundle, monkeypatch):
@@ -379,3 +395,199 @@ def test_hybrid_apply_refuses_unapproved_exports_before_network_calls(d2_bundle,
     )
     with pytest.raises(ValueError, match="export policy"):
         apply(cfg, rendered, execute=True)
+
+
+@pytest.mark.parametrize("zone", ["edge", "private", "cloud"])
+def test_nodeport_sources_use_actual_sparse_node_allocations_only(d2_bundle, zone):
+    from scenario_deployment import bind_nodeport_sources
+
+    docs = copy.deepcopy(d2_bundle[2][zone])
+    policy = next(d for d in docs if d["kind"] == "NetworkPolicy")
+    original = copy.deepcopy(policy["spec"])
+    nodes = selected_nodes(zone, "D2")
+
+    bind_nodeport_sources(zone, nodes, docs)
+
+    ingress = policy["spec"]["ingress"]
+    assert ingress[0] == original["ingress"][0]
+    assert ingress[1]["ports"] == original["ingress"][1]["ports"]
+    assert ingress[1]["from"][:2] == original["ingress"][1]["from"]
+    assert {p["ipBlock"]["cidr"] for p in ingress[1]["from"][2:]} == {
+        n["spec"]["podCIDR"].replace("/24", "/32") for n in nodes
+    }
+
+
+@pytest.mark.parametrize(
+    "bad_cidr", [None, "invalid", "10.102.0.1/24", "10.102.0.0/25", "10.100.0.0/24", "fd00::/64"]
+)
+def test_nodeport_sources_reject_unknown_or_wrong_allocations(d2_bundle, bad_cidr):
+    from scenario_deployment import bind_nodeport_sources
+
+    docs = copy.deepcopy(d2_bundle[2]["cloud"])
+    original = copy.deepcopy(docs)
+    nodes = selected_nodes()
+    nodes[0]["spec"] = {"podCIDR": bad_cidr}
+
+    with pytest.raises(ValueError):
+        bind_nodeport_sources("cloud", nodes, docs)
+
+    assert docs == original
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "dual-stack", "missing-node"])
+def test_nodeport_sources_reject_ambiguous_node_allocations(d2_bundle, mutation):
+    from scenario_deployment import bind_nodeport_sources
+
+    docs = copy.deepcopy(d2_bundle[2]["cloud"])
+    nodes = selected_nodes()
+    if mutation == "duplicate":
+        nodes[1]["spec"] = copy.deepcopy(nodes[0]["spec"])
+    elif mutation == "dual-stack":
+        nodes[0]["spec"]["podCIDRs"].append("fd00::/64")
+    else:
+        nodes.pop()
+
+    with pytest.raises(ValueError):
+        bind_nodeport_sources("cloud", nodes, docs)
+
+
+def test_nodeport_sources_replace_stale_gateways_on_reapply(d2_bundle):
+    from scenario_deployment import bind_nodeport_sources
+
+    docs = copy.deepcopy(d2_bundle[2]["cloud"])
+    bind_nodeport_sources("cloud", selected_nodes(), docs)
+    new_nodes = selected_nodes()
+    new_nodes[1]["spec"] = {"podCIDR": "10.102.19.0/24"}
+
+    bind_nodeport_sources("cloud", new_nodes, docs)
+
+    policy = next(d for d in docs if d["kind"] == "NetworkPolicy")
+    sources = {e["ipBlock"]["cidr"] for e in policy["spec"]["ingress"][1]["from"]}
+    assert "10.102.19.0/32" in sources
+    assert "10.102.7.0/32" not in sources
+    assert len(sources) == 5
+
+
+def test_nodeport_sources_refuse_changed_port_boundary(d2_bundle):
+    from scenario_deployment import bind_nodeport_sources
+
+    docs = copy.deepcopy(d2_bundle[2]["cloud"])
+    policy = next(d for d in docs if d["kind"] == "NetworkPolicy")
+    policy["spec"]["ingress"][1]["ports"].append({"protocol": "TCP", "port": 5672})
+
+    with pytest.raises(ValueError, match="ports require review"):
+        bind_nodeport_sources("cloud", selected_nodes(), docs)
+
+
+def test_apply_aborts_before_any_mutation_if_last_cluster_has_no_pod_cidr(d2_bundle, monkeypatch):
+    from scenario_deployment import OVERLAY, apply
+
+    cfg = copy.deepcopy(d2_bundle[0])
+    cfg["public_exports_approved"] = True
+    original = copy.deepcopy(d2_bundle[2])
+    reads = []
+
+    def fake_invoke(config, zone, *args, **kwargs):
+        reads.append((zone, args[0]))
+        if args[0] == "config":
+            return f"https://{OVERLAY[zone + '-control']}:6443"
+        if args[:2] == ("get", "nodes"):
+            nodes = selected_nodes(zone, "D2")
+            if zone == "cloud":
+                nodes[0].pop("spec")
+            return json.dumps({"items": nodes})
+        if args[0] == "get":
+            return json.dumps({"items": []})
+        pytest.fail("No mutations allowed after incomplete inventory")
+
+    monkeypatch.setattr("scenario_deployment.sys.platform", "linux")
+    monkeypatch.setattr("scenario_deployment.invoke", fake_invoke)
+
+    with pytest.raises(ValueError, match="advertise an IPv4"):
+        apply(cfg, d2_bundle[2], execute=True)
+
+    assert all(command in ("config", "get") for _, command in reads)
+    assert d2_bundle[2] == original
+
+
+def test_apply_without_execution_never_discovers_node_addresses(d2_bundle, monkeypatch, capsys):
+    from scenario_deployment import apply
+
+    monkeypatch.setattr(
+        "scenario_deployment.invoke", lambda *a, **k: pytest.fail("Must remain offline")
+    )
+
+    apply(d2_bundle[0], d2_bundle[2], execute=False)
+
+    assert "NOT EXECUTED" in capsys.readouterr().out
+
+
+def test_mqtt_acl_is_mounted_as_a_real_readonly_file_in_every_zone(d2_bundle):
+    import base64
+
+    rendered = d2_bundle[2]
+
+    configs = []
+    for docs in rendered.values():
+        deployment = next(
+            d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "mosquitto"
+        )
+        secret = next(
+            d for d in docs if d["kind"] == "Secret" and d["metadata"]["name"] == "mqtt-link"
+        )
+        configs.append(
+            (
+                deployment["spec"]["template"]["spec"]["containers"][0],
+                base64.b64decode(secret["data"]["mosquitto.conf"]).decode(),
+            )
+        )
+
+    for container, config in configs:
+        assert "acl_file /run/mqtt-acl\n" in config
+        assert [m for m in container["volumeMounts"] if m["mountPath"] == "/run/mqtt-acl"] == [
+            {"name": "link-tls", "mountPath": "/run/mqtt-acl", "subPath": "acl", "readOnly": True}
+        ]
+
+
+def test_inspection_receipts_use_scoped_credentials_and_exact_publish_topic(d2_bundle):
+    import base64
+
+    edge = d2_bundle[2]["edge"]
+    deployment = next(
+        d
+        for d in edge
+        if d["kind"] == "Deployment" and d["metadata"]["name"] == "modbus-data-subscriber"
+    )
+    secret = next(d for d in edge if d["kind"] == "Secret" and d["metadata"]["name"] == "mqtt-link")
+
+    env = {e["name"]: e for e in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
+    acl = base64.b64decode(secret["data"]["acl"]).decode()
+    consumer = acl.split("user consumer\n", 1)[1].split("user ", 1)[0]
+
+    assert env["MODBUS_DATA_SUBSCRIBER_MQTT_USERNAME"]["value"] == "consumer"
+    assert env["MODBUS_DATA_SUBSCRIBER_MQTT_PASSWORD"]["valueFrom"] == {
+        "secretKeyRef": {"name": "mqtt-clients", "key": "consumer-password"}
+    }
+    assert [line for line in consumer.splitlines() if line.startswith("topic write")] == [
+        "topic write uniza/zilina/factory1/line_a/inspector/inspector_01/inspection_receipt"
+    ]
+
+
+def test_rabbitmq_restarts_preserve_cookie_contents_but_restore_owner_only_access(d2_bundle):
+    docs = d2_bundle[2]["private"]
+    deployment = next(
+        d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "rabbitmq"
+    )
+
+    pod = deployment["spec"]["template"]["spec"]
+    init = next(c for c in pod["initContainers"] if c["name"] == "rabbitmq-cookie-permissions")
+
+    assert pod["securityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+    assert init["image"] == pod["containers"][0]["image"]
+    assert init["securityContext"] == {"runAsUser": 999, "runAsGroup": 999}
+    assert init["command"] == [
+        "sh",
+        "-ec",
+        "if [ -f /var/lib/rabbitmq/.erlang.cookie ]; then chmod 600 /var/lib/rabbitmq/.erlang.cookie; fi",
+    ]
+    assert init["volumeMounts"] == [{"name": "broker-storage", "mountPath": "/var/lib/rabbitmq"}]

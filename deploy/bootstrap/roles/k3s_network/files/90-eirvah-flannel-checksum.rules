@@ -1,0 +1,2 @@
+# Selected-host VXLAN correction only; leave Azure NIC acceleration enabled.
+ACTION=="add|change|move", SUBSYSTEM=="net", KERNEL=="flannel.1", RUN+="/usr/sbin/ethtool -K %k tx-checksum-ip-generic off"

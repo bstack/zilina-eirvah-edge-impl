@@ -1,6 +1,6 @@
 # OpenStack and k3s installation automation
 
-Status: implemented, **offline-validated only**. No SSH, Azure deployment, remote package installation, disk formatting, service start or VM boot has been executed. Live installation and connectivity remain pilot checks.
+Status: D3 host installation, protected connections and application deployment were exercised in the attended Azure pilot on 29 December 2026, followed by verified export and teardown. The host/network automation changes below have been tested offline after that pilot and have not been redeployed. D1/D2 OpenStack installation remains outside that live validation.
 
 ## What the stages do
 
@@ -14,7 +14,7 @@ Status: implemented, **offline-validated only**. No SSH, Azure deployment, remot
 
 D1 creates edge/private clusters, D2 all three, D3 edge/public. Render D1/D2 once before OpenStack installation, then **render again into a fresh directory after the private guests exist**. The wrapper refuses a D1/D2 k3s run without the private cluster inventory. The driver remains outside Kubernetes. The new optional `connections` stage configures it as the protected-network hub; use `--controller-on-driver` only when executing the controller on that owned VM.
 
-Separate [D1-D3 application and protected-connection automation](../../docs/experiments/azure-deployment.md) is now implemented and offline-validated. Neither stage has been deployed. It does not run Terraform apply or destroy. Existing local kind clusters and application settings remain unchanged.
+Separate [D1-D3 application and protected-connection automation](../../docs/experiments/azure-deployment.md) is now implemented and offline-validated. D3 was exercised in the Azure pilot; the revised automation still requires its next live check. It does not run Terraform apply or destroy. Existing local kind clusters and application settings remain unchanged.
 
 ## Pins and reproducibility
 
@@ -153,3 +153,12 @@ The `connections` stage installs the selected WireGuard hub/spokes and pre-DNAT 
 ## Dedicated D3 experiment driver
 
 [Driver setup and bounded pilot](../../docs/experiments/d3-driver-and-pilot.md) adds `setup-driver.sh`, which defaults to planning and requires explicit installation on the owned D3 Ubuntu driver. It installs the missing driver tools and keeps controller and experiment environments separate. It does not provision infrastructure, install a Kubernetes server or replace the staged cluster bootstrap above.
+
+
+## Selected Azure VXLAN correction
+
+The DSv6 pilot exposed cross-node broker timeouts that cleared after disabling `tx-checksum-ip-generic` on `flannel.1`. Azure accelerated networking stayed enabled. Inventory rendering now selects `k3s_disable_vxlan_tx_checksum_offload: true` only for direct Azure cluster nodes whose exported size is `Standard_D2s_v6`. Other sizes, the driver, OpenStack parent and nested guests are not selected automatically.
+
+The `k3s_network` role runs after all workers join and before cluster verification. It installs ethtool, saves an owned udev rule for `flannel.1` creation/recreation, reloads the device rules and corrects an already-present interface only when necessary. It verifies both the live setting and the persistent rule and records nonsecret settings in `/var/lib/eirvah-bootstrap/vxlan-offload.json`. The separate `verify` stage reads and checks those settings without repairing them. Physical NICs and `eirvah0` are not modified.
+
+Use a fresh disposable fixture when changing the selected hardware profile or disabling this correction; the installer does not guess the original offload setting or implement an in-place hardware migration. Persistence through a real VM reboot remains a check for the next authorized pilot. Local tests cover selection, rule scope, installation order and read-only verification; Linux Ansible syntax checks do not prove a reboot.
