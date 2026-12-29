@@ -220,6 +220,7 @@ def request_for(plan, case, profile, config, run_id):
         "expected_counts": counts,
         "command_rate_per_s": design["protected_manual_command_rate_per_s"],
         "resource_targets": ["edge", "cloud"],
+        "adapter_options": config.get("adapter_options", {}),
     }
     request["request_sha256"] = digest(request)
     return request
@@ -257,6 +258,8 @@ def execute_adapter(adapter, action, request, directory, timeout_s, root=ROOT):
             "--output",
             str(directory),
         ]
+        if adapter.get("requires_execute"):
+            command.append("--execute")
         process = subprocess.Popen(command, cwd=root, stdout=stdout, stderr=stderr, shell=False)
         try:
             returncode = process.wait(timeout=timeout_s)

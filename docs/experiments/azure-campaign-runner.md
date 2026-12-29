@@ -15,15 +15,15 @@ A valid capture can miss a performance budget. Such a run is retained as `comple
 
 ## What still blocks formal collection
 
-**This is the orchestration/evaluation implementation, not a completed port of all experiment capture backends to Azure.**
+**Concrete E1/E2 capture adapters are now implemented and tested locally; Azure deployment qualification and the complete E0 provider/mapping remain pending.** See [capture paths and measurement scope](azure-capture-adapters.md).
 
-The checked-in configuration is deliberately blocked. The acceptance profile remains a draft, its four calibrated load rates are unset, and the Azure E1/E2 capture adapter has not been qualified. The existing E1 processing fixture and native E2 Docker fixture retain their local-only restrictions. Neither those fixtures nor the successful D3 pilot are silently accepted as formal campaign evidence.
+The checked-in configuration is deliberately blocked. The acceptance profile remains a draft, its four calibrated load rates are unset, and the implemented Azure E1/E2 capture adapter has not yet been qualified on the selected deployment. The existing E1 processing fixture and native E2 Docker fixture retain their local-only restrictions. Neither those fixtures nor the successful D3 pilot are silently accepted as formal campaign evidence.
 
 Before a formal run:
 
 1. Calibrate four common rates on the selected VM deployment. Agree the measurement/analysis design and final block count, then save a separately reviewed frozen profile. Do not edit the draft status merely to bypass the gate.
-2. Port and qualify the E1/E2 capture adapter against the contract below, reusing production processing, native protocols and existing checkers. This includes the Azure benchmark fixture, source-addition task and native feedback capture; setting an adapter filename does not implement these capabilities.
-3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01–C13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
+2. Qualify the implemented E1/E2 capture adapter against the contract below on the selected driver. Review the benchmark endpoints, native-source comparison, source-addition task, protected writes, resource collection and restoration paths. The generated registration remains blocked pending that rehearsal.
+3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01â€“C13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
 4. Review the adapter qualification record and its complete dependency inventory. Confirm the equivalent-work comparison, workload generation, journal reconciliation and timestamp origins. Qualifying a source hash is an engineering review, not a security sandbox or a proof of scientific validity.
 5. Deploy through the existing separately authorized procedure, verify the integrated host/network corrections, and prepare the owned Linux experiment driver. Those steps are outside this runner.
 
@@ -81,15 +81,15 @@ Adapter registration:
 ```json
 {
   "scope": "azure_formal",
-  "entrypoint": {"path": "scripts/qualified_capture.py", "sha256": "REPLACE_WITH_REVIEWED_SHA256"},
+  "entrypoint": {"path": "scripts/azure_capture.py", "sha256": "REPLACE_WITH_REVIEWED_SHA256"},
   "inputs": [{"path": "config/experiments/e2-golden.json", "sha256": "REPLACE_WITH_SHA256"}],
-  "qualification": {"path": "config/experiments/capture-qualification.json", "sha256": "REPLACE_WITH_SHA256"},
+  "qualification": {"path": "config/experiments/azure-capture/qualification.json", "sha256": "REPLACE_WITH_SHA256"},
   "control_timeout_s": 120,
   "cancellation_grace_s": 30
 }
 ```
 
-The example paths above describe a contract; those two new capture/qualification files do not exist yet. Qualification JSON requires `status: qualified`, `scope: azure_formal`, the exact `entrypoint_sha256`, and `input_sha256` computed by `azure_campaign.digest(inputs)`. The configuration's pinned `conformance_reference` identifies the revised mathematical mapping. The complete mandatory case map uses IDs such as `C08.expired-command` with expected `pass` or `fail`, not a list of success-only checks.
+Use the generated registration under `config/experiments/azure-capture/`; its qualification status deliberately remains pending. Qualification JSON requires `status: qualified`, `scope: azure_formal`, the exact `entrypoint_sha256`, and `input_sha256` computed by `azure_campaign.digest(inputs)`. The configuration's pinned `conformance_reference` identifies the revised mathematical mapping. The complete mandatory case map uses IDs such as `C08.expired-command` with expected `pass` or `fail`, not a list of success-only checks.
 
 Every action writes `evidence.json`, bound to the exact `request_sha256`, with `cleanup_confirmed: true` only after it has stopped its owned temporary work. The runner uses `study_child.py` to request cooperative cancellation so adapter `finally` blocks can run. Action-specific requirements:
 
@@ -103,7 +103,7 @@ Every action writes `evidence.json`, bound to the exact `request_sha256`, with `
 Capture JSON has schema version `1.0`, scope, case ID and request hash. Raw arrays:
 
 - `window`: `clock: driver_monotonic`, `warmup_s`, `measurement_s`, `drain_s`. Primary submission-to-correlated-ack latency uses the same driver clock. Formal execution also rejects a capture process that exits before its claimed warmup and measurement period.
-- `requests`: **one record for every planned identity**, including unsent/failed/unresolved work. Include `id`, `flow` (`command`/`data`), `scheduled_s`, `submitted_s`, `completed_s`, `status`, `native_effect_count`. Missing times are JSON null. Times are offsets on the declared measurement clock; schedule offsets must match the committed constant-rate or low/high/low segments. For completed commands include `native_readback_s`, `expected_native_value`, `observed_native_value`. Isolation cases additionally require correlated `processing_started_s` and `processing_completed_s` on that same clock; cross-host wall-clock subtraction is not accepted. The qualification must explain how those spans are obtained without treating network delay as processing time.
+- `requests`: **one record for every planned identity**, including unsent/failed/unresolved work. Include `id`, `flow` (`command`/`data`), `scheduled_s`, `submitted_s`, `completed_s`, `status`, `native_effect_count`. Missing times are JSON null. Times are offsets on the declared measurement clock; schedule offsets must match the committed constant-rate or low/high/low segments. For completed commands include `native_readback_s`, `expected_native_value`, `observed_native_value`. Isolation cases additionally require a correlated `processing_span` with worker-local start/end nanoseconds, clock domain and worker identity, plus driver processing-request/reply times. Cross-host clock subtraction is not accepted. Legacy driver-only synthetic spans are restricted to local validation.
 - `native_journal`: scoped raw effect records with unique `effect_id`, `command_id`, `authorized`; reconcile per-ID effects. `safety` also contains `journal_reconciled`, `invalid_writes`, `duplicate_effects`. Unexpected writes and duplicate effects have zero allowance. This relies on a complete, qualified native-journal capture, not just application approvals.
 - `resources`: one sample per target/slot containing `target` (`edge`/`cloud`), `t_s`, expected pod UIDs, a `pods` map and `allocated_vcpu`. Each pod has `cpu_cores`, `memory_bytes`, `requested_vcpu` and an explicit `benchmark_worker` boolean. Summed selected-worker allocation must equal `allocated_vcpu`. Retain expected identities even when a scrape fails. The evaluator checks coverage and gaps per target and integrates allocation with a left-step convention.
 - `backlog`: measurement-wide `t_s`/`unfinished` points at the resource interval. Retain the actual ID reconciliation that produced the trajectory. The growth allowance and final-five-minute least-squares slope are implemented explicitly; profile strings are never evaluated as code.

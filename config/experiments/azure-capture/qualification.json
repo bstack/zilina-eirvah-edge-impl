@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "status": "requires_deployment_qualification",
+  "scope": "azure_formal",
+  "entrypoint_sha256": "c5407d000269640539db16b8fc3fd03ad6bb8b7c5c022f18bd67849b6bb8cdb8",
+  "input_sha256": "d01bb11532acae40301651d25018bfe0530da8ea6fb277d53273393fcd764996",
+  "remaining": [
+    "Complete and connect mandatory E0 provider/mapping",
+    "Rehearse the fixtures and protected command/native journal capture on the selected Azure driver",
+    "Calibrate common rates and approve/freeze the campaign profile and analysis"
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "scope": "azure_formal",
+  "entrypoint": {
+    "path": "scripts/azure_capture.py",
+    "sha256": "c5407d000269640539db16b8fc3fd03ad6bb8b7c5c022f18bd67849b6bb8cdb8"
+  },
+  "inputs": [
+    {
+      "path": "config/architecture/conformance-reference-v2.2.json",
+      "sha256": "7a870443ac208795bff74fdba40498f9a7312029153456018f36c42722977ae3"
+    },
+    {
+      "path": "config/deployments/azure/d3.json",
+      "sha256": "b5ca6031847652ab4013e5f6e8bac2c9d56d93cbde786120fa1b6e2c66138452"
+    },
+    {
+      "path": "config/eirvah-line-a.jsonld",
+      "sha256": "0d9bbcf881af8cdf215b8d371a204761a64d7242972db92df897eb564d3598a3"
+    },
+    {
+      "path": "config/experiments/e2-golden.json",
+      "sha256": "d610eda431410c8a6a3de78adab75bbec2c65e03d7acb070d30e91fd44f2f55b"
+    },
+    {
+      "path": "config/pipelines/uns-contextualizer.yaml",
+      "sha256": "5fc2e2ff4528cd42bce09982192eea719af04f4a1fe2e7abfc22bf9521565a9f"
+    },
+    {
+      "path": "deploy/k3s/base/actuation-event-validator/actuation-policy.yaml",
+      "sha256": "4196e4fcc14b4d116e1a22c8250c3b6d364a6dbb5b5aa047907ea1bfaad83f82"
+    },
+    {
+      "path": "deploy/k3s/base/data-converter/conversion-rules.yaml",
+      "sha256": "3320a4c8fce732ed48c032f6961408efb905efebca4623549963cc12786bedbd"
+    },
+    {
+      "path": "libs/eirvah-bus/src/eirvah_bus/client.py",
+      "sha256": "8718f2aea1ee856c23bc6e5e3660f0e167a73b17b90aef1da396cc5308aea630"
+    },
+    {
+      "path": "libs/eirvah-bus/src/eirvah_bus/consumer.py",
+      "sha256": "7d78ba5439d7fb06afdd1266af94d29599038e39fc5f5eec96b53386c03e97ef"
+    },
+    {
+      "path": "libs/eirvah-bus/src/eirvah_bus/request_reply.py",
+      "sha256": "cc10bc284741bd0442892960b1f0d6ab2acb7c931e1393ad163be4703bd09b6d"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/measurement.py",
+      "sha256": "c8b74deaf76906924ed033c1d10f700e8f35eaf446b8e3ddf6941f79e133020d"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/observation.py",
+      "sha256": "05626e9c73ac71a570f33b4c9d64f6adbd9cb563d6ebaf4d1456ffa93604992e"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/pipeline.py",
+      "sha256": "c792c1512c44325ce7a002c552f0be522cada598a48deb7f746defb9b8ba29e7"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/signals.py",
+      "sha256": "1af1cd1b2cc85cd12535619675609e5779608ce009003748bcb8b8abf6518de7"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/sosa.py",
+      "sha256": "d52d8c6879ff0ef6de944b8eaf47686d6059c0692fe2f9e8310f1bd599f9765f"
+    },
+    {
+      "path": "libs/eirvah-contracts/src/eirvah_contracts/uns.py",
+      "sha256": "bcfeef6a68e60b6882cdd3595136a16e28142481b8a21591164980370b1b15f9"
+    },
+    {
+      "path": "libs/eirvah-controls/src/eirvah_controls/recovery.py",
+      "sha256": "6a7fa50f8c0093281d6e971e7909b31aa2d56af41e53e8d99afa1a1376119ae7"
+    },
+    {
+      "path": "libs/eirvah-observability/src/eirvah_observability/experiment.py",
+      "sha256": "cd9e6ebfce5ccf3714e0f4469cdfd3a5f4dc4fe789d086e3fd9bd9f2eef97f5e"
+    },
+    {
+      "path": "scripts/azure_campaign.py",
+      "sha256": "b30965078a54434c536ff7b07959a7b001c14190bdefa7767bb6448b1e0a8602"
+    },
+    {
+      "path": "scripts/azure_campaign_analysis.py",
+      "sha256": "b39fed789466faa780777a24e716ad92a6f6580447bb65d695e9d5c326123b00"
+    },
+    {
+      "path": "scripts/azure_campaign_checks.py",
+      "sha256": "89ea1abcd4bb0eb848cb3378115fd81cb57dca726aa8dd740a2693af142be215"
+    },
+    {
+      "path": "scripts/azure_capture_catalogue.py",
+      "sha256": "ab8b5df81a0ebeb05df7b3a787e7afbd80f581047eed2cecc0203b1ff1953d14"
+    },
+    {
+      "path": "scripts/azure_capture_fixture.py",
+      "sha256": "0ad2d8dbd33cf2bee2e1e3301959cc6ffa3766353aaeb5faa2d4d2ebc70f042b"
+    },
+    {
+      "path": "scripts/azure_capture_semantics.py",
+      "sha256": "aa55f821467a2551d288ed0f9cb5c0099f21b67f9fef6bf3c166b467b18250ca"
+    },
+    {
+      "path": "scripts/azure_capture_worker.py",
+      "sha256": "06ab545de36eb5c5520be962f08af17e99788f7ce1736ef27b96311161f0ba8f"
+    },
+    {
+      "path": "scripts/control.py",
+      "sha256": "d5356cc628f7c31a4ecbb9967d50b1aa73dc4e227e4f57423a4a52ac287ddf47"
+    },
+    {
+      "path": "scripts/d3_pilot.py",
+      "sha256": "4ed05fa1ef3a9252690b438f3402b98d61fc61e5f7bf1a52b0e5915c4ff55595"
+    },
+    {
+      "path": "scripts/d3_pilot_checks.py",
+      "sha256": "be99df43ddb6a42b143509c868e4bf5ed37ba9b9db32888d4c1c8ea1c3f93093"
+    },
+    {
+      "path": "scripts/d3_pilot_resources.py",
+      "sha256": "1b4a66bcda2482073ac96860cd8e03601db6d3a4b5459289b3e52c38f46e7efc"
+    },
+    {
+      "path": "scripts/e0_capture.py",
+      "sha256": "67aa2e6d62ddc676d4eff355fa1c9ce2a6ff4cbbe4169626c7614a16acb5adb2"
+    },
+    {
+      "path": "scripts/e1_processing.py",
+      "sha256": "9e10e1838929573586bd67fc2a464a6d2875ee6142ab096cb5b3cfbb47fa6eaf"
+    },
+    {
+      "path": "scripts/e1_rehearsal.py",
+      "sha256": "4a7fcb1bac1f22549136f68fa024ab78455e83018df4d4458de0c7dea9c80dcb"
+    },
+    {
+      "path": "scripts/e2_native.py",
+      "sha256": "f9717d9c583e2011b8c07f63531e4bc90ba690ce7aee6d2c5f670e91ee37d09e"
+    },
+    {
+      "path": "scripts/e2_native_fixture.py",
+      "sha256": "23c1d9c0429e1c345761361867fc0c6f4c3005a620b68699870139b038ed5c92"
+    },
+    {
+      "path": "scripts/e2_source_addition.py",
+      "sha256": "3fd4e477a61e4f1f2012a74515ab3861d01e7d4275106efc41b1a196a52fad5f"
+    },
+    {
+      "path": "scripts/interoperability.py",
+      "sha256": "41b02a6fb662e198adc2c0a8adad7e0caa32eff564e080144e9e817e0c237c58"
+    },
+    {
+      "path": "scripts/scenario.py",
+      "sha256": "d7bc9c5273eccfb363237532ff6045452d98aeb8de8ed6baacbf1dd5ccc9da40"
+    },
+    {
+      "path": "scripts/study_child.py",
+      "sha256": "4f27f4e8a5de9397fe8144820f6fe8516222883b2b13773d608a5c86726d9ea1"
+    },
+    {
+      "path": "scripts/study_reset.py",
+      "sha256": "4e3c7b0d15e56c9c668391f150936ec7f8dfdb956198d286249bbb86d852cf50"
+    },
+    {
+      "path": "scripts/study_resources.py",
+      "sha256": "0bc0858a891ae06f9367db5d29981db6d5f54230d79fbb911a5a244d4eaf9b07"
+    },
+    {
+      "path": "services/data-converter/src/data_converter/service.py",
+      "sha256": "85983fea224ea8590c8fe7c00be22580a8dea0c0ceca3d1babe59fdb8b2a6648"
+    },
+    {
+      "path": "services/decision-agent-stub/src/decision_agent_stub/config.py",
+      "sha256": "900efe3bb9caabce93448b32395a701969148cbc260f3a48ffbf27d64ff4b242"
+    },
+    {
+      "path": "services/decision-agent-stub/src/decision_agent_stub/service.py",
+      "sha256": "89fe0ea52f5a4abe9ef1fc78082aacd47346d9a4bd2d7019ee23403c9d50e2fb"
+    },
+    {
+      "path": "services/decision-agent-stub/src/decision_agent_stub/state.py",
+      "sha256": "e3d4ed0499d3b8489fcb2370b8db4fa7ffe6c03db96f98909769e966654bc4e1"
+    },
+    {
+      "path": "services/modbus-data-subscriber/src/modbus_data_subscriber/service.py",
+      "sha256": "1c9b07670a846e02434e65d2983cb39ade7f82efd9bed5391d1537bd79cff45c"
+    },
+    {
+      "path": "services/mqtt-uns-publisher/src/mqtt_uns_publisher/service.py",
+      "sha256": "e9eff3567c00e124a974dd6ce2a6d01115eebfc5d08943ffec2ac55b777e9028"
+    },
+    {
+      "path": "services/opcua-data-subscriber/src/opcua_data_subscriber/service.py",
+      "sha256": "f6c2504693906123b2b2bf703367bbd23598ff93919e43031e46586a4e7c2c32"
+    },
+    {
+      "path": "services/s7-data-subscriber/src/s7_data_subscriber/service.py",
+      "sha256": "643c3413facf62b166eef6e34e70dfb9f9f8756bbab2b7893e1cf5be1d096fec"
+    },
+    {
+      "path": "services/uns-auto-contextualizer/src/uns_auto_contextualizer/service.py",
+      "sha256": "adae52ca7265314b694afbce5987becd804be420192d73984cc87d90c2253a73"
+    },
+    {
+      "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/metrics.py",
+      "sha256": "b0dc9b827d5c4920f44c193cbd1169680fa8296039404e114c84c6a737eb52a8"
+    },
+    {
+      "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/models.py",
+      "sha256": "4438353a4738f944b06703794456c261a2864a3cd6771685d178d5c813035d45"
+    },
+    {
+      "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/pipeline.py",
+      "sha256": "023719dc035719a01460c9f91fc53c45587bebd99108b20e3f3c6ec29c685f08"
+    },
+    {
+      "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/service.py",
+      "sha256": "7c2723f35064c04c9a4e174dec6c4d38c6780bfb9a1f6541cd1b19a27b3a9aa0"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "578a9a2260b89937e622d16a6552f1c5ce2a12b7155ad6f5cb8903d57b55a8c1"
+    }
+  ],
+  "qualification": {
+    "path": "config/experiments/azure-capture/qualification.json",
+    "sha256": "9bc078fda924b510ac98b9c72aa91387d9417b08c736fdc39e868f5c2c82589c"
+  },
+  "requires_execute": true,
+  "control_timeout_s": 120,
+  "cancellation_grace_s": 30
+}

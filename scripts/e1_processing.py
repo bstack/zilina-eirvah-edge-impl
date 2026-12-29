@@ -110,6 +110,11 @@ class Processing:
                 message.headers = {
                     **(message.headers or {}),
                     "X-Eirvah-Worker": os.environ.get("HOSTNAME", "local"),
+                    "X-Eirvah-Processing-Start-Ns": str(round(queued * 1e9)),
+                    "X-Eirvah-Processing-End-Ns": str(time.monotonic_ns()),
+                    "X-Eirvah-Processing-Clock": "worker-monotonic:"
+                    + os.environ.get("HOSTNAME", "local"),
+                    "X-Eirvah-Correlation": parsed.correlation_id,
                 }
                 await message.respond(reply)
             finally:
@@ -133,6 +138,19 @@ class Processing:
                     initargs=("/etc/e1/ontology.jsonld", "/etc/e1/policy.yaml"),
                 )
                 executors.append(executor)
+                if os.environ.get("E1_EAGER_START") == "1":
+                    # Do not advertise readiness while the first timed command is still
+                    # paying for spawned-process imports and ontology initialization.
+                    loop = asyncio.get_running_loop()
+                    await asyncio.wait_for(
+                        asyncio.gather(
+                            *[
+                                loop.run_in_executor(executor, os.getpid)
+                                for _ in range(spec["workers"])
+                            ]
+                        ),
+                        timeout=90,
+                    )
                 tasks.extend(
                     asyncio.create_task(self.pump(pool, executor)) for _ in range(spec["workers"])
                 )

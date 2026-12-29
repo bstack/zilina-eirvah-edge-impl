@@ -107,6 +107,35 @@ def p95(values):
     return quantiles(values, n=100, method="inclusive")[94] if len(values) > 1 else values[0]
 
 
+def processing_duration(row, scope):
+    """Processing is a same-worker duration, never cross-host clock subtraction."""
+    if "processing_span" in row:
+        span = row["processing_span"]
+        begin = number(span["start_ns"], "worker processing start")
+        end = number(span["end_ns"], "worker processing end")
+        if (
+            span["correlation_id"] != row["id"]
+            or not span["worker"]
+            or span["clock_domain"] != "worker-monotonic:" + span["worker"]
+            or end < begin
+        ):
+            raise ValueError("Unbound worker-local processing span")
+        elapsed = (end - begin) / 1e9
+        roundtrip = number(row["processing_reply_s"], "processing reply") - number(
+            row["processing_request_s"], "processing request"
+        )
+        if roundtrip < 0 or elapsed > roundtrip + 0.001:
+            raise ValueError("Worker processing exceeds its measured request/reply interval")
+        return elapsed
+    if scope != "local_validation":
+        raise ValueError("Formal processing requires a same-worker monotonic span")
+    begin = number(row["processing_started_s"], "processing start")
+    end = number(row["processing_completed_s"], "processing completion")
+    if not row["submitted_s"] <= begin <= end <= row["completed_s"]:
+        raise ValueError("Processing timing is not inside the same correlated command")
+    return end - begin
+
+
 def assess(request, evidence, profile):
     """Return validity separately from budgets. Missing/malformed evidence never passes."""
     budgets = validate_budgets(profile)
@@ -265,13 +294,7 @@ def assess(request, evidence, profile):
             processing = []
             for row in records:
                 if row["flow"] == "command" and row["status"] == "completed":
-                    begin = number(row["processing_started_s"], "processing start")
-                    end = number(row["processing_completed_s"], "processing completion")
-                    if not row["submitted_s"] <= begin <= end <= row["completed_s"]:
-                        raise ValueError(
-                            "Processing timing is not inside the same correlated command"
-                        )
-                    processing.append(end - begin)
+                    processing.append(processing_duration(row, request["scope"]))
             metrics["command_processing_p95_s"] = p95(processing) if processing else None
             check("command_processing_observed", bool(processing))
         if expected["command"]:
@@ -305,7 +328,7 @@ def assess(request, evidence, profile):
             seen, times, integral = set(), [], 0.0
             for index, sample in enumerate(samples):
                 timestamp = number(sample["t_s"], "resource timestamp")
-                if timestamp > duration:
+                if timestamp > duration + interval / 2:
                     raise ValueError("Resource sample outside measurement")
                 slot = round(timestamp / interval)
                 if slot in seen or abs(timestamp - slot * interval) > interval / 2:
@@ -319,6 +342,8 @@ def assess(request, evidence, profile):
                 for values in observed.values():
                     number(values["cpu_cores"], "CPU usage")
                     number(values["memory_bytes"], "memory usage")
+                    if values.get("restart_count", 0) != 0:
+                        raise ValueError("An observed container restarted during the capture")
                     allocated = number(values["requested_vcpu"], "pod CPU allocation")
                     if type(values["benchmark_worker"]) is not bool:
                         raise ValueError("Explicit benchmark-worker identity is required")
@@ -331,7 +356,9 @@ def assess(request, evidence, profile):
                 number(sample["allocated_vcpu"], "allocated CPU")
                 if index:
                     previous = samples[index - 1]
-                    integral += previous["allocated_vcpu"] * (timestamp - previous["t_s"])
+                    integral += previous["allocated_vcpu"] * (
+                        min(duration, timestamp) - min(duration, previous["t_s"])
+                    )
             coverage = len(times) / slots
             gaps = [b - a for a, b in zip([0, *times], [*times, duration], strict=True)]
             check(
