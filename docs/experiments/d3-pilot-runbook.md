@@ -196,3 +196,7 @@ The attended Sweden Central pilot deployed the seven D2s_v6 VMs, exercised the t
 For the next session, use the integrated [selected-host VXLAN correction](../../deploy/bootstrap/README.md#selected-azure-vxlan-correction) and [node-derived NodePort policy](azure-deployment.md#nodeport-source-addresses-discovered-at-apply-time), rather than replaying the manual repairs. The bootstrap runs the selected correction before checking DNS/metrics, and application apply binds the gateway `/32` sources only after every cluster passes preflight. Keep the controller environment activated so `ansible-playbook` is on PATH.
 
 The revised automation has only been checked locally since the pilot. Verify interface-recreation/reboot persistence and retain the resolved policies in the next separately authorized Azure session. No new deployment is authorized by this follow-up.
+
+## Formal campaign orchestration
+
+The [D3 campaign runner](azure-campaign-runner.md) adds bounded multi-case orchestration and independent acceptance evaluation. It does not convert the pilot into a formal experiment. Formal execution remains blocked until calibrated rates, a frozen profile, the full E0 requirement inventory and qualified Azure E1/E2 capture adapters are supplied. Offline planning and synthetic runner tests are available now; this addition does not authorize deployment.

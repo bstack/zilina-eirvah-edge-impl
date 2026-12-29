@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "id": "paper1-acceptance-azure-v3-draft",
   "status": "draft_for_pilot_review_not_frozen",
-  "enforcement": "Planning document only; current runners do not load or enforce this file. Existing runtime profiles are unchanged.",
+  "enforcement": "Draft acceptance profile: azure_campaign.py reads these budgets but blocks formal execution until a separately reviewed profile is frozen and complete. Existing pilot/local runtime profiles are unchanged.",
   "agreed_constraints": {
     "currency": "USD",
     "total_spending_ceiling": 200,

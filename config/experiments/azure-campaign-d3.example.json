@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "scenario": "D3",
+  "scope": "azure_formal",
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d3-edge",
+      "namespace": "eirvah-d3-edge"
+    },
+    "cloud": {
+      "context": "eirvah-d3-cloud",
+      "namespace": "eirvah-d3-cloud"
+    }
+  },
+  "seed": 20261230,
+  "max_session_s": 21600,
+  "lock_directory": "/var/lib/eirvah-study/campaign-locks",
+  "analysis": {
+    "approved_before_collection": false,
+    "method": null,
+    "note": "Record the approved paired run-level method and final repetition count before freezing."
+  },
+  "mandatory_e0_cases": null,
+  "adapter": null,
+  "readiness_note": "Intentionally blocked: calibrate rates, freeze the profile, pin the complete E0 requirement list and qualify Azure capture adapters. The local E1/E2 drivers are not Azure adapters.",
+  "conformance_reference": {
+    "path": "config/architecture/conformance-reference-v2.2.json",
+    "sha256": "7a870443ac208795bff74fdba40498f9a7312029153456018f36c42722977ae3"
+  }
+}
