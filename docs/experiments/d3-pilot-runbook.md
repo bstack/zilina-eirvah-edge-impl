@@ -8,11 +8,11 @@ The pilot tests whether the existing architecture and experiment machinery work 
 
 | Location | Machines | Applications |
 | --- | --- | --- |
-| Simulated edge | F2s_v2 control plane; two D2s_v5 workers | Five process controls, OPC UA/Modbus/S7, integration/contextualization, local NATS/MQTT/RabbitMQ, process decisions, final writer and retained journals |
+| Simulated edge | Three D2s_v6 VMs (one control plane, two workers) | Five process controls, OPC UA/Modbus/S7, integration/contextualization, local NATS/MQTT/RabbitMQ, process decisions, final writer and retained journals |
 | Public cloud | Same independent three-VM k3s allocation | Command ingress, validation/coordination, remote brokers/gateway, central Prometheus and Grafana |
-| Experiment driver | One F2s_v2 | Trusted Linux controller, workload driver, private capture and evidence export |
+| Experiment driver | One D2s_v6 | Trusted Linux controller, workload driver, private capture and evidence export |
 
-D3 requests seven Azure VMs: 14 vCPU and 44 GiB RAM in total, seven 64 GiB OS disks and seven Standard public IPv4 addresses. North Europe is selected. There is no OpenStack host or private guest cluster in D3. Each Kubernetes cluster has two workers providing 4 vCPU and 16 GiB before system overhead; the control plane is tainted against ordinary application scheduling.
+D3 requests seven Azure VMs: 14 vCPU and 56 GiB RAM in total, seven 64 GiB OS disks and seven Standard public IPv4 addresses. Sweden Central is selected. All seven hosts use accelerated networking and NVMe disk controllers. There is no OpenStack host or private guest cluster in D3. Each Kubernetes cluster has two workers providing 4 vCPU and 16 GiB before system overhead; the control plane is tainted against ordinary application scheduling.
 
 Use `eirvah-d3-edge` and `eirvah-d3-cloud` for both contexts and namespaces. The simulated edge is also in Azure: this does not demonstrate a physical factory edge, an independent provider or WAN diversity. Do not change the work subscription or the existing local kind fixtures.
 
@@ -21,7 +21,7 @@ Use `eirvah-d3-edge` and `eirvah-d3-cloud` for both contexts and namespaces. The
 Complete and record these items first:
 
 - [ ] Approve the pilot session, its personal subscription, maximum duration/spend, operator and evidence destination. S01 currently allows four hours; that is an allowance, not a measured runtime or automatic shutdown.
-- [ ] Select an exact Ubuntu 24.04 image version, the reviewed k3s binary/checksum and the same software revision across comparable nodes. `latest` is not accepted.
+- [x] Record the verified D3 Gen2 image `Canonical:ubuntu-24_04-lts:server:24.04.202612220`. Keep the reviewed k3s binary/checksum and recorded software revisions; recheck all three before the actual session. `latest` is not accepted.
 - [x] Build/publish the application image and fill all eight private catalogue entries with fixed digests. [Publication and verification record](ghcr-image-publication.md): the actual catalogue is `C:/research-private/eirvah/d3/images.json`. The example remains a template. Confirm the selected image revision when preparing the session.
 - [x] Prepare a reviewed Linux driver tool recipe (implemented in `setup-driver.sh` / `driver_setup.py`): Git, Python 3.12/venv, pinned uv, kubectl, the separate Ansible controller environment and the application/experiment environment. `setup-controller.sh` installs Ansible dependencies only; cloud-init does not install all these tools. Execute and verify it on the actual driver during the authorized pilot.
 - [x] Implement the separate bounded D3 pilot adapter (`d3_pilot.py`): explicit edge/cloud bindings, authenticated command access, reset/park, bounded workloads, resource/clock capture and evidence export. Reuse the existing helpers while preserving local mutation guards. `study_suite.py` and `two_cluster_rehearsal.py` remain local execution commands; the formal comparative Azure campaign still needs adaptation.
@@ -32,25 +32,25 @@ The bounded driver setup and D3 pilot runner are now implemented; see [driver an
 
 ## Gate 1: personal Azure account preflight
 
-Future read-only commands below run on the Windows operator machine. Select the personal subscription explicitly; do not silently reuse a work default. Read-only preflight was not performed as part of this offline audit.
+Future read-only commands below run on the Windows operator machine. Select the personal subscription explicitly; do not silently reuse a work default. The 29 December 2026 read-only preflight confirmed the Pay-As-You-Go subscription, 14 regional vCPU, 14 DSv6-family vCPU, 20 Standard IPv4 addresses, registered providers and no D2s_v6 location/zone restrictions. Repeat the checks before provisioning; capacity is not reserved.
 
 ```powershell
 Set-Location C:\research\zilina-eirvah-edge-impl
 az account show --query '{subscription:id,name:name}'
 az provider show --namespace Microsoft.Compute --query registrationState
 az provider show --namespace Microsoft.Network --query registrationState
-az vm list-usage --location northeurope --output table
-az vm list-skus --location northeurope --resource-type virtualMachines --all --output table
-az vm image list --location northeurope --publisher Canonical --offer ubuntu-24_04-lts --sku server --all --query '[].version' --output tsv
+az vm list-usage --location swedencentral --output table
+az vm list-skus --location swedencentral --resource-type virtualMachines --all --output table
+az vm image list --location swedencentral --publisher Canonical --offer ubuntu-24_04-lts --sku server --all --query '[].version' --output tsv
 ```
 
-Check every command's exit code. Confirm the selected offer/credit balance and expiry, 14 regional vCPU, at least 8 DSv5-family and 6 FSv2-family vCPU, seven Standard public IPs, the selected VM sizes and the exact image in North Europe. Recheck current prices before agreeing the session budget; the schedule contains a dated estimate. Do not upgrade the account, register providers or change sizes as an implicit part of this gate.
+Check every command's exit code. Confirm the selected offer/credit balance and expiry, 14 regional vCPU and at least 14 DSv6-family vCPU, seven Standard public IPs, the selected VM sizes and the exact image in Sweden Central. Recheck current prices before agreeing the session budget; the schedule contains a dated estimate. Do not upgrade the account, register providers or change sizes as an implicit part of this gate.
 
 ## Gate 2: provision the reviewed D3 plan
 
 These are future billable actions, not commands run during the audit. On the operator machine:
 
-1. Copy `deploy/terraform/azure/examples/d3.tfvars.example` to a private location outside Git. Set `scenario=D3`, the personal subscription UUID, a unique prefix, operator public IPv4 `/32`, SSH public key and exact Ubuntu image. Keep the reduced worker sizes and `enable_protected_overlay=true`. Leave unneeded cross-boundary NSG rules empty.
+1. Copy `deploy/terraform/azure/examples/d3.tfvars.example` to a private location outside Git. Set `scenario=D3`, the personal subscription UUID, a unique prefix, operator public IPv4 `/32`, SSH public key and exact Ubuntu image. Keep the reviewed seven-host D2s_v6 selection and `enable_protected_overlay=true`. Require accelerated networking and NVMe on every D3 VM in the saved plan. Leave unneeded cross-boundary NSG rules empty.
 2. Retain the local Terraform state and lock file securely. Use a dedicated `d3` workspace. Create it once; select it on subsequent sessions. Do not confuse it with an existing D1/D2 state.
 3. Run and review a saved plan. A saved plan is private, not a publishable evidence report. Expect seven VMs, no OpenStack data disk and no application/Kubernetes ports exposed to the internet.
 
@@ -69,7 +69,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Inventory export failed' }
 $D3Inventory | Set-Content -Encoding utf8 "$D3Private\azure.json"
 ```
 
-Stop after any failed native command; check `$LASTEXITCODE` before continuing to the next step. Start recording billable elapsed time when resources exist. Retain Terraform state, plan, inventory, subscription and actual SKUs privately. A successful apply establishes host creation only.
+Stop after any failed native command; check `$LASTEXITCODE` before continuing to the next step. Start recording billable elapsed time when resources exist. Retain Terraform state, plan, inventory, subscription and actual SKUs privately. A successful apply establishes host creation only. The D3 plan must show seven Standard_D2s_v6 VMs in Sweden Central, 14 vCPU/56 GiB total, seven accelerated NICs, NVMe controllers and 64 GiB Premium LRS OS disks. Do not execute it as part of offline validation.
 
 ## Gate 3: prepare the Linux driver and install the two clusters
 
@@ -182,7 +182,7 @@ Check exit codes after each command, then inspect the specific research resource
 
 The pilot is complete when the selected functional checks and accounting work, measurements can be interpreted, external evidence is verified, cleanup is confirmed, and actual elapsed time/cost are recorded. Review sizing, transport/driver overhead, rates, thresholds, repetitions and any failed/unknown cases before freezing the main protocol. Then run the planned D3 E0/E1/E2 campaign. D1/D2 OpenStack work and the bounded E3 trials remain later sessions.
 
-Companions: [Azure deployment](azure-deployment.md), [installation automation](../../deploy/bootstrap/README.md), [Terraform](../../deploy/terraform/README.md), [schedule and budget](experiment-schedule-and-azure-budget-v2.md), and `config/experiments/acceptance-criteria-azure-v2.draft.json`.
+Companions: [Azure deployment](azure-deployment.md), [installation automation](../../deploy/bootstrap/README.md), [Terraform](../../deploy/terraform/README.md), [schedule and budget](experiment-schedule-and-azure-budget-v3.md), and `config/experiments/acceptance-criteria-azure-v3.draft.json`.
 
 ## Local runner validation before the Azure pilot
 

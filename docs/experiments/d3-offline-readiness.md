@@ -85,3 +85,8 @@ Local follow-up: the bounded two-cluster pilot completed with 30/30 commands and
 ## Image publication follow-up
 
 R1 is now complete for the selected D3 application revision: the [GHCR publication record](ghcr-image-publication.md) identifies the successful build, exact digest, eight-entry private catalogue and anonymous full-pull verification. Offline rendering accepted the catalogue without cluster access. Original findings above describe the earlier audit baseline. Actual Azure-node pulls, account checks and host/network validation remain outstanding.
+
+
+## Sweden Central D3 revision
+
+The 29 December read-only preflight confirmed Pay-As-You-Go, 14 regional and 14 DSv6-family vCPU, 20 Standard public IPv4 addresses, no D2s_v6 region/zone restrictions, and an active compatible Gen2 Ubuntu image. The D3 configuration now selects seven D2s_v6 hosts in Sweden Central, with accelerated networking and NVMe controllers. See the [revised schedule/budget](experiment-schedule-and-azure-budget-v3.md) and [current runbook](d3-pilot-runbook.md). Original North Europe findings above remain historical. Actual allocation, installation and live routes are untested; no deployment was performed. D1/D2 OpenStack access and cost still require separate review.

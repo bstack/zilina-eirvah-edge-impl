@@ -19,9 +19,9 @@ The previous kind clusters, manifests, running services and experiment profiles 
 | D2 hybrid + edge | Edge 3; public 3; OpenStack parent; driver = **8** | **3** | **22** |
 | D3 public + edge | Edge 3; public 3; driver = **7** | **0** | **14** |
 
-Every direct cluster defaults to F2s_v2 control (2 vCPU / 4 GiB) and two D2s_v5 workers (2 vCPU / 8 GiB each): 6 vCPU / 20 GiB per cluster. All OS disks are 64 GiB Premium SSD. The OpenStack parent is E8s_v5 (8 vCPU / 64 GiB) with a separate 512 GiB Premium SSD. Its private guest allocation is 6 vCPU / 20 GiB and is **included in the parent**, not additional Azure billing.
+D3 now defaults to **Sweden Central with seven Standard_D2s_v6 VMs**: two independent three-node clusters and a separate driver. Each VM has 2 vCPU/8 GiB; each cluster has 6 vCPU/24 GiB, with applications on its two workers. All seven DSv6 NICs enable accelerated networking and all seven VMs select the NVMe disk controller. The recorded Gen2 Ubuntu image supports both. D3 totals are 14 vCPU/56 GiB, seven 64 GiB Premium LRS OS disks and seven Standard IPv4 addresses.
 
-The reduced allocation applies to edge, public-cloud and nested private-cloud workers. The selected OpenStack host is E8s_v5 (8 vCPU / 64 GiB); its NIC enables the accelerated networking required by this series; the experiment driver remains F2s_v2 (2 vCPU / 4 GiB). Azure host totals are D1: 16 vCPU / 88 GiB; D2: 22 vCPU / 108 GiB; D3: 14 vCPU / 44 GiB. Nested guest allocations are included in their parent, not counted again. Disk sizes and public-IP counts are unchanged.
+D1/D2 retain the earlier, separately proposed North Europe allocation: F2s_v2 controls/driver, D2s_v5 workers and an E8s_v5 OpenStack host with a 512 GiB data disk. Their private guests remain one 2-vCPU/4-GiB control and two 2-vCPU/8-GiB workers inside the parent. D1/D2 totals remain 16 vCPU/88 GiB and 22 vCPU/108 GiB, including the parent rather than counting its guests again. Their exact SKU eligibility, region and costs need a separate revision; this D3 update does not establish D1/D2 deployment readiness.
 
 These defaults are proposed resources, not measured minimum requirements. Before main collection, pilot the complete baseline and confirm memory headroom, stable brokers/monitoring, a driver that sustains the workload, and usable capacity for 1-versus-3 replicas and HPA. Identify the measured service as the bottleneck rather than an unrelated broker, driver or monitoring limit. Match resources within comparisons, preserve predeclared acceptance criteria, and record any sizing/profile revision before collecting main results. D4s_v5 remains an explicit override; private worker inputs remain independent. Recalculate cost estimates for the selected sizes before deployment.
 
@@ -45,22 +45,22 @@ OpenStack lab floating IPs are not Azure public IPs and are not automatically re
 
 ## Before any real deployment
 
-1. Use the **personal** research subscription. Confirm remaining credit/expiry, North Europe VM availability and quotas, including the 8-vCPU E8s_v5 OpenStack SKU. Reduced D2 needs 8 DSv5-family, 8 ESv5-family and 6 FSv2-family vCPU (22 regional total), plus 8 Standard public IPv4 addresses. Do not silently upgrade the subscription or change SKUs.
+1. Use the **personal** research subscription. For D3, confirm remaining credit/expiry, Sweden Central D2s_v6 eligibility, at least 14 DSv6-family and 14 regional vCPU, and seven Standard IPv4 addresses. The 29 December preflight passed these account/SKU checks; it does not reserve capacity. D1/D2 still need separate verification of their historical North Europe VM choices, including the OpenStack host. Do not silently upgrade the subscription or change SKUs.
 2. Verify required resource providers `Microsoft.Compute` and `Microsoft.Network` are registered. The provider uses `resource_provider_registrations = "none"` to avoid registering services automatically.
-3. Resolve one exact Ubuntu 24.04 image version in North Europe and use it for all comparable hosts. `latest` is rejected. Check that this image and the eventual pinned OpenStack installer release are compatible.
+3. For D3, the verified exact Gen2 image is `Canonical:ubuntu-24_04-lts:server:24.04.202612220` in Sweden Central. Recheck it and use the same image within comparisons. D1/D2 image/host compatibility remains a separate check. `latest` is rejected. Check that this image and the eventual pinned OpenStack installer release are compatible.
 4. Create/select an RSA SSH key of at least 2048 bits. Supply only its public text. Keep the private key outside the repository; use SSH agent/ProxyJump rather than copying the private key to the driver.
-5. Verify Dsv5 nested virtualization/KVM with an actual guest boot and supported host security settings. This host template deliberately disables vTPM/Secure Boot. If KVM is unavailable, stop rather than silently switching to software emulation.
+5. For D1/D2, verify the selected OpenStack host's nested virtualization/KVM with an actual guest boot and supported host security settings. This host template deliberately disables vTPM/Secure Boot. If KVM is unavailable, stop rather than silently switching to software emulation.
 6. Set explicit session time/cost limits and export locations. This implementation has **no budget alert, watchdog, automatic shutdown or hard spending cap**. Public IP, disk, traffic and retained storage charges must be included in the pilot update to the budget. A stopped-but-allocated VM still bills compute; destroyed disks cannot recover journals.
 
 Read-only commands to run later, after selecting your account (not executed during implementation):
 
 ```powershell
 az account show --query '{subscription:id,name:name}'
-az vm list-usage --location northeurope --output table
-az vm list-skus --location northeurope --resource-type virtualMachines --all --output table
+az vm list-usage --location swedencentral --output table
+az vm list-skus --location swedencentral --resource-type virtualMachines --all --output table
 az provider show --namespace Microsoft.Compute --query registrationState
 az provider show --namespace Microsoft.Network --query registrationState
-az vm image list --location northeurope --publisher Canonical --offer ubuntu-24_04-lts --sku server --all --query '[].version' --output tsv
+az vm image list --location swedencentral --publisher Canonical --offer ubuntu-24_04-lts --sku server --all --query '[].version' --output tsv
 ```
 
 Do not run `az login`/`az account set` against an unrelated work subscription by accident. Both the CLI selection and the explicit Terraform `subscription_id` must be the personal account when eventually deployed.
@@ -81,7 +81,7 @@ terraform -chdir=deploy/terraform/openstack validate
 terraform -chdir=deploy/terraform/openstack test
 ```
 
-Initialization downloads providers only. All supplied tests use mock providers and `command = plan`, so no cloud credentials, live resource refresh, provisioning or deletion is exercised. Tests verify D1/D2/D3 composition, reduced worker defaults, selected E8s_v5 OpenStack host, independent public-worker override, explicit outbound, default-deny ingress, selected links, pinned image, key authentication and invalid input rejection. They do not establish Azure quota, actual networking, bootstrap success, cost or destroy behaviour against real resources.
+Initialization downloads providers only. All supplied tests use mock providers and `command = plan`, so no cloud credentials, live resource refresh, provisioning or deletion is exercised. Tests verify D1/D2/D3 composition, reduced worker defaults, selected E8s_v5 OpenStack host, DSv6 NVMe/accelerated networking, D3 region selection, independent public-worker override, explicit outbound, default-deny ingress, selected links, pinned image, key authentication and invalid input rejection. They do not establish Azure quota, actual networking, bootstrap success, cost or destroy behaviour against real resources.
 
 ## Future create workflow - DO NOT execute until deployment is approved
 
@@ -151,4 +151,4 @@ Protected overlay and application workflow: [D1-D3 deployment automation](../../
 
 ## Calculated execution schedule and cost
 
-See [schedule and Azure budget v2](../../docs/experiments/experiment-schedule-and-azure-budget-v2.md) and its planning JSON for the 65 E1 runs, proposed 20 E2 runs, nine E3 trials, setup allowances and current prices. This is a plan, not an implemented cloud scheduler. E8s_v5 is provisional until host/KVM and subscription preflight pass.
+See [schedule and Azure budget v3](../../docs/experiments/experiment-schedule-and-azure-budget-v3.md) and its planning JSON for the 65 E1 runs, proposed 20 E2 runs, nine E3 trials, setup allowances and the revised D3 prices. D1/D2 retain historical unverified quotes. This is a plan, not an implemented cloud scheduler. E8s_v5 is provisional until host/KVM and subscription preflight pass.

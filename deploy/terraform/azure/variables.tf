@@ -27,8 +27,9 @@ variable "prefix" {
 }
 
 variable "location" {
-  type    = string
-  default = "northeurope"
+  description = "Explicit region override; D3 defaults to Sweden Central, while D1/D2 retain their unverified North Europe planning selection."
+  type        = string
+  default     = null
 }
 
 variable "admin_username" {
@@ -55,22 +56,22 @@ variable "operator_ipv4_cidr" {
 }
 
 variable "edge_worker_size" {
-  description = "Edge workers default to 2 vCPU/8 GiB. Validate capacity in a pilot before main collection; record any larger allocation."
+  description = "Edge workers default to D2s_v6 in D3 and D2s_v5 in D1/D2 (2 vCPU/8 GiB). Record overrides before main collection."
   type        = string
-  default     = "Standard_D2s_v5"
+  default     = null
   validation {
-    condition     = contains(["Standard_D4s_v5", "Standard_D2s_v5"], var.edge_worker_size)
-    error_message = "Select D2s_v5 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
+    condition     = var.edge_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6"], var.edge_worker_size)
+    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
   }
 }
 
 variable "cloud_worker_size" {
-  description = "Public-cloud workers default to 2 vCPU/8 GiB. Match comparison resources and validate capacity before main collection."
+  description = "Public workers default to D2s_v6 in D3 and D2s_v5 in D1/D2 (2 vCPU/8 GiB). Match resources within comparisons."
   type        = string
-  default     = "Standard_D2s_v5"
+  default     = null
   validation {
-    condition     = contains(["Standard_D4s_v5", "Standard_D2s_v5"], var.cloud_worker_size)
-    error_message = "Select D2s_v5 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
+    condition     = var.cloud_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6"], var.cloud_worker_size)
+    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
   }
 }
 

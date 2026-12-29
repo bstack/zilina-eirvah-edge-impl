@@ -38,6 +38,10 @@ run "private_and_edge" {
     condition     = output.capacity.azure_vms == 5 && output.capacity.azure_vcpu == 16 && output.capacity.azure_ram_gib == 88 && length(azurerm_managed_disk.openstack) == 1 && !contains(keys(azurerm_linux_virtual_machine.node), "cloud-control")
     error_message = "D1 must contain only edge, OpenStack host and driver, including one private data disk."
   }
+  assert {
+    condition     = azurerm_resource_group.study.location == "northeurope" && alltrue([for name, nic in azurerm_network_interface.node : !nic.accelerated_networking_enabled if name != "openstack"])
+    error_message = "The D3 revision must preserve D1's separately proposed region and legacy NIC selection."
+  }
 }
 run "hybrid" {
   command = plan
@@ -51,8 +55,8 @@ run "public_and_edge" {
   command = plan
   variables { scenario = "D3" }
   assert {
-    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 14 && output.capacity.azure_ram_gib == 44 && alltrue([for name, vm in azurerm_linux_virtual_machine.node : vm.size == "Standard_D2s_v5" if strcontains(name, "worker")]) && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
-    error_message = "D3 must have no OpenStack host or data disk."
+    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 14 && output.capacity.azure_ram_gib == 56 && alltrue([for vm in values(azurerm_linux_virtual_machine.node) : vm.size == "Standard_D2s_v6"]) && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
+    error_message = "D3 must contain seven D2s_v6 hosts (14 vCPU/56 GiB), with no OpenStack host or data disk."
   }
   assert {
     condition     = alltrue([for s in values(azurerm_subnet.group) : !s.default_outbound_access_enabled]) && length(azurerm_public_ip.node) == 7
@@ -67,6 +71,39 @@ run "public_and_edge" {
     error_message = "All hosts require SSH keys and a fixed image revision."
   }
 }
+run "d3_gen2_nvme_and_accelerated_networking" {
+  command = plan
+  variables { scenario = "D3" }
+
+  assert {
+    condition     = azurerm_resource_group.study.location == "swedencentral"
+    error_message = "D3 must default to the quota-approved Sweden Central region."
+  }
+  assert {
+    condition     = alltrue([for nic in values(azurerm_network_interface.node) : nic.accelerated_networking_enabled])
+    error_message = "Every selected D3 DSv6 host requires accelerated networking."
+  }
+  assert {
+    condition     = alltrue([for vm in values(azurerm_linux_virtual_machine.node) : vm.disk_controller_type == "NVMe" && vm.source_image_reference[0].sku == "server" && vm.os_disk[0].disk_size_gb == 64 && vm.os_disk[0].storage_account_type == "Premium_LRS"])
+    error_message = "All D3 hosts require NVMe, the selected Gen2 server image and 64-GiB Premium LRS OS disks."
+  }
+  assert {
+    condition     = output.capacity.os_disk_gib == 448 && output.capacity.public_ips == 7 && length(azurerm_network_interface.node) == 7
+    error_message = "The revised D3 layout must retain seven NICs/IPs and seven 64-GiB OS disks."
+  }
+}
+run "d3_explicit_region_override" {
+  command = plan
+  variables {
+    scenario = "D3"
+    location = "westeurope"
+  }
+
+  assert {
+    condition     = azurerm_resource_group.study.location == "westeurope"
+    error_message = "An explicitly reviewed region override must remain possible."
+  }
+}
 run "larger_public_workers_only" {
   command = plan
   variables {
@@ -74,9 +111,21 @@ run "larger_public_workers_only" {
     cloud_worker_size = "Standard_D4s_v5"
   }
   assert {
-    condition     = output.capacity.azure_vcpu == 18 && azurerm_linux_virtual_machine.node["cloud-worker-1"].size == "Standard_D4s_v5" && azurerm_linux_virtual_machine.node["edge-worker-1"].size == "Standard_D2s_v5"
+    condition     = output.capacity.azure_vcpu == 18 && azurerm_linux_virtual_machine.node["cloud-worker-1"].size == "Standard_D4s_v5" && azurerm_linux_virtual_machine.node["edge-worker-1"].size == "Standard_D2s_v6"
     error_message = "A deliberate public-worker increase must leave the reduced edge workers unchanged."
   }
+  assert {
+    condition     = !azurerm_network_interface.node["cloud-worker-1"].accelerated_networking_enabled && azurerm_network_interface.node["edge-worker-1"].accelerated_networking_enabled
+    error_message = "Required DSv6 networking follows the selected host size when a legacy worker override is used."
+  }
+}
+run "reject_unreviewed_worker_size" {
+  command = plan
+  variables {
+    scenario         = "D3"
+    edge_worker_size = "Standard_D2s_v7"
+  }
+  expect_failures = [var.edge_worker_size]
 }
 run "declared_link" {
   command = plan

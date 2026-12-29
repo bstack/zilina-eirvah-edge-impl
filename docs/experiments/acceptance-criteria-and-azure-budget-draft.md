@@ -1,5 +1,6 @@
 > Historical v1 draft. Sizing, schedule and costs are superseded by [schedule and Azure budget v2](experiment-schedule-and-azure-budget-v2.md). Scientific acceptance criteria are retained unchanged in the v2 planning JSON.
 
+Current D3 infrastructure/budget revision: [version 3, Sweden Central](experiment-schedule-and-azure-budget-v3.md), companion to protocol v1.12. The earlier baseline below is retained for review history; D1/D2 allocations remain provisional.
 # Paper 1: draft acceptance criteria and Azure budget
 
 Status: proposed for pilot review, 8 December 2026. These values are research benchmark proposals, not validated industrial requirements. This document and the accompanying JSON are planning artefacts; current runners do not enforce them. Existing runtime profiles remain unchanged.
