@@ -183,13 +183,18 @@ def capacity(data: dict[str, Any]) -> bool:
 
 
 def attributable(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> bool:
     if (
         data["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or data["deployment"] != deployment
         or data["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or data["restored"] is not True
         or data["errors"]
     ):
@@ -228,7 +233,11 @@ def attributable(
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
@@ -251,7 +260,7 @@ def check_case(
         ),
         (
             "C12.traffic_attribution",
-            lambda: attributable(data, deployment, manifest),
+            lambda: attributable(data, deployment, manifest, expected_config=expected_config),
             "Pinned paired deployment, current service sources, pod/image/PVC identities and restoration",
         ),
     ]

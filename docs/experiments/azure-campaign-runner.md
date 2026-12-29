@@ -15,7 +15,7 @@ A valid capture can miss a performance budget. Such a run is retained as `comple
 
 ## What still blocks formal collection
 
-**Concrete E1/E2 capture adapters are now implemented and tested locally; Azure deployment qualification and the complete E0 provider/mapping remain pending.** See [capture paths and measurement scope](azure-capture-adapters.md).
+**Concrete E1/E2 capture adapters are now implemented and tested locally; The mandatory E0 provider/mapping is connected; compatible Azure evidence and deployment qualification remain pending.** See [capture paths and measurement scope](azure-capture-adapters.md).
 
 The checked-in configuration is deliberately blocked. The acceptance profile remains a draft, its four calibrated load rates are unset, and the implemented Azure E1/E2 capture adapter has not yet been qualified on the selected deployment. The existing E1 processing fixture and native E2 Docker fixture retain their local-only restrictions. Neither those fixtures nor the successful D3 pilot are silently accepted as formal campaign evidence.
 
@@ -23,7 +23,7 @@ Before a formal run:
 
 1. Calibrate four common rates on the selected VM deployment. Agree the measurement/analysis design and final block count, then save a separately reviewed frozen profile. Do not edit the draft status merely to bypass the gate.
 2. Qualify the implemented E1/E2 capture adapter against the contract below on the selected driver. Review the benchmark endpoints, native-source comparison, source-addition task, protected writes, resource collection and restoration paths. The generated registration remains blocked pending that rehearsal.
-3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01â€“C13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
+3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01Ã¢â‚¬â€œC13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
 4. Review the adapter qualification record and its complete dependency inventory. Confirm the equivalent-work comparison, workload generation, journal reconciliation and timestamp origins. Qualifying a source hash is an engineering review, not a security sandbox or a proof of scientific validity.
 5. Deploy through the existing separately authorized procedure, verify the integrated host/network corrections, and prepare the owned Linux experiment driver. Those steps are outside this runner.
 
@@ -111,3 +111,7 @@ Capture JSON has schema version `1.0`, scope, case ID and request hash. Raw arra
 - For HPA cases, `hpa.up` and `hpa.down` contain trigger/readiness times and desired/ready replica counts. Retain the underlying scaler observations alongside this normalised form.
 
 Three separate conclusions remain visible: **capture validity**, **acceptance budgets**, and **paired effects**. None of these by itself proves the whole thesis or substitutes for the retained conformance obligations.
+
+## Mandatory E0 preflight
+
+The [E0 provider](campaign-e0-preflight.md) now connects the pinned C01â€“C13 obligation map to raw evidence replay, deployment/freshness checks and retained request-bound proofs. Preflight stays read-only. Compatible Azure evidence is still required; saved local reports are not promoted to Azure results.

@@ -5,11 +5,25 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from azure_campaign import ROOT, digest, file_hash, write
+from azure_campaign import ROOT, digest, file_hash, read, write
 from e2_native import SOURCES
 
 
-def registration(output):
+def prepare_output(output, refresh_pending):
+    if output.exists():
+        if not refresh_pending or {p.name for p in output.iterdir()} != {
+            "adapter.json",
+            "qualification.json",
+        }:
+            raise ValueError("Registration destination must be fresh or explicitly pending")
+        previous = read(output / "qualification.json")
+        if previous.get("status") != "requires_deployment_qualification":
+            raise ValueError("Never overwrite an approved qualification record")
+    else:
+        output.mkdir(parents=True, exist_ok=False)
+
+
+def registration(output, *, refresh_pending=False):
     output = output.resolve()
     if ROOT not in output.parents:
         raise ValueError("Pinned registration records must be inside this checkout")
@@ -27,6 +41,29 @@ def registration(output):
             "e1_processing.py",
             "e1_rehearsal.py",
             "e0_capture.py",
+            "campaign_e0.py",
+            "conformance.py",
+            "deployment_evidence.py",
+            "deployment_timing.py",
+            "assurance_checks.py",
+            "assurance_components.py",
+            "contract_checks.py",
+            "contract_parser_probe.py",
+            "data_conformance.py",
+            "fault_checks.py",
+            "recovery_checks.py",
+            "two_cluster_assurance.py",
+            "two_cluster_contracts.py",
+            "two_cluster_state_checks.py",
+            "two_cluster_inspection_checks.py",
+            "two_cluster_e2_checks.py",
+            "two_cluster_command_negative_checks.py",
+            "two_cluster_operations.py",
+            "two_cluster_recovery.py",
+            "two_cluster_faults.py",
+            "traffic_checks.py",
+            "e2_command_response.py",
+            "e2_semantics.py",
             "d3_pilot.py",
             "d3_pilot_checks.py",
             "d3_pilot_resources.py",
@@ -42,6 +79,7 @@ def registration(output):
         ROOT / "config/deployments/azure/d3.json",
         ROOT / "config/architecture/conformance-reference-v2.2.json",
     ]
+    own += list((ROOT / "config/architecture").glob("*.json"))
     paths = sorted(set([*SOURCES, *own]))
     inputs = [
         {"path": path.relative_to(ROOT).as_posix(), "sha256": file_hash(path)}
@@ -59,12 +97,12 @@ def registration(output):
         "entrypoint_sha256": entrypoint["sha256"],
         "input_sha256": digest(inputs),
         "remaining": [
-            "Complete and connect mandatory E0 provider/mapping",
+            "Collect current compatible Azure E0 evidence with original provenance brackets",
             "Rehearse the fixtures and protected command/native journal capture on the selected Azure driver",
             "Calibrate common rates and approve/freeze the campaign profile and analysis",
         ],
     }
-    output.mkdir(parents=True, exist_ok=False)
+    prepare_output(output, refresh_pending)
     write(output / "qualification.json", qualification)
     adapter = {
         "scope": "azure_formal",
@@ -85,8 +123,13 @@ def registration(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--refresh-pending",
+        action="store_true",
+        help="Refresh only a previously unqualified registration",
+    )
     args = parser.parse_args()
-    registration(args.output)
+    registration(args.output, refresh_pending=args.refresh_pending)
     print("Wrote pinned registration; deployment qualification remains required.")
 
 

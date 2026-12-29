@@ -204,12 +204,19 @@ def component_case(row: dict[str, Any], data: dict[str, Any]) -> bool:
     return position_matches(stored, body)
 
 
-def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]) -> bool:
+def attribution(
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
+) -> bool:
     if (
         data["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or data["deployment"] != deployment
         or data["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or data["errors"]
     ):
         return False
@@ -349,7 +356,11 @@ def restored(data: dict[str, Any]) -> bool:
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
@@ -374,7 +385,7 @@ def check_case(
 
     add(
         "C12.state_attribution",
-        lambda: attribution(data, deployment, manifest),
+        lambda: attribution(data, deployment, manifest, expected_config=expected_config),
         "Pinned source/policy, actual consumer restart, retained positions and isolated component databases",
     )
     live = {(r["stream"], r["mode"]): r for r in data.get("live", {}).get("cases", [])}

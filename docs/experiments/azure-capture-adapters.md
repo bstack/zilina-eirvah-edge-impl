@@ -18,7 +18,7 @@ All new Services are ClusterIP. NetworkPolicies restrict benchmark traffic to th
 ## Supported cases
 
 - **Fixed replicas:** one or three cloud workers, each requesting and limited to one vCPU. NATS queue groups share work. Responses retain worker identity.
-- **Waveform/HPA:** the committed low/high/low schedule, HPA bounds 1Ã¢â‚¬â€œ3, CPU utilisation target 60%, and a 30-second downscale stabilisation window. Capture retains scaler observations and contemporaneous Deployment availability; desired replicas alone are not readiness evidence. Reaction time starts at the offered-load step, so scaler detection delay is included.
+- **Waveform/HPA:** the committed low/high/low schedule, HPA bounds 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“3, CPU utilisation target 60%, and a 30-second downscale stabilisation window. Capture retains scaler observations and contemporaneous Deployment availability; desired replicas alone are not readiness evidence. Reaction time starts at the offered-load step, so scaler detection delay is included.
 - **Processing isolation:** one pod with the existing equal-budget shared or separate process-pool implementation. The declared workload contains industrial data and commands. An inspection-event load is not silently added without a defined rate/profile revision.
 - **Interoperability:** actual native reads supply speed, temperature and count to production conversion/contextualization or a source-specific consumer mapping. Both paths return semantic identity, units, types, values and the production control proposal.
 - **Source addition:** the same conveyor-speed signal gains the planned gateway alias. Canonical integration updates upstream conversion/ontology aliases while retaining its downstream semantic contract. The source-specific consumer must add the new mapping. Tests demonstrate that removing that mapping breaks its after-addition case. This is an alias-integration task, not a new physical machine.
@@ -31,7 +31,7 @@ The native measurement source uses a valid high-speed recipe vector from the gol
 
 Processing start/end timestamps are measured on **one worker monotonic clock** and bound to the returned worker and correlation ID. The driver measures that processing request's round trip independently. The evaluator checks the worker duration against the enclosing request/reply interval; it never subtracts worker timestamps from driver timestamps. Legacy driver-only synthetic spans are accepted only in local validation.
 
-The primary protected-command endpoint remains driver submission at the authenticated AMQP boundary to the correlated acknowledged result. A comparison policy response is not authority to write: the actual command still undergoes the normal deployed approval checks. The capture uses protected warmer setpoint commands, holds 22 Ã‚Â°C during warmup and requests 26 Ã‚Â°C during measurement. Native setpoint readback is separate from thermal response; source timestamps distinguish successive temperature updates. Both response windows use driver submission as a conservative upper-bound origin, rather than understating write-to-response time by starting at the later acknowledgement.
+The primary protected-command endpoint remains driver submission at the authenticated AMQP boundary to the correlated acknowledged result. A comparison policy response is not authority to write: the actual command still undergoes the normal deployed approval checks. The capture uses protected warmer setpoint commands, holds 22 Ãƒâ€šÃ‚Â°C during warmup and requests 26 Ãƒâ€šÃ‚Â°C during measurement. Native setpoint readback is separate from thermal response; source timestamps distinguish successive temperature updates. Both response windows use driver submission as a conservative upper-bound origin, rather than understating write-to-response time by starting at the later acknowledgement.
 
 Before measurement the automatic decision agent is paused after a known parked/drained baseline. It is restored afterwards, including on failure. This prevents unrelated automatic commands from contaminating the command accounting; manual ingress, validation and writing remain active. Benchmark workers stop at the end of capture. Parking removes only campaign-owned fixture namespaces and restores the plant through its controlled reset path. It does not delete the plant's ledger, observations or device history.
 
@@ -51,7 +51,7 @@ uv run python scripts/azure_capture_catalogue.py --output config/experiments/azu
 
 The generator refuses an existing output directory. Review the dependency inventory and use the new adapter object in the private campaign configuration only when ready. The checked-in campaign example remains blocked.
 
-The adapter's preflight checks the live D3 deployment, resolves immutable images from that deployment and renders the fixture plan. It deliberately returns no invented E0 verdicts. **The complete mandatory E0 provider/mapping must still be connected before the campaign can progress past preflight.** That is separate from implementing these E1/E2 capture paths.
+The adapter's preflight checks the live D3 deployment, resolves immutable images from that deployment and renders the fixture plan. It now calls the [mandatory E0 provider](campaign-e0-preflight.md), which recomputes the pinned checks from a compatible retained bundle. No old local verdicts are promoted to Azure results; missing or incompatible evidence blocks collection.
 
 Before formal collection, also verify the new fixtures and restoration paths on the selected Azure driver, calibrate the common rates, and agree/freeze the acceptance and analysis profile. No Azure run was performed for this implementation.
 
@@ -69,3 +69,7 @@ Remove-Item Env:EIRVAH_CAPTURE_LIVE
 The container tests exercise real OPC UA, Modbus, S7, NATS, spawned worker pools, production semantic processing, policy responses and worker timing. They test both shared/canonical and separate/source-specific paths after alias addition. They use loopback-published ports, verify ownership before cleanup and check removal of every created container. They do not exercise Azure networking, live Kubernetes HPA scheduling or the complete deployed protected write path; those require the separately authorised Azure rehearsal.
 
 Worker pools are prewarmed before readiness in the capture fixture. This avoids charging process-spawn and ontology initialization to the first timed command. The existing local E1 fixture keeps its default behaviour unless `E1_EAGER_START=1` is selected.
+
+## E0 integration follow-up
+
+Preflight now calls the [mandatory E0 evidence provider](campaign-e0-preflight.md); the earlier empty-verdict placeholder has been removed. Set the private `adapter_options.e0_bundle` only to a newly captured compatible bundle. The complete mandatory map is in the campaign example. Source-pinned registration remains unqualified until the selected Azure deployment is rehearsed.

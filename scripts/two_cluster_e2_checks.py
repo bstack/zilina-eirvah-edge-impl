@@ -157,12 +157,19 @@ def commands_ok(data: dict[str, Any]) -> bool:
     return True
 
 
-def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]) -> bool:
+def attribution(
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
+) -> bool:
     if (
         data["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or data["deployment"] != deployment
         or data["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or data["errors"]
         or not data["restored"]
     ):
@@ -199,7 +206,11 @@ def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
@@ -233,7 +244,7 @@ def check_case(
         ),
         (
             "C12.e2_attribution",
-            lambda: attribution(data, deployment, manifest),
+            lambda: attribution(data, deployment, manifest, expected_config=expected_config),
             "Paired realization, stable pod/image/config/PVC identity, source hashes and restoration",
         ),
     ]

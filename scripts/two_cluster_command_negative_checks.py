@@ -258,12 +258,19 @@ def identity_conflict(case: dict[str, Any], data: dict[str, Any]) -> bool:
     )
 
 
-def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]) -> bool:
+def attribution(
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
+) -> bool:
     if (
         data["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or data["deployment"] != deployment
         or data["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or data["errors"]
         or not data["restored"]
         or not data["consumer_restored"]
@@ -364,7 +371,11 @@ def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     checks = []
 
@@ -389,7 +400,7 @@ def check_case(
 
     add(
         "C12.command_negative_attribution",
-        lambda: attribution(data, deployment, manifest),
+        lambda: attribution(data, deployment, manifest, expected_config=expected_config),
         "Pinned paired realization, current deployed sources, complete journal fences and restoration",
     )
     by_id = {r["id"]: r for r in data.get("cases", [])}

@@ -2,12 +2,100 @@
   "scope": "azure_formal",
   "entrypoint": {
     "path": "scripts/azure_capture.py",
-    "sha256": "c5407d000269640539db16b8fc3fd03ad6bb8b7c5c022f18bd67849b6bb8cdb8"
+    "sha256": "af0d43ff15f601d5b4099511b319996374f1396f10cab6ec7364d668379257fc"
   },
   "inputs": [
     {
+      "path": "config/architecture/assurance-case.json",
+      "sha256": "2d716503cf2bae11583633d9fbd0b58befc9550a1e80ade644427799026cbe79"
+    },
+    {
+      "path": "config/architecture/campaign-e0.json",
+      "sha256": "67a84b6f1b6050cb95da0a34e2327e1d9710a3a276606d37fedc40a89d1da03e"
+    },
+    {
+      "path": "config/architecture/command-fault-case.json",
+      "sha256": "8a32e2e0bede03d2f6642968c9e033422653bf9ee6d43e0568bbdc6daa6b9cf7"
+    },
+    {
       "path": "config/architecture/conformance-reference-v2.2.json",
       "sha256": "7a870443ac208795bff74fdba40498f9a7312029153456018f36c42722977ae3"
+    },
+    {
+      "path": "config/architecture/conformance-reference.json",
+      "sha256": "3614f1539d9ea26e274377c15b3ea55f96db525a79ccc555db237324afe08235"
+    },
+    {
+      "path": "config/architecture/contract-catalogue.json",
+      "sha256": "64413da675ad68b4f8022f6ff22f273df6a1887826d446a347cb00fe0a6c29f3"
+    },
+    {
+      "path": "config/architecture/deployment-targets.example.json",
+      "sha256": "fbd3a0e553d9c2cf293f14e2f6c59d501f1a246499f9e1eda31ad524ad5e9041"
+    },
+    {
+      "path": "config/architecture/local-control.json",
+      "sha256": "6b71de45166630d7d59ad60bbe340b93ef90fe5b58ec29ee9e105ba084168ae7"
+    },
+    {
+      "path": "config/architecture/local-e0-case.json",
+      "sha256": "8d34d71d38132c85eeebdb12916254b81c522704b12fa01c3c7e0e6d23ac2e8e"
+    },
+    {
+      "path": "config/architecture/recovery-case.json",
+      "sha256": "245a3a4d56aad67e8742fe31f53da4cb3721dbcbe052c9a33e80e93b74d76366"
+    },
+    {
+      "path": "config/architecture/state-event-policy.json",
+      "sha256": "be97b06363d19aa3ca74cc430fd2939a817e291caf016998c4bd57cf016064ca"
+    },
+    {
+      "path": "config/architecture/two-cluster-assurance.json",
+      "sha256": "85fc2fc753d2e87453a9771fdf6f5e37833069c786ddbdfef3d68edd3fe47f78"
+    },
+    {
+      "path": "config/architecture/two-cluster-command-negatives.json",
+      "sha256": "d9f157f7eaf52ca8e68037ce94fa6bec6a145282dd2dbc32aa9d014071190a85"
+    },
+    {
+      "path": "config/architecture/two-cluster-contracts.json",
+      "sha256": "40a14f72559c3159e14c9b3a0b6d76336ca5fa181bcfda2b8c34494fcf713cac"
+    },
+    {
+      "path": "config/architecture/two-cluster-e0-case.json",
+      "sha256": "1977e4bfab5788585a9d4cd5db80ad8a3631f95832b66cb7c7a37d21eaedd095"
+    },
+    {
+      "path": "config/architecture/two-cluster-e2.json",
+      "sha256": "0f5ac22fa2f813381f20769c6331fa9645b56393f5d2ba80a34ba10b14f79113"
+    },
+    {
+      "path": "config/architecture/two-cluster-faults.json",
+      "sha256": "aca45622d52cb8f56fe7be625872b2e99d92e8caca041a4145913abd544de884"
+    },
+    {
+      "path": "config/architecture/two-cluster-inspection.json",
+      "sha256": "eb2b4794cab969cfb3352e92b32e17338b5cdf4171e3ef30650ffccf8afadd0c"
+    },
+    {
+      "path": "config/architecture/two-cluster-operations.json",
+      "sha256": "d1378a1676ff3b7fef398728a7af36213fa857a908e8a4073da659e04794c8e7"
+    },
+    {
+      "path": "config/architecture/two-cluster-recovery.json",
+      "sha256": "867dcb721e9e4491c8af4f57299f5a64a9450330363caef0dd9571865a468489"
+    },
+    {
+      "path": "config/architecture/two-cluster-state.json",
+      "sha256": "51b71beb1b1aeda5d4c80782c1defb3245596e516279883e5cf18c21cd454181"
+    },
+    {
+      "path": "config/architecture/two-cluster-timing.json",
+      "sha256": "0fc379f2bc922285aed6136dd2663737371ded782be7edaa3268339fbc00b454"
+    },
+    {
+      "path": "config/architecture/two-cluster-traffic.json",
+      "sha256": "5065379d4f84bd34734654721228b5fd34333693ef108dc8ff70061699f9f8e9"
     },
     {
       "path": "config/deployments/azure/d3.json",
@@ -78,8 +166,16 @@
       "sha256": "cd9e6ebfce5ccf3714e0f4469cdfd3a5f4dc4fe789d086e3fd9bd9f2eef97f5e"
     },
     {
+      "path": "scripts/assurance_checks.py",
+      "sha256": "b7f8794587beb77f1a870c0a185acdb4b3ddf8eccf5fd0e1561d91ad7fbe5d11"
+    },
+    {
+      "path": "scripts/assurance_components.py",
+      "sha256": "70c9320c9e00659fbb838b21122159f6c7c14198aadd85bae36c4cb3b268ba9a"
+    },
+    {
       "path": "scripts/azure_campaign.py",
-      "sha256": "b30965078a54434c536ff7b07959a7b001c14190bdefa7767bb6448b1e0a8602"
+      "sha256": "bcbcd355a566456636429d176413dc1b3f66cd7ea6c11ffe6b642928399593c7"
     },
     {
       "path": "scripts/azure_campaign_analysis.py",
@@ -91,7 +187,7 @@
     },
     {
       "path": "scripts/azure_capture_catalogue.py",
-      "sha256": "ab8b5df81a0ebeb05df7b3a787e7afbd80f581047eed2cecc0203b1ff1953d14"
+      "sha256": "6ba7f0a606e306346818a1cfd981a0bcd8134fe5c70ccbd50279086584559bc1"
     },
     {
       "path": "scripts/azure_capture_fixture.py",
@@ -104,6 +200,22 @@
     {
       "path": "scripts/azure_capture_worker.py",
       "sha256": "06ab545de36eb5c5520be962f08af17e99788f7ce1736ef27b96311161f0ba8f"
+    },
+    {
+      "path": "scripts/campaign_e0.py",
+      "sha256": "72e0ef486584b9021cd046d1ac6021ffb0d09d8b0b43d77861fccd877118b212"
+    },
+    {
+      "path": "scripts/conformance.py",
+      "sha256": "aaf016c41087f42d5c15f6ebdc8f073e2eaea41cd119ada7015a05d2cd9f5d3b"
+    },
+    {
+      "path": "scripts/contract_checks.py",
+      "sha256": "d0339ae2c01455495fcab66c1d0a7c0671cd61fc9eff5f6c834e5b9d4c88f4a3"
+    },
+    {
+      "path": "scripts/contract_parser_probe.py",
+      "sha256": "6ff54f45f921c8643b6d6123db5c5a5b2932a5174f8a44d829a2f26db304c673"
     },
     {
       "path": "scripts/control.py",
@@ -122,6 +234,18 @@
       "sha256": "1b4a66bcda2482073ac96860cd8e03601db6d3a4b5459289b3e52c38f46e7efc"
     },
     {
+      "path": "scripts/data_conformance.py",
+      "sha256": "3ae6890bf4acd4d7eba4483bc57da9ccdd05f6bc040ec51521f8fea76ec07859"
+    },
+    {
+      "path": "scripts/deployment_evidence.py",
+      "sha256": "757270ee8c63db51556fcc28d8b754d6f84a87ab1cd9f2d7207e98e6a6948d5c"
+    },
+    {
+      "path": "scripts/deployment_timing.py",
+      "sha256": "d358706d1acd1e04e87619bc4ed99ce79aebfaaf5ccea07ae24fc7326550b72b"
+    },
+    {
       "path": "scripts/e0_capture.py",
       "sha256": "67aa2e6d62ddc676d4eff355fa1c9ce2a6ff4cbbe4169626c7614a16acb5adb2"
     },
@@ -134,6 +258,10 @@
       "sha256": "4a7fcb1bac1f22549136f68fa024ab78455e83018df4d4458de0c7dea9c80dcb"
     },
     {
+      "path": "scripts/e2_command_response.py",
+      "sha256": "576cc44775a1828d12daeff83e73258cc0df18803790415b261e04785b9e53a5"
+    },
+    {
       "path": "scripts/e2_native.py",
       "sha256": "f9717d9c583e2011b8c07f63531e4bc90ba690ce7aee6d2c5f670e91ee37d09e"
     },
@@ -142,12 +270,24 @@
       "sha256": "23c1d9c0429e1c345761361867fc0c6f4c3005a620b68699870139b038ed5c92"
     },
     {
+      "path": "scripts/e2_semantics.py",
+      "sha256": "6f114e0ef8bee27a691e9657b91c993a97b954771043b15dc8bd40cfd0412761"
+    },
+    {
       "path": "scripts/e2_source_addition.py",
       "sha256": "3fd4e477a61e4f1f2012a74515ab3861d01e7d4275106efc41b1a196a52fad5f"
     },
     {
+      "path": "scripts/fault_checks.py",
+      "sha256": "aeeacccac9ef168a7c27775135223f68265402e0f0dbb4f5272453df3fa658f8"
+    },
+    {
       "path": "scripts/interoperability.py",
       "sha256": "41b02a6fb662e198adc2c0a8adad7e0caa32eff564e080144e9e817e0c237c58"
+    },
+    {
+      "path": "scripts/recovery_checks.py",
+      "sha256": "04fd105d788b109df381c3a349276d61f410a03a629ad418450c6d48e370c186"
     },
     {
       "path": "scripts/scenario.py",
@@ -164,6 +304,46 @@
     {
       "path": "scripts/study_resources.py",
       "sha256": "0bc0858a891ae06f9367db5d29981db6d5f54230d79fbb911a5a244d4eaf9b07"
+    },
+    {
+      "path": "scripts/traffic_checks.py",
+      "sha256": "cbe6bb88bc8996d4cfae5dc4bbb0cf28699414b0e646cfbf47f963e2b3885460"
+    },
+    {
+      "path": "scripts/two_cluster_assurance.py",
+      "sha256": "c2b363e88a598e6797cb540111788fc07a520826df315f7a814deb42006a13d4"
+    },
+    {
+      "path": "scripts/two_cluster_command_negative_checks.py",
+      "sha256": "63a07e0f19d89fa2f1d9bb88ef2b244b374fa4a2ae9295f86a3b910d377a4bb4"
+    },
+    {
+      "path": "scripts/two_cluster_contracts.py",
+      "sha256": "887818b846f07c68202ee9ea67929a5d7e40b564ac969aa85ffd630bb7c9f9d4"
+    },
+    {
+      "path": "scripts/two_cluster_e2_checks.py",
+      "sha256": "75b98c423a66b05ab766de4b6a42ef0788060cdcc9568e6b4fce599750df235f"
+    },
+    {
+      "path": "scripts/two_cluster_faults.py",
+      "sha256": "fa2c143b9e50fa6d2d1923e637b72265c1487be4885237ccebabc53bbfc6184a"
+    },
+    {
+      "path": "scripts/two_cluster_inspection_checks.py",
+      "sha256": "2e0c42a365b1590ee97d6ff9b81aa8d458e673fcf1cff280d8fd57382584f57e"
+    },
+    {
+      "path": "scripts/two_cluster_operations.py",
+      "sha256": "d72bffaf314f8a65156346c0f5a39b3563b886434b25df7bb48dcb7c00485fce"
+    },
+    {
+      "path": "scripts/two_cluster_recovery.py",
+      "sha256": "73acbe1783aaf68a2351a1637ad31a0f964d87e85d499042dc3f3de63b74c767"
+    },
+    {
+      "path": "scripts/two_cluster_state_checks.py",
+      "sha256": "454d7629a0880556e2eba39623a9ee9778f85d49d5e722b889fa4031e7e9d881"
     },
     {
       "path": "services/data-converter/src/data_converter/service.py",
@@ -224,7 +404,7 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture/qualification.json",
-    "sha256": "9bc078fda924b510ac98b9c72aa91387d9417b08c736fdc39e868f5c2c82589c"
+    "sha256": "4f5c3ab2eb177ec28e0ee45c699a6ce25f4a6c1970de0ec447d7da4844f230a9"
   },
   "requires_execute": true,
   "control_timeout_s": 120,

@@ -198,9 +198,14 @@ def extract(package: dict[str, Any]) -> None:
 
 
 def check_package(
-    package: dict[str, Any], manifest: dict[str, Any]
+    package: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from conformance import binding
+
+    options = {} if expected_config is None else {"expected_config": expected_config}
 
     if package.get("run", {}).get("kind") == "two_cluster_operations":
         from two_cluster_operations import check_case as operations_checks
@@ -214,7 +219,10 @@ def check_package(
                 )
             ], set()
         return operations_checks(
-            package["run"].get("operations", {}), package["deployment"], manifest
+            package["run"].get("operations", {}),
+            package["deployment"],
+            manifest,
+            **options,
         ), set()
     if package.get("run", {}).get("kind") == "two_cluster_inspection":
         from two_cluster_inspection_checks import check_case as inspection_checks
@@ -222,14 +230,22 @@ def check_package(
         if package.get("errors") or manifest != package.get("manifest"):
             return [item("C12.inspection_attribution", "unknown", "Incomplete C06 inputs")], set()
         return inspection_checks(
-            package["run"].get("inspection", {}), package["deployment"], manifest
+            package["run"].get("inspection", {}),
+            package["deployment"],
+            manifest,
+            **options,
         ), set()
     if package.get("run", {}).get("kind") == "two_cluster_state":
         from two_cluster_state_checks import check_case as state_checks
 
         if package.get("errors") or manifest != package.get("manifest"):
             return [item("C12.state_attribution", "unknown", "Incomplete C05 inputs")], set()
-        return state_checks(package["run"].get("state", {}), package["deployment"], manifest), set()
+        return state_checks(
+            package["run"].get("state", {}),
+            package["deployment"],
+            manifest,
+            **options,
+        ), set()
     if package.get("run", {}).get("kind") == "two_cluster_command_negatives":
         from two_cluster_command_negative_checks import check_case as negative_checks
 
@@ -242,14 +258,22 @@ def check_package(
                 )
             ], set()
         return negative_checks(
-            package["run"].get("negatives", {}), package["deployment"], manifest
+            package["run"].get("negatives", {}),
+            package["deployment"],
+            manifest,
+            **options,
         ), set()
     if package.get("run", {}).get("kind") == "two_cluster_e2":
         from two_cluster_e2_checks import check_case as e2_checks
 
         if package.get("errors") or manifest != package.get("manifest"):
             return [item("C12.e2_attribution", "unknown", "Incomplete paired E2 inputs")], set()
-        return e2_checks(package["run"].get("e2", {}), package["deployment"], manifest), set()
+        return e2_checks(
+            package["run"].get("e2", {}),
+            package["deployment"],
+            manifest,
+            **options,
+        ), set()
     if package.get("run", {}).get("kind") == "two_cluster_traffic":
         from traffic_checks import check_case as traffic_checks
 
@@ -258,7 +282,10 @@ def check_package(
                 item("C12.traffic_attribution", "unknown", "Incomplete paired traffic inputs")
             ], set()
         return traffic_checks(
-            package["run"].get("traffic", {}), package["deployment"], manifest
+            package["run"].get("traffic", {}),
+            package["deployment"],
+            manifest,
+            **options,
         ), set()
     if package.get("run", {}).get("kind") == "two_cluster_faults":
         from two_cluster_faults import check_case
@@ -267,7 +294,12 @@ def check_package(
             return [
                 item("C12.fault_attribution", "unknown", "Incomplete paired fault inputs")
             ], set()
-        return check_case(package["run"].get("faults", {}), package["deployment"], manifest), set()
+        return check_case(
+            package["run"].get("faults", {}),
+            package["deployment"],
+            manifest,
+            **options,
+        ), set()
     if package.get("run", {}).get("kind") == "two_cluster_recovery":
         from two_cluster_recovery import check_case
 
@@ -276,7 +308,10 @@ def check_package(
                 item("C12.recovery_attribution", "unknown", "Incomplete paired recovery inputs")
             ], set()
         return check_case(
-            package["run"].get("recovery", {}), package["deployment"], manifest
+            package["run"].get("recovery", {}),
+            package["deployment"],
+            manifest,
+            **options,
         ), set()
     run = package.get("run", {})
     deployment = package.get("deployment", {})

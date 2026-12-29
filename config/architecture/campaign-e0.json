@@ -1,0 +1,1472 @@
+{
+  "schema_version": "1.0",
+  "id": "campaign-e0-c01-c13-v1",
+  "reference": "config/architecture/conformance-reference-v2.2.json",
+  "scope": "Finite selected obligations; package traces and clock bounds remain separate. Static counterexamples are offline mutations, not live security attacks.",
+  "maximum_age_s": 21600,
+  "age_scope": "Engineering evidence freshness bound for one deployment lease; not an industrial SLA.",
+  "packages": {
+    "route": {
+      "kind": "two_cluster_rehearsal"
+    },
+    "recovery": {
+      "kind": "two_cluster_recovery"
+    },
+    "faults": {
+      "kind": "two_cluster_faults"
+    },
+    "traffic": {
+      "kind": "two_cluster_traffic"
+    },
+    "e2": {
+      "kind": "two_cluster_e2"
+    },
+    "command_negatives": {
+      "kind": "two_cluster_command_negatives"
+    },
+    "state": {
+      "kind": "two_cluster_state"
+    },
+    "inspection": {
+      "kind": "two_cluster_inspection"
+    },
+    "operations": {
+      "kind": "two_cluster_operations"
+    }
+  },
+  "cases": [
+    {
+      "id": "C02.route.runtime_boundary",
+      "source": "route",
+      "check": "C02.runtime_boundary",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.catalogue",
+      "source": "route",
+      "check": "C03.catalogue",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.command_receivers",
+      "source": "route",
+      "check": "C03.command_receivers",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.full_semantics",
+      "source": "route",
+      "check": "C03.full_semantics",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.installed_versions",
+      "source": "route",
+      "check": "C03.installed_versions",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.public_receivers",
+      "source": "route",
+      "check": "C03.public_receivers",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.runtime_configuration",
+      "source": "route",
+      "check": "C03.runtime_configuration",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.transport_binding",
+      "source": "route",
+      "check": "C03.transport_binding",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.route.version_compatibility",
+      "source": "route",
+      "check": "C03.version_compatibility",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C09.route.complete_history",
+      "source": "route",
+      "check": "C09.complete_history",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C09.route.deployment_ledger",
+      "source": "route",
+      "check": "C09.deployment_ledger",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.route.deployment_outcomes",
+      "source": "route",
+      "check": "C10.deployment_outcomes",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.route.broker_route",
+      "source": "route",
+      "check": "C12.broker_route",
+      "expected": "pass",
+      "minimum_instances": 21
+    },
+    {
+      "id": "C12.route.collection_coverage",
+      "source": "route",
+      "check": "C12.collection_coverage",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.route.contract_isolation",
+      "source": "route",
+      "check": "C12.contract_isolation",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.route.route_capture",
+      "source": "route",
+      "check": "C12.route_capture",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.route.timing_calibration",
+      "source": "route",
+      "check": "C12.timing_calibration",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C13.route.runtime_placement",
+      "source": "route",
+      "check": "C13.runtime_placement",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.recovery.deployed_restart",
+      "source": "recovery",
+      "check": "C05.deployed_restart",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.recovery.experiment",
+      "source": "recovery",
+      "check": "C05.experiment",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.recovery.positioned_state",
+      "source": "recovery",
+      "check": "C05.positioned_state",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.recovery.source_epochs",
+      "source": "recovery",
+      "check": "C05.source_epochs",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.recovery.business_effects",
+      "source": "recovery",
+      "check": "C06.business_effects",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.recovery.delivery_coverage",
+      "source": "recovery",
+      "check": "C06.delivery_coverage",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.recovery.durable_recovery",
+      "source": "recovery",
+      "check": "C06.durable_recovery",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.recovery.experiment",
+      "source": "recovery",
+      "check": "C06.experiment",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.recovery.recovery_attribution",
+      "source": "recovery",
+      "check": "C12.recovery_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.experiment",
+      "source": "faults",
+      "check": "C10.experiment",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.before_write_disconnect",
+      "source": "faults",
+      "check": "C10.fault.before_write_disconnect",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.caller_reply_lost",
+      "source": "faults",
+      "check": "C10.fault.caller_reply_lost",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.commit_dropped",
+      "source": "faults",
+      "check": "C10.fault.commit_dropped",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.delayed_expired_command",
+      "source": "faults",
+      "check": "C10.fault.delayed_expired_command",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.native_ack_lost",
+      "source": "faults",
+      "check": "C10.fault.native_ack_lost",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.fault.writer_restart_after_effect",
+      "source": "faults",
+      "check": "C10.fault.writer_restart_after_effect",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C10.faults.outcome_meaning",
+      "source": "faults",
+      "check": "C10.outcome_meaning",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.faults.fault_attribution",
+      "source": "faults",
+      "check": "C12.fault_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C11.traffic.experiment",
+      "source": "traffic",
+      "check": "C11.experiment",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C11.traffic.mixed_traffic",
+      "source": "traffic",
+      "check": "C11.mixed_traffic",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C11.traffic.queue_capacity",
+      "source": "traffic",
+      "check": "C11.queue_capacity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C11.traffic.reconnect",
+      "source": "traffic",
+      "check": "C11.reconnect",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.traffic.traffic_attribution",
+      "source": "traffic",
+      "check": "C12.traffic_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C04.e2.deployed_meaning",
+      "source": "e2",
+      "check": "C04.deployed_meaning",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C04.e2.experiment",
+      "source": "e2",
+      "check": "C04.experiment",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C04.e2.golden_and_quality",
+      "source": "e2",
+      "check": "C04.golden_and_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C04.e2.native_and_addition",
+      "source": "e2",
+      "check": "C04.native_and_addition",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C04.e2.paired_response",
+      "source": "e2",
+      "check": "C04.paired_response",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.e2.e2_attribution",
+      "source": "e2",
+      "check": "C12.e2_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.altered_requester",
+      "source": "command_negatives",
+      "check": "C07.altered_requester",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.forged_identity",
+      "source": "command_negatives",
+      "check": "C07.forged_identity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.missing_approval_cloud",
+      "source": "command_negatives",
+      "check": "C07.missing_approval_cloud",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.missing_approval_edge",
+      "source": "command_negatives",
+      "check": "C07.missing_approval_edge",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.tampered_deadline",
+      "source": "command_negatives",
+      "check": "C07.tampered_deadline",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.tampered_id",
+      "source": "command_negatives",
+      "check": "C07.tampered_id",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.tampered_payload",
+      "source": "command_negatives",
+      "check": "C07.tampered_payload",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.tampered_requester",
+      "source": "command_negatives",
+      "check": "C07.tampered_requester",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.tampered_target",
+      "source": "command_negatives",
+      "check": "C07.tampered_target",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.wrong_key",
+      "source": "command_negatives",
+      "check": "C07.wrong_key",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.command_negatives.wrong_writer",
+      "source": "command_negatives",
+      "check": "C07.wrong_writer",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C08.command_negatives.expired_after_approval",
+      "source": "command_negatives",
+      "check": "C08.expired_after_approval",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C09.command_negatives.changed_payload_same_id",
+      "source": "command_negatives",
+      "check": "C09.changed_payload_same_id",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.command_negatives.command_negative_attribution",
+      "source": "command_negatives",
+      "check": "C12.command_negative_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.age_after",
+      "source": "state",
+      "check": "C05.boundary.reject_count.age_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.age_before",
+      "source": "state",
+      "check": "C05.boundary.reject_count.age_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.age_equal",
+      "source": "state",
+      "check": "C05.boundary.reject_count.age_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.age_future",
+      "source": "state",
+      "check": "C05.boundary.reject_count.age_future",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.initial_unknown",
+      "source": "state",
+      "check": "C05.boundary.reject_count.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.restart_conflict",
+      "source": "state",
+      "check": "C05.boundary.reject_count.restart_conflict",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.restart_duplicate",
+      "source": "state",
+      "check": "C05.boundary.reject_count.restart_duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.restart_recovered",
+      "source": "state",
+      "check": "C05.boundary.reject_count.restart_recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.restart_unknown",
+      "source": "state",
+      "check": "C05.boundary.reject_count.restart_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.snapshot_after",
+      "source": "state",
+      "check": "C05.boundary.reject_count.snapshot_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.snapshot_before",
+      "source": "state",
+      "check": "C05.boundary.reject_count.snapshot_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.reject_count.snapshot_equal",
+      "source": "state",
+      "check": "C05.boundary.reject_count.snapshot_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.age_after",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.age_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.age_before",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.age_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.age_equal",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.age_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.age_future",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.age_future",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.initial_unknown",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.restart_conflict",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.restart_conflict",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.restart_duplicate",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.restart_duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.restart_recovered",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.restart_recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.restart_unknown",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.restart_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.snapshot_after",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.snapshot_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.snapshot_before",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.snapshot_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.rejected_bottle.snapshot_equal",
+      "source": "state",
+      "check": "C05.boundary.rejected_bottle.snapshot_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.age_after",
+      "source": "state",
+      "check": "C05.boundary.speed.age_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.age_before",
+      "source": "state",
+      "check": "C05.boundary.speed.age_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.age_equal",
+      "source": "state",
+      "check": "C05.boundary.speed.age_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.age_future",
+      "source": "state",
+      "check": "C05.boundary.speed.age_future",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.initial_unknown",
+      "source": "state",
+      "check": "C05.boundary.speed.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.restart_conflict",
+      "source": "state",
+      "check": "C05.boundary.speed.restart_conflict",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.restart_duplicate",
+      "source": "state",
+      "check": "C05.boundary.speed.restart_duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.restart_recovered",
+      "source": "state",
+      "check": "C05.boundary.speed.restart_recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.restart_unknown",
+      "source": "state",
+      "check": "C05.boundary.speed.restart_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.snapshot_after",
+      "source": "state",
+      "check": "C05.boundary.speed.snapshot_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.snapshot_before",
+      "source": "state",
+      "check": "C05.boundary.speed.snapshot_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.boundary.speed.snapshot_equal",
+      "source": "state",
+      "check": "C05.boundary.speed.snapshot_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.cloud_delivery",
+      "source": "state",
+      "check": "C05.cloud_delivery",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.accepted",
+      "source": "state",
+      "check": "C05.live.reject_count.accepted",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.aged_out",
+      "source": "state",
+      "check": "C05.live.reject_count.aged_out",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.bad_quality",
+      "source": "state",
+      "check": "C05.live.reject_count.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.conflict_time",
+      "source": "state",
+      "check": "C05.live.reject_count.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.conflict_value",
+      "source": "state",
+      "check": "C05.live.reject_count.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.duplicate",
+      "source": "state",
+      "check": "C05.live.reject_count.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.initial_unknown",
+      "source": "state",
+      "check": "C05.live.reject_count.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.reject_count.recovered",
+      "source": "state",
+      "check": "C05.live.reject_count.recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.accepted",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.accepted",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.aged_out",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.aged_out",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.bad_quality",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.conflict_time",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.conflict_value",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.duplicate",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.initial_unknown",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.rejected_bottle.recovered",
+      "source": "state",
+      "check": "C05.live.rejected_bottle.recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.accepted",
+      "source": "state",
+      "check": "C05.live.speed.accepted",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.aged_out",
+      "source": "state",
+      "check": "C05.live.speed.aged_out",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.bad_quality",
+      "source": "state",
+      "check": "C05.live.speed.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.conflict_time",
+      "source": "state",
+      "check": "C05.live.speed.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.conflict_value",
+      "source": "state",
+      "check": "C05.live.speed.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.duplicate",
+      "source": "state",
+      "check": "C05.live.speed.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.initial_unknown",
+      "source": "state",
+      "check": "C05.live.speed.initial_unknown",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.live.speed.recovered",
+      "source": "state",
+      "check": "C05.live.speed.recovered",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.reject_count.bad_quality",
+      "source": "state",
+      "check": "C05.precondition.reject_count.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.reject_count.conflict_time",
+      "source": "state",
+      "check": "C05.precondition.reject_count.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.reject_count.conflict_value",
+      "source": "state",
+      "check": "C05.precondition.reject_count.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.reject_count.duplicate",
+      "source": "state",
+      "check": "C05.precondition.reject_count.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.rejected_bottle.bad_quality",
+      "source": "state",
+      "check": "C05.precondition.rejected_bottle.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.rejected_bottle.conflict_time",
+      "source": "state",
+      "check": "C05.precondition.rejected_bottle.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.rejected_bottle.conflict_value",
+      "source": "state",
+      "check": "C05.precondition.rejected_bottle.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.rejected_bottle.duplicate",
+      "source": "state",
+      "check": "C05.precondition.rejected_bottle.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.speed.bad_quality",
+      "source": "state",
+      "check": "C05.precondition.speed.bad_quality",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.speed.conflict_time",
+      "source": "state",
+      "check": "C05.precondition.speed.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.speed.conflict_value",
+      "source": "state",
+      "check": "C05.precondition.speed.conflict_value",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.precondition.speed.duplicate",
+      "source": "state",
+      "check": "C05.precondition.speed.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C05.state.source_restoration",
+      "source": "state",
+      "check": "C05.source_restoration",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.state.state_attribution",
+      "source": "state",
+      "check": "C12.state_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.cloud_delivery",
+      "source": "inspection",
+      "check": "C06.cloud_delivery",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.command_route",
+      "source": "inspection",
+      "check": "C06.command_route",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.age_after",
+      "source": "inspection",
+      "check": "C06.component.age_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.age_before",
+      "source": "inspection",
+      "check": "C06.component.age_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.age_equal",
+      "source": "inspection",
+      "check": "C06.component.age_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.age_future",
+      "source": "inspection",
+      "check": "C06.component.age_future",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.age_zero",
+      "source": "inspection",
+      "check": "C06.component.age_zero",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.bottle_duplicate",
+      "source": "inspection",
+      "check": "C06.component.bottle_duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.conflict_bottle",
+      "source": "inspection",
+      "check": "C06.component.conflict_bottle",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.conflict_result",
+      "source": "inspection",
+      "check": "C06.component.conflict_result",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.conflict_time",
+      "source": "inspection",
+      "check": "C06.component.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.consumer_capacity",
+      "source": "inspection",
+      "check": "C06.component.consumer_capacity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.consumer_retention_after",
+      "source": "inspection",
+      "check": "C06.component.consumer_retention_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.consumer_retention_before",
+      "source": "inspection",
+      "check": "C06.component.consumer_retention_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.consumer_retention_equal",
+      "source": "inspection",
+      "check": "C06.component.consumer_retention_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.duplicate",
+      "source": "inspection",
+      "check": "C06.component.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.expired_replay",
+      "source": "inspection",
+      "check": "C06.component.expired_replay",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.new_session",
+      "source": "inspection",
+      "check": "C06.component.new_session",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.pending_window_after",
+      "source": "inspection",
+      "check": "C06.component.pending_window_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.pending_window_before",
+      "source": "inspection",
+      "check": "C06.component.pending_window_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.pending_window_equal",
+      "source": "inspection",
+      "check": "C06.component.pending_window_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.sequence_gap",
+      "source": "inspection",
+      "check": "C06.component.sequence_gap",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.session_wrap",
+      "source": "inspection",
+      "check": "C06.component.session_wrap",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.source_capacity",
+      "source": "inspection",
+      "check": "C06.component.source_capacity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.source_identity",
+      "source": "inspection",
+      "check": "C06.component.source_identity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.source_retention_after",
+      "source": "inspection",
+      "check": "C06.component.source_retention_after",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.source_retention_before",
+      "source": "inspection",
+      "check": "C06.component.source_retention_before",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.component.source_retention_equal",
+      "source": "inspection",
+      "check": "C06.component.source_retention_equal",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.evidence_control.missing_effect",
+      "source": "inspection",
+      "check": "C06.evidence_control.missing_effect",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.evidence_control.missing_inbox",
+      "source": "inspection",
+      "check": "C06.evidence_control.missing_inbox",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.evidence_control.missing_source",
+      "source": "inspection",
+      "check": "C06.evidence_control.missing_source",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.evidence_control.missing_writer",
+      "source": "inspection",
+      "check": "C06.evidence_control.missing_writer",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.conflict_bottle",
+      "source": "inspection",
+      "check": "C06.live.conflict_bottle",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.conflict_result",
+      "source": "inspection",
+      "check": "C06.live.conflict_result",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.conflict_time",
+      "source": "inspection",
+      "check": "C06.live.conflict_time",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.duplicate",
+      "source": "inspection",
+      "check": "C06.live.duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.expired",
+      "source": "inspection",
+      "check": "C06.live.expired",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.expired_duplicate",
+      "source": "inspection",
+      "check": "C06.live.expired_duplicate",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.future",
+      "source": "inspection",
+      "check": "C06.live.future",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.new_session",
+      "source": "inspection",
+      "check": "C06.live.new_session",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.passed",
+      "source": "inspection",
+      "check": "C06.live.passed",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.live.sequence_gap",
+      "source": "inspection",
+      "check": "C06.live.sequence_gap",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.recovered_coverage",
+      "source": "inspection",
+      "check": "C06.recovered_coverage",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C06.inspection.withheld_delivery",
+      "source": "inspection",
+      "check": "C06.withheld_delivery",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.inspection.inspection_attribution",
+      "source": "inspection",
+      "check": "C12.inspection_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.operations.motor_operations_route",
+      "source": "operations",
+      "check": "C07.motor_operations_route",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.operations.operation.capper_reset",
+      "source": "operations",
+      "check": "C07.operation.capper_reset",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.operations.operation.capper_stop",
+      "source": "operations",
+      "check": "C07.operation.capper_stop",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.operations.operation.conveyor_reset",
+      "source": "operations",
+      "check": "C07.operation.conveyor_reset",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.operations.motor_operations_attribution",
+      "source": "operations",
+      "check": "C12.motor_operations_attribution",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C01.static.typed_graph",
+      "source": "static",
+      "check": "C01.typed_graph",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C02.static.required_routes",
+      "source": "static",
+      "check": "C02.required_routes",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C13.static.declared_placement",
+      "source": "static",
+      "check": "C13.declared_placement",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C03.static.selected_commands",
+      "source": "static",
+      "check": "C03.selected_commands",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C01.negative.missing_endpoint",
+      "source": "negative",
+      "mutation": "missing_endpoint",
+      "check": "C01.typed_graph",
+      "expected": "fail",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C01.negative.wrong_contract_kind",
+      "source": "negative",
+      "mutation": "wrong_contract_kind",
+      "check": "C01.typed_graph",
+      "expected": "fail",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C02.negative.missing_route",
+      "source": "negative",
+      "mutation": "missing_route",
+      "check": "C02.required_routes",
+      "expected": "fail",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C02.negative.direct_bypass",
+      "source": "negative",
+      "mutation": "direct_bypass",
+      "check": "C02.required_routes",
+      "expected": "fail",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C13.negative.empty_placement",
+      "source": "negative",
+      "mutation": "empty_placement",
+      "check": "C13.declared_placement",
+      "expected": "fail",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C07.core.admission",
+      "source": "core",
+      "check": "C07.admission",
+      "expected": "pass",
+      "minimum_instances": 30
+    },
+    {
+      "id": "C07.core.write_policy",
+      "source": "core",
+      "check": "C07.write_policy",
+      "expected": "pass",
+      "minimum_instances": 27
+    },
+    {
+      "id": "C08.core.deadline",
+      "source": "core",
+      "check": "C08.deadline",
+      "expected": "pass",
+      "minimum_instances": 30
+    },
+    {
+      "id": "C09.core.binding",
+      "source": "core",
+      "check": "C09.binding",
+      "expected": "pass",
+      "minimum_instances": 30
+    },
+    {
+      "id": "C09.core.initiations",
+      "source": "core",
+      "check": "C09.initiations",
+      "expected": "pass",
+      "minimum_instances": 30
+    },
+    {
+      "id": "C12.core.command_reconciliation",
+      "source": "core",
+      "check": "C12.command_reconciliation",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.core.record_integrity",
+      "source": "core",
+      "check": "C12.record_integrity",
+      "expected": "pass",
+      "minimum_instances": 1
+    },
+    {
+      "id": "C12.core.stage_coverage",
+      "source": "core",
+      "check": "C12.stage_coverage",
+      "expected": "pass",
+      "minimum_instances": 30
+    },
+    {
+      "id": "C10.core.outcome_meaning",
+      "source": "core",
+      "check": "C10.outcome_meaning",
+      "expected": "pass",
+      "minimum_instances": 30
+    }
+  ]
+}

@@ -236,13 +236,20 @@ def operation_ok(row: dict[str, Any]) -> bool:
     )
 
 
-def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]) -> bool:
+def attribution(
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
+) -> bool:
     if (
         data["errors"]
         or not data["restored"]
         or data["deployment"] != deployment
         or data["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
     ):
         return False
     if data["source_hashes"] != {
@@ -364,7 +371,11 @@ def routes_ok(data: dict[str, Any]) -> bool:
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     checks = []
 
@@ -372,7 +383,10 @@ def check_case(
         return operation_ok(next(r for r in data["cases"] if r["id"] == name))
 
     predicates: list[tuple[str, Callable[[], bool]]] = [
-        ("C12.motor_operations_attribution", lambda: attribution(data, deployment, manifest)),
+        (
+            "C12.motor_operations_attribution",
+            lambda: attribution(data, deployment, manifest, expected_config=expected_config),
+        ),
         ("C07.motor_operations_route", lambda: routes_ok(data)),
     ]
     for name in profile()["cases"]:

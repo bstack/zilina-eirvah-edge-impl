@@ -155,13 +155,20 @@ def state_ok(data: dict[str, Any]) -> bool:
     return True
 
 
-def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]) -> bool:
+def attribution(
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
+) -> bool:
     bound = data["two_cluster"]
     if (
         bound["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or bound["deployment"] != deployment
         or bound["manifest"] != manifest
-        or deployment.get("config") != load(DEFAULT_CONFIG)
+        or deployment.get("config")
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or bound["command_gate"] != "broker-link"
         or not bound["restored"]
         or bound["errors"]
@@ -222,7 +229,11 @@ def attribution(data: dict[str, Any], deployment: dict[str, Any], manifest: dict
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
@@ -230,7 +241,7 @@ def check_case(
     cases: list[tuple[str, Callable[[], bool], str]] = [
         (
             "C12.recovery_attribution",
-            lambda: attribution(data, deployment, manifest),
+            lambda: attribution(data, deployment, manifest, expected_config=expected_config),
             "Paired clusters, pod/image/PVC identities, current source hashes, durable policy and restoration",
         ),
         (

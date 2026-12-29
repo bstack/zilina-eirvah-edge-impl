@@ -84,7 +84,6 @@ def cluster_targets(request):
         "components": {
             name: request["bindings"]["cloud"]
             for name in (
-                "decision-agent-stub",
                 "actuation-control-orchestrator",
                 "actuation-event-validator",
                 "amqp-actuation-event-subscriber",
@@ -674,18 +673,20 @@ def action(request, selected, output):
         rendered = documents(request, images)
         write(output / "fixture-plan.json", rendered)
         if selected == "preflight":
+            from campaign_e0 import provide, snapshot_live
+
+            live = snapshot_live(request)
+            result.update(provide(request, output, live))
             result.update(
-                ready=True,
                 bindings=request["bindings"],
-                e0_cases=[],
                 capabilities=[
+                    "E0.C01-C13",
                     "E1.fixed",
                     "E1.waveform",
                     "E1.isolation",
                     "E2.native",
                     "E2.source_addition",
                 ],
-                e0_status="mandatory E0 provider/mapping is a separate remaining integration; no old reports relabelled",
             )
         elif selected == "reset":
             for zone in ("edge", "cloud"):
@@ -701,7 +702,7 @@ def action(request, selected, output):
             if not all(fixture.owned(zone) for zone in ("edge", "cloud")):
                 raise ValueError("Reset must establish both owned fixtures first")
             fixture.verify(images)
-            controller = Cluster(**request["bindings"]["cloud"])
+            controller = Cluster(**request["bindings"]["edge"])
             current = json.loads(
                 controller.run("get", "deployment", "decision-agent-stub", "-o", "json")
             )["spec"]["replicas"]

@@ -215,7 +215,7 @@ def test_failed_capture_attempts_worker_stop_and_authority_restore_without_false
 
     class Controller:
         def __init__(self, **kwargs):
-            pass
+            assert kwargs["namespace"] == BINDINGS["edge"]["namespace"]
 
         def run(self, *args, **kwargs):
             operations.append(args)

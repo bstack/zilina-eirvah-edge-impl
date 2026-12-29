@@ -48,14 +48,19 @@ def finish(recovery: Any, cleanup: list[str]) -> dict[str, Any]:
 
 
 def attributable(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> bool:
     bound = data["two_cluster"]
     if (
         bound["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         or bound["deployment"] != deployment
         or bound["manifest"] != manifest
-        or deployment["config"] != load(DEFAULT_CONFIG)
+        or deployment["config"]
+        != (load(DEFAULT_CONFIG) if expected_config is None else expected_config)
         or bound["errors"]
     ):
         return False
@@ -201,13 +206,21 @@ def outcomes_ok(data: dict[str, Any]) -> bool:
 
 
 def check_case(
-    data: dict[str, Any], deployment: dict[str, Any], manifest: dict[str, Any]
+    data: dict[str, Any],
+    deployment: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
     checks = check_fault_evidence(data)
     try:
-        status = "pass" if attributable(data, deployment, manifest) else "fail"
+        status = (
+            "pass"
+            if attributable(data, deployment, manifest, expected_config=expected_config)
+            else "fail"
+        )
     except (KeyError, TypeError, ValueError, OSError):
         status = "unknown"
     if (

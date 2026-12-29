@@ -106,6 +106,12 @@ def make_plan(profile, config, local=False):
         blockers.append("Configuration scope does not match execution mode")
     if not config.get("mandatory_e0_cases"):
         blockers.append("Pin the complete mandatory E0 case/expected-verdict mapping")
+    if (
+        not local
+        and config.get("e0_policy")
+        and not config.get("adapter_options", {}).get("e0_bundle")
+    ):
+        blockers.append("Matching retained Azure E0 evidence bundle is required")
     if config.get("adapter") is None:
         blockers.append("No qualified Azure E1/E2 capture adapter has been registered")
     if (
@@ -221,6 +227,8 @@ def request_for(plan, case, profile, config, run_id):
         "command_rate_per_s": design["protected_manual_command_rate_per_s"],
         "resource_targets": ["edge", "cloud"],
         "adapter_options": config.get("adapter_options", {}),
+        "e0_policy": config.get("e0_policy"),
+        "mandatory_e0_cases": config.get("mandatory_e0_cases"),
     }
     request["request_sha256"] = digest(request)
     return request
@@ -357,6 +365,11 @@ def validate_adapter(config, local, root=ROOT):
     for key in ("cancellation_grace_s", "control_timeout_s"):
         number(adapter[key], key, 1)
     if not local:
+        from campaign_e0 import expected_cases, load_policy
+
+        policy = load_policy(config["e0_policy"])
+        if config["mandatory_e0_cases"] != expected_cases(policy):
+            raise ValueError("Formal campaign requires the complete pinned E0 obligation map")
         reference = read(pinned_file(config["conformance_reference"], root))
         required_rules = {rule["id"] for rule in reference["rules"]}
         mapped_rules = {case.split(".", 1)[0] for case in config["mandatory_e0_cases"]}
