@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any
 
 import aiomqtt
+import azure_e0_targets as azure_targets
 from e0_capture import Cluster, save
 from recovery_case import RecoveryRun
 from scenario import port_forward
 from two_cluster_contracts import actor, log_rows
-from two_cluster_deployment import deb64, kube, owned_secret
+from two_cluster_deployment import deb64, kube
 from two_cluster_recovery import prepare
 from two_cluster_rehearsal import scale
 from two_cluster_state_checks import PROFILE, check_case, profile
@@ -99,10 +100,14 @@ async def capture_live(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     config = deployment["config"]
-    output = args.deployment / ("state-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output = azure_targets.output_path(
+        args, args.deployment / ("state-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    )
     output.mkdir()
     cluster = Cluster(config["edge"]["context"], config["edge"]["namespace"], routing["components"])
     inspect = RecoveryRun(cluster, output, "", 0, 0, profile())
@@ -143,7 +148,7 @@ def main() -> None:
             config["cloud"]["namespace"],
         ]
         port = stack.enter_context(port_forward(prefix, "mosquitto", 1883))
-        secret = owned_secret(config["cloud"])
+        secret = azure_targets.security(config["cloud"], args.azure_session)
         assert secret is not None
         try:
             print(
@@ -245,7 +250,12 @@ def main() -> None:
             except (Exception, KeyboardInterrupt) as exc:
                 data["errors"].append("Restoration: " + type(exc).__name__)
             save(output / "evidence.json", data)
-    checks = check_case(data, deployment, data["manifest"])
+    checks = check_case(
+        data,
+        deployment,
+        data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(r["status"] == "fail" for r in checks)

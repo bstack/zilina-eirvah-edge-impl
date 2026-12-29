@@ -16,12 +16,13 @@ from pathlib import Path
 from typing import Any
 
 import aiomqtt
+import azure_e0_targets as azure_targets
 from deployment_evidence import capture_link
 from e0_capture import Cluster, save
 from recovery_case import RecoveryRun
 from scenario import port_forward
 from two_cluster_contracts import log_rows
-from two_cluster_deployment import deb64, kube, owned_secret, set_host
+from two_cluster_deployment import deb64, kube, set_host
 from two_cluster_inspection_checks import PROFILE, assess_coverage, check_case, profile
 from two_cluster_recovery import prepare
 from two_cluster_rehearsal import scale
@@ -267,10 +268,15 @@ def counterexamples(data: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     config = deployment["config"]
-    output = args.deployment / ("inspection-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output = azure_targets.output_path(
+        args,
+        args.deployment / ("inspection-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")),
+    )
     output.mkdir()
     cluster = Cluster(config["edge"]["context"], config["edge"]["namespace"], routing["components"])
     data: dict[str, Any] = dict(
@@ -304,7 +310,10 @@ def main() -> None:
                 config[zone]["namespace"],
             ]
             ports[key] = stack.enter_context(port_forward(prefix, service, port))
-        edge, cloud = owned_secret(config["edge"]), owned_secret(config["cloud"])
+        edge, cloud = (
+            azure_targets.security(config["edge"], args.azure_session),
+            azure_targets.security(config["cloud"], args.azure_session),
+        )
         assert edge is not None and cloud is not None
         amqp = deb64(set_host(edge["data"]["experiment-amqp-url"], "127.0.0.1", ports["amqp"]))
         r = RecoveryRun(
@@ -430,7 +439,12 @@ def main() -> None:
                     except Exception as exc:
                         data["errors"].append("Component cleanup: " + type(exc).__name__)
                 save(output / "evidence.json", data)
-    checks = check_case(data, deployment, data["manifest"])
+    checks = check_case(
+        data,
+        deployment,
+        data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(r["status"] == "fail" for r in checks)

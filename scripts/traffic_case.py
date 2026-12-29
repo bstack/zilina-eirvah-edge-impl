@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import aio_pika
 import aiomqtt
+import azure_e0_targets as azure_targets
 import nats
 from control import build_command, send
 from e0_capture import Cluster, save
@@ -26,7 +27,7 @@ from fault_case import FaultRun
 from recovery_case import READ_DATABASE, RecoveryRun
 from scenario import port_forward
 from traffic_checks import PROFILE, ROLES, ROOT, check_case, profile
-from two_cluster_deployment import deb64, owned_secret
+from two_cluster_deployment import deb64
 from two_cluster_recovery import prepare, setup
 from two_cluster_rehearsal import scale
 
@@ -410,10 +411,14 @@ class TrafficRun:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     cfg = deployment["config"]
-    output = args.deployment / ("traffic-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output = azure_targets.output_path(
+        args, args.deployment / ("traffic-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    )
     output.mkdir(parents=True)
     save(output / "profile.json", profile())
     save(
@@ -441,8 +446,8 @@ def main() -> None:
             prefix = ["kubectl", "--context", cfg[zone]["context"], "-n", cfg[zone]["namespace"]]
             ports[zone + "-" + name] = stack.enter_context(port_forward(prefix, service, port))
         ports["nats"] = ports["edge-nats"]
-        edge = owned_secret(cfg["edge"])
-        cloud = owned_secret(cfg["cloud"])
+        edge = azure_targets.security(cfg["edge"], args.azure_session)
+        cloud = azure_targets.security(cfg["cloud"], args.azure_session)
         assert edge is not None and cloud is not None
         r = RecoveryRun(
             cluster,
@@ -512,7 +517,12 @@ def main() -> None:
             output / "restoration.json",
             dict(restored=runner.data["restored"], errors=runner.data["errors"], replicas=counts),
         )
-    checks = check_case(runner.data, deployment, runner.data["manifest"])
+    checks = check_case(
+        runner.data,
+        deployment,
+        runner.data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(c["status"] == "fail" for c in checks)

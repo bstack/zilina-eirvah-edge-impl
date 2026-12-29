@@ -22,6 +22,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import aiomqtt
+import azure_e0_targets as azure_targets
 from control import build_command, send
 from e0_capture import Cluster, save
 from eirvah_contracts.inspection import BottleInspection, InspectionReceipt, inspection_digest
@@ -661,14 +662,16 @@ def main() -> None:
     parser.add_argument("--namespace", default="eirvah-edge")
     parser.add_argument("--targets", type=Path)
     parser.add_argument("--output", type=Path)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
+    azure_targets.validate_arguments(args)
     deployment = None
     if args.deployment:
         if args.context or args.targets or args.output:
             parser.error("two-cluster recovery uses only the paired deployment binding")
         from two_cluster_recovery import prepare
 
-        deployment, routing = prepare(args.deployment)
+        deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     else:
         routing = json.loads(args.targets.read_text()) if args.targets else {}
     default = routing.get("default", {})
@@ -676,11 +679,14 @@ def main() -> None:
     namespace = default.get("namespace", args.namespace)
     if not context:
         parser.error("explicit context required")
-    output = (
-        args.deployment / ("recovery-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
-        if args.deployment
-        else args.output
-        or ROOT / "results/live-recovery" / datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
+    output = azure_targets.output_path(
+        args,
+        (
+            args.deployment / ("recovery-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+            if args.deployment
+            else args.output
+            or ROOT / "results/live-recovery" / datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
+        ),
     )
     if output.exists():
         parser.error("output must be a new directory")
@@ -884,7 +890,10 @@ def main() -> None:
         data.setdefault("two_cluster", {}).update(finish(runner, cleanup))
         save(output / "evidence.json", data)
         checks = check_case(
-            data, deployment, json.loads((args.deployment / "architecture.json").read_text())
+            data,
+            deployment,
+            json.loads((args.deployment / "architecture.json").read_text()),
+            **azure_targets.oracle_options(args, deployment["config"]),
         )
     else:
         capture(output / "consumer-replay")

@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import aiomqtt
+import azure_e0_targets as azure_targets
 import nats
 from asyncua import Client
 from control import build_command, send
@@ -30,7 +31,7 @@ from eirvah_contracts.authorization import ApprovedWriteRequest, sign_approval
 from eirvah_contracts.envelope import NATSEnvelope
 from observation_freshness import capture as capture_freshness
 from scenario import port_forward
-from two_cluster_deployment import DEFAULT_CONFIG, deb64, kube, load, owned_secret
+from two_cluster_deployment import DEFAULT_CONFIG, deb64, kube, load
 
 
 def binding(config: dict[str, Any], zone: str) -> dict[str, str]:
@@ -161,7 +162,17 @@ def main() -> None:
         action="store_true",
         help="Include current C03 all-binding semantics and C09 isolated retention assurance",
     )
+    parser.add_argument(
+        "--coverage-commands",
+        type=int,
+        default=0,
+        help="Additional distinct valid E0 commands (0-100); not a throughput experiment",
+    )
+    azure_targets.arguments(parser)
     args = parser.parse_args()
+    azure_targets.validate_arguments(args)
+    if not 0 <= args.coverage_commands <= 100:
+        parser.error("Coverage cohort must contain 0-100 additional commands")
     if args.assurance:
         if args.command_timing_only:
             parser.error(
@@ -169,13 +180,21 @@ def main() -> None:
             )
         args.contracts = True
     deployment = json.loads((args.deployment / "deployment.json").read_text())
-    config = load(DEFAULT_CONFIG)
-    if deployment["config"] != config:
-        raise ValueError("deployment does not match the owned local fixture")
-    output = args.deployment / ("rehearsal-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    if args.azure_session:
+        deployment = azure_targets.prepare(args.deployment, args.azure_session)
+        config = deployment["config"]
+    else:
+        config = load(DEFAULT_CONFIG)
+        if deployment["config"] != config:
+            raise ValueError("deployment does not match the owned local fixture")
+    output = azure_targets.output_path(
+        args, args.deployment / ("rehearsal-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    )
     output.mkdir()
     report: dict[str, Any] = {
-        "scope": "bounded functional tests across two local kind clusters on one physical Docker host",
+        "scope": "azure_d3_e0"
+        if args.azure_session
+        else "bounded functional tests across two local kind clusters on one physical Docker host",
         "outcome": "unknown",
         "profile": "command-timing-only" if args.command_timing_only else "full-functional",
         "not_run": ["automatic warmer response", "automatic bottle rejection"]
@@ -197,8 +216,8 @@ def main() -> None:
         "actuation-control-orchestrator",
         "decision-agent-stub",
     ]
-    edge_secret = owned_secret(config["edge"])
-    cloud_secret = owned_secret(config["cloud"])
+    edge_secret = azure_targets.security(config["edge"], args.azure_session)
+    cloud_secret = azure_targets.security(config["cloud"], args.azure_session)
     assert edge_secret and cloud_secret
     original_decision = None
     clock_capture: ClockCapture | None = None
@@ -376,6 +395,11 @@ def main() -> None:
                 and duplicate["native"]["ack"][5] == 4,
                 {"first": rejected, "second": duplicate},
             )
+            # A bounded, explicit cohort supplies evidence coverage without depending on
+            # how many automatic commands happen to arrive during this rehearsal.
+            report["coverage_commands"] = args.coverage_commands
+            for index in range(args.coverage_commands):
+                command("temperature", "set", 24.0 if index % 2 == 0 else 25.0)
             # Wrong approvals traverse the real cloud gateway and RabbitMQ link.
             before = edge.native("temperature")
             bad = asyncio.run(invalid_approval(cloud_nats))
@@ -740,7 +764,9 @@ def main() -> None:
         if args.assurance:
             from deployment_evidence import check_package
 
-            all_checks, _ = check_package(package, package["manifest"])
+            all_checks, _ = check_package(
+                package, package["manifest"], **azure_targets.oracle_options(args, config)
+            )
             assurance_verdicts = [
                 v
                 for v in all_checks

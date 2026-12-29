@@ -110,9 +110,13 @@ def data_ok(data: dict[str, Any]) -> bool:
     return True
 
 
-def commands_ok(data: dict[str, Any]) -> bool:
+def commands_ok(data: dict[str, Any], native_input: Path | None = None) -> bool:
     if (
-        evaluate_commands(data["commands"], actor_names=profile()["actors"][:5])["command_case"]
+        evaluate_commands(
+            data["commands"],
+            actor_names=profile()["actors"][:5],
+            **({"native_input": native_input} if native_input is not None else {}),
+        )["command_case"]
         != "pass"
     ):
         return False
@@ -163,6 +167,7 @@ def attribution(
     manifest: dict[str, Any],
     *,
     expected_config: dict[str, Any] | None = None,
+    native_input: Path | None = None,
 ) -> bool:
     if (
         data["profile_sha256"] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()
@@ -197,10 +202,15 @@ def attribution(
             for p, h in probe["hashes"].items()
         ):
             return False
-    if json.loads(Path(data["commands"]["native_input"]).read_text()) != data["native"]:
-        return False
-    return bool(
-        hashlib.sha256(json.dumps(data["native"], sort_keys=True).encode()).hexdigest()
+    return native_input_matches(data, native_input)
+
+
+def native_input_matches(data, native_input=None):
+    path = native_input if native_input is not None else Path(data["commands"]["native_input"])
+    return (
+        json.loads(path.read_text()) == data["native"]
+        and hashlib.sha256(path.read_bytes()).hexdigest() == data["commands"]["native_sha256"]
+        and hashlib.sha256(json.dumps(data["native"], sort_keys=True).encode()).hexdigest()
         == data["native_content_sha256"]
     )
 
@@ -211,6 +221,7 @@ def check_case(
     manifest: dict[str, Any],
     *,
     expected_config: dict[str, Any] | None = None,
+    native_input: Path | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         data = {}
@@ -239,12 +250,18 @@ def check_case(
         ),
         (
             "C04.paired_response",
-            lambda: commands_ok(data),
+            lambda: commands_ok(data, native_input),
             "Six source-linked authenticated operator commands and simulated response retain the existing 45-second profile",
         ),
         (
             "C12.e2_attribution",
-            lambda: attribution(data, deployment, manifest, expected_config=expected_config),
+            lambda: attribution(
+                data,
+                deployment,
+                manifest,
+                expected_config=expected_config,
+                native_input=native_input,
+            ),
             "Paired realization, stable pod/image/config/PVC identity, source hashes and restoration",
         ),
     ]

@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import aio_pika
+import azure_e0_targets as azure_targets
 import yaml
 from control import build_command, send
 from e0_capture import JOURNAL_PROBE, Cluster, save
@@ -477,25 +478,30 @@ def main() -> None:
     parser.add_argument("--namespace", default="eirvah-edge")
     parser.add_argument("--targets", type=Path)
     parser.add_argument("--output", type=Path)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
+    azure_targets.validate_arguments(args)
     deployment = None
     if args.deployment:
         if args.context or args.targets or args.output:
             parser.error("two-cluster faults use only the paired deployment binding")
         from two_cluster_recovery import prepare
 
-        deployment, routing = prepare(args.deployment)
+        deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     else:
         routing = json.loads(args.targets.read_text()) if args.targets else {}
     context = args.context or routing.get("default", {}).get("context")
     namespace = routing.get("default", {}).get("namespace", args.namespace)
     if not context:
         parser.error("explicit research context required")
-    output = (
-        args.deployment / ("faults-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
-        if deployment
-        else args.output
-        or ROOT / "results/command-faults" / datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
+    output = azure_targets.output_path(
+        args,
+        (
+            args.deployment / ("faults-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+            if deployment
+            else args.output
+            or ROOT / "results/command-faults" / datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
+        ),
     )
     if output.exists():
         parser.error("output must be a new directory")
@@ -633,7 +639,10 @@ def main() -> None:
         runner.data.setdefault("two_cluster", {}).update(finish(recovery, cleanup))
         runner.persist()
         checks = check_case(
-            runner.data, deployment, json.loads((args.deployment / "architecture.json").read_text())
+            runner.data,
+            deployment,
+            json.loads((args.deployment / "architecture.json").read_text()),
+            **azure_targets.oracle_options(args, deployment["config"]),
         )
         status = (
             "fail"

@@ -189,7 +189,9 @@ def completed(entry: dict[str, Any]) -> bool:
     )
 
 
-def evaluate(data: dict[str, Any], *, actor_names: list[str] | None = None) -> dict[str, Any]:
+def evaluate(
+    data: dict[str, Any], *, actor_names: list[str] | None = None, native_input: Path | None = None
+) -> dict[str, Any]:
     report: dict[str, Any] = dict(
         command_case="unknown",
         mode="paired_replay_to_simulated_process",
@@ -201,7 +203,7 @@ def evaluate(data: dict[str, Any], *, actor_names: list[str] | None = None) -> d
             return report
         if data["source_hashes"] != {p.relative_to(ROOT).as_posix(): digest(p) for p in SOURCES}:
             return report
-        native_path = Path(data["native_input"])
+        native_path = native_input if native_input is not None else Path(data["native_input"])
         if digest(native_path) != data["native_sha256"]:
             return report
         native = json.loads(native_path.read_text(encoding="utf-8"))

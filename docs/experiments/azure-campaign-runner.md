@@ -23,7 +23,7 @@ Before a formal run:
 
 1. Calibrate four common rates on the selected VM deployment. Agree the measurement/analysis design and final block count, then save a separately reviewed frozen profile. Do not edit the draft status merely to bypass the gate.
 2. Qualify the implemented E1/E2 capture adapter against the contract below on the selected driver. Review the benchmark endpoints, native-source comparison, source-addition task, protected writes, resource collection and restoration paths. The generated registration remains blocked pending that rehearsal.
-3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01Ã¢â‚¬â€œC13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
+3. Pin the complete mandatory E0 case/expected-verdict inventory, including negative cases. It must cover C01ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“C13 in `conformance-reference-v2.2.json`; family coverage alone is not evidence that every obligation has been exercised.
 4. Review the adapter qualification record and its complete dependency inventory. Confirm the equivalent-work comparison, workload generation, journal reconciliation and timestamp origins. Qualifying a source hash is an engineering review, not a security sandbox or a proof of scientific validity.
 5. Deploy through the existing separately authorized procedure, verify the integrated host/network corrections, and prepare the owned Linux experiment driver. Those steps are outside this runner.
 
@@ -114,4 +114,6 @@ Three separate conclusions remain visible: **capture validity**, **acceptance bu
 
 ## Mandatory E0 preflight
 
-The [E0 provider](campaign-e0-preflight.md) now connects the pinned C01â€“C13 obligation map to raw evidence replay, deployment/freshness checks and retained request-bound proofs. Preflight stays read-only. Compatible Azure evidence is still required; saved local reports are not promoted to Azure results.
+The [E0 provider](campaign-e0-preflight.md) now connects the pinned C01Ã¢â‚¬â€œC13 obligation map to raw evidence replay, deployment/freshness checks and retained request-bound proofs. Preflight stays read-only. Compatible Azure evidence is still required; saved local reports are not promoted to Azure results.
+
+The remaining live E0 collectors now have an explicit D3 execution path: see [Azure E0 collection and prerequisites](azure-e0-collectors.md). Collection is separate from the read-only campaign preflight and has not yet been qualified on Azure.

@@ -2,7 +2,7 @@
 
 Campaign preflight now consumes a retained E0 bundle and **recomputes the selected checks**. It does not run fault injections, restart services, reset devices or deploy resources. A missing or incompatible bundle blocks the first campaign reset.
 
-The pinned inventory is [campaign-e0.json](../../config/architecture/campaign-e0.json): **204 selected obligations across C01–C13**, linked to the revised reference for Definitions 1–8. This is a finite coverage inventory, not 204 independent experiments or a universal conformance claim. It includes:
+The pinned inventory is [campaign-e0.json](../../config/architecture/campaign-e0.json): **204 selected obligations across C01â€“C13**, linked to the revised reference for Definitions 1â€“8. This is a finite coverage inventory, not 204 independent experiments or a universal conformance claim. It includes:
 
 - Nine separately scoped packages: command route/contracts/assurance, state/event recovery, command faults, mixed traffic, native interoperability, command negatives, state guards, inspection guards and remaining motor operations.
 - Direct core execution predicates for admission, write policy, deadlines, immutable identity, outcomes, record integrity, stage coverage and command reconciliation. Selected repeated predicates require at least 30 entries; write-policy evidence requires at least 27.
@@ -40,7 +40,7 @@ with capture_context(request, capture_directory) as context:
 
 This produces `capture-start.json`, `capture-end.json` and `capture-context.json`. The helper refuses an existing report or provenance record. Interrupted/failed collection and unconfirmed restoration cannot create a completed qualification record. The original snapshots, times and raw files must remain unchanged.
 
-The existing local capture commands keep their local ownership guards. The read-only oracles now accept an explicit expected deployment configuration; that does not make the local fault/recovery collectors safe Azure executors. Azure E0 collection must be rehearsed with explicit bindings and these provenance brackets before it can supply the campaign. No Azure E0 capture was performed for this change, and the historical local portfolio is not an Azure qualification.
+The [Azure E0 collection runner](azure-e0-collectors.md) now gives all nine collectors explicit D3 bindings, existing private broker credentials, original provenance brackets and restoration checks. Their local defaults retain the local ownership guards. The new execution paths have been tested locally; an authorised rehearsal and fresh captures on the selected Azure driver remain required. No historical local portfolio is promoted to an Azure qualification.
 
 ## Package and evaluate offline
 

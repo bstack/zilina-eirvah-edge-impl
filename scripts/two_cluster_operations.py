@@ -20,6 +20,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+import azure_e0_targets as azure_targets
 from control import build_command, send
 from deployment_evidence import capture_link
 from e0_capture import Cluster, save, validate_fence
@@ -29,7 +30,7 @@ from pymodbus.client import AsyncModbusTcpClient
 from recovery_case import RecoveryRun
 from scenario import port_forward
 from snap7.client import Client as S7Client
-from two_cluster_deployment import DEFAULT_CONFIG, deb64, load, owned_secret, set_host
+from two_cluster_deployment import DEFAULT_CONFIG, deb64, load, set_host
 from two_cluster_e2 import PROBE as CODE_PROBE
 from two_cluster_e2 import code_probes
 from two_cluster_recovery import prepare
@@ -503,11 +504,16 @@ class Capture:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     config = deployment["config"]
     cluster = Cluster(config["edge"]["context"], config["edge"]["namespace"], routing["components"])
-    output = args.deployment / ("operations-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output = azure_targets.output_path(
+        args,
+        args.deployment / ("operations-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")),
+    )
     output.mkdir()
     data: dict[str, Any] = dict(
         deployment=deployment,
@@ -542,7 +548,7 @@ def main() -> None:
             ]
             ports[service] = stack.enter_context(port_forward(prefix, service, port))
         cluster.native_ports = ports
-        secret = owned_secret(config["edge"])
+        secret = azure_targets.security(config["edge"], args.azure_session)
         assert secret
         amqp = deb64(
             set_host(secret["data"]["experiment-amqp-url"], "127.0.0.1", ports["rabbitmq"])
@@ -624,7 +630,12 @@ def main() -> None:
                 except (Exception, KeyboardInterrupt) as exc:
                     data["errors"].append("Final capture: " + type(exc).__name__)
                 save(output / "evidence.json", data)
-    checks = check_case(data, deployment, data["manifest"])
+    checks = check_case(
+        data,
+        deployment,
+        data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(c["status"] == "fail" for c in checks)

@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import azure_e0_targets as azure_targets
 import nats
 from control import build_command, send
 from deployment_evidence import capture_link
@@ -35,7 +36,7 @@ from eirvah_contracts.ulid import generate_correlation_id
 from scenario import port_forward
 from two_cluster_command_negative_checks import PROFILE, check_case, profile
 from two_cluster_contracts import native_writes, redacted
-from two_cluster_deployment import deb64, owned_secret, set_host
+from two_cluster_deployment import deb64, set_host
 from two_cluster_e2 import code_probes
 from two_cluster_recovery import prepare
 from two_cluster_rehearsal import scale
@@ -225,10 +226,14 @@ class Capture:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
-    output = args.deployment / (
-        "command-negatives-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
+    output = azure_targets.output_path(
+        args,
+        args.deployment
+        / ("command-negatives-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ")),
     )
     output.mkdir()
     config = deployment["config"]
@@ -274,7 +279,10 @@ def main() -> None:
             ]
             ports[name] = stack.enter_context(port_forward(prefix, service, port))
         cluster.native_ports = {"opcua-simulator": ports["opcua"]}
-        edge, cloud = owned_secret(config["edge"]), owned_secret(config["cloud"])
+        edge, cloud = (
+            azure_targets.security(config["edge"], args.azure_session),
+            azure_targets.security(config["cloud"], args.azure_session),
+        )
         assert edge is not None and cloud is not None
         amqp = deb64(set_host(edge["data"]["experiment-amqp-url"], "127.0.0.1", ports["amqp"]))
         with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runtime:
@@ -343,7 +351,12 @@ def main() -> None:
                     "setpoint_restoration", {}
                 ).get("confirmed", False)
                 save(output / "evidence.json", data)
-    checks = check_case(data, deployment, data["manifest"])
+    checks = check_case(
+        data,
+        deployment,
+        data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(c["status"] == "fail" for c in checks)

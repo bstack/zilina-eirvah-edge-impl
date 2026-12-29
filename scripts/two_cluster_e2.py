@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import aiomqtt
+import azure_e0_targets as azure_targets
 import nats
 from decision_agent_stub.service import ProductionModeRule  # type: ignore[import-untyped]
 from e0_capture import Cluster, save
@@ -37,7 +38,7 @@ from interoperability import (
     settings,
 )
 from scenario import port_forward
-from two_cluster_deployment import deb64, owned_secret, set_host
+from two_cluster_deployment import deb64, set_host
 from two_cluster_e2_checks import PROFILE, check_case, profile
 from two_cluster_recovery import prepare, setup
 
@@ -214,15 +215,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deployment", type=Path, required=True)
     parser.add_argument("--native-run", type=Path, required=True)
+    azure_targets.arguments(parser)
     args = parser.parse_args()
-    deployment, routing = prepare(args.deployment)
+    azure_targets.validate_arguments(args)
+    deployment, routing = prepare(args.deployment, azure_session=args.azure_session)
     native_path = args.native_run / "evidence.json"
     native = json.loads(native_path.read_text())
     if evaluate_native(native)["native_case"] != "pass" or not native.get(
         "source_addition_requested"
     ):
         parser.error("A current independently passing native run with source addition is required")
-    output = args.deployment / ("e2-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    output = azure_targets.output_path(
+        args, args.deployment / ("e2-" + datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S-%fZ"))
+    )
     output.mkdir(parents=True)
     command_output = output / "commands"
     command_output.mkdir()
@@ -279,8 +284,8 @@ def main() -> None:
         ]:
             prefix = ["kubectl", "--context", cfg[zone]["context"], "-n", cfg[zone]["namespace"]]
             ports[key] = stack.enter_context(port_forward(prefix, service, port))
-        edge = owned_secret(cfg["edge"])
-        cloud = owned_secret(cfg["cloud"])
+        edge = azure_targets.security(cfg["edge"], args.azure_session)
+        cloud = azure_targets.security(cfg["cloud"], args.azure_session)
         assert edge is not None and cloud is not None
         amqp = deb64(set_host(edge["data"]["experiment-amqp-url"], "127.0.0.1", ports["amqp"]))
         replay = Replay(data, cluster, ports, setup(cluster), cloud, output)
@@ -352,7 +357,12 @@ def main() -> None:
                         setpoint=commands.get("setpoint_restoration"),
                     ),
                 )
-    checks = check_case(data, deployment, data["manifest"])
+    checks = check_case(
+        data,
+        deployment,
+        data["manifest"],
+        **azure_targets.oracle_options(args, deployment["config"]),
+    )
     status = (
         "fail"
         if any(c["status"] == "fail" for c in checks)

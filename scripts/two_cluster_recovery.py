@@ -42,14 +42,22 @@ def state_topics() -> dict[str, str]:
     return cast(dict[str, str], profile()["state_topics"])
 
 
-def prepare(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def prepare(
+    folder: Path, *, azure_session: Path | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     deployment = json.loads((folder / "deployment.json").read_text())
-    config = load(DEFAULT_CONFIG)
-    if deployment.get("config") != config:
-        raise ValueError("paired deployment differs from the owned local configuration")
-    for zone in ("edge", "cloud"):
-        if owned_secret(config[zone]) is None:
-            raise ValueError("owned two-cluster security binding missing")
+    if azure_session is not None:
+        from azure_e0_targets import prepare as prepare_azure
+
+        deployment = prepare_azure(folder, azure_session)
+        config = deployment["config"]
+    else:
+        config = load(DEFAULT_CONFIG)
+        if deployment.get("config") != config:
+            raise ValueError("paired deployment differs from the owned local configuration")
+        for zone in ("edge", "cloud"):
+            if owned_secret(config[zone]) is None:
+                raise ValueError("owned two-cluster security binding missing")
     return deployment, dict(
         default=config["edge"],
         components={r: {k: config["cloud"][k] for k in ("context", "namespace")} for r in CLOUD},

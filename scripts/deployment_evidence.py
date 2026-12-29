@@ -84,6 +84,7 @@ def read_package(path: Path) -> tuple[dict[str, Any], list[Path]]:
         package["profile"] = json.loads(e2_profile.read_text())
         package.update(segments=[], entries=[])
         files.extend([e2_profile, path / "native-input.json"])
+        package["retained_native_input"] = path / "native-input.json"
         return package, files
     if package["run"].get("kind") == "two_cluster_traffic":
         from traffic_checks import PROFILE as traffic_profile
@@ -273,6 +274,11 @@ def check_package(
             package["deployment"],
             manifest,
             **options,
+            **(
+                {"native_input": package["retained_native_input"]}
+                if "retained_native_input" in package
+                else {}
+            ),
         ), set()
     if package.get("run", {}).get("kind") == "two_cluster_traffic":
         from traffic_checks import check_case as traffic_checks
