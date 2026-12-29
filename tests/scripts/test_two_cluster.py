@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -387,3 +388,40 @@ async def test_warmer_retains_samples_on_success_and_timeout(monkeypatch, settle
     assert samples[-1]["setpoint"] == (26.0 if settled else 25.0)
     if settled:
         assert result is samples
+
+
+@pytest.mark.asyncio
+async def test_consumer_shutdown_cancels_active_delivery_and_subscription():
+    ready = asyncio.Event()
+    started = asyncio.Event()
+    registered = {}
+
+    async def subscribe(callback):
+        registered["callback"] = callback
+        ready.set()
+        return "owned-consumer"
+
+    async def handle(message):
+        started.set()
+        await asyncio.Future()
+
+    async def deliver_when_ready():
+        await ready.wait()
+        await registered["callback"](object())
+
+    queue = SimpleNamespace(consume=subscribe, cancel=AsyncMock())
+    link = BrokerLink("edge", KEY, registry=CollectorRegistry())
+    consumer = asyncio.create_task(link.consume(queue, handle))
+    delivery = asyncio.create_task(deliver_when_ready())
+    try:
+        await asyncio.wait_for(started.wait(), 1)
+
+        consumer.cancel()
+        await asyncio.wait_for(asyncio.gather(consumer, return_exceptions=True), 2)
+
+        queue.cancel.assert_awaited_once_with("owned-consumer")
+        assert delivery.cancelled()
+    finally:
+        consumer.cancel()
+        delivery.cancel()
+        await asyncio.gather(consumer, delivery, return_exceptions=True)

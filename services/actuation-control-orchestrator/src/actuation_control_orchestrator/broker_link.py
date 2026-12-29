@@ -233,18 +233,47 @@ class BrokerLink:
             self.handled.labels(flow="outcome", outcome="forwarded").inc()
 
     async def consume(self, queue: Any, callback: Any) -> None:
-        """A transient failure requeues once, backs off, then resumes consumption."""
-        async with queue.iterator() as iterator:
-            async for message in iterator:
-                try:
-                    await callback(message)
-                except asyncio.CancelledError:
-                    raise
-                except Exception as exc:
-                    # No URLs, message bodies, keys or exception messages in logs.
-                    self.handled.labels(flow="transport", outcome="retry").inc()
-                    _log.warning("broker_link_retry", error_type=type(exc).__name__)
-                    await asyncio.sleep(1)
+        """Keep a robust callback registered across broker channel restoration."""
+        serial = asyncio.Lock()
+        active: set[asyncio.Task[Any]] = set()
+        closing = False
+
+        async def deliver(message: Any) -> None:
+            if closing:
+                return  # Closing the connection requeues unacknowledged deliveries.
+            task = asyncio.current_task()
+            assert task is not None
+            active.add(task)
+            try:
+                async with serial:
+                    try:
+                        await callback(message)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        # No URLs, message bodies, keys or exception messages in logs.
+                        self.handled.labels(flow="transport", outcome="retry").inc()
+                        _log.warning("broker_link_retry", error_type=type(exc).__name__)
+                        await asyncio.sleep(1)
+            finally:
+                active.discard(task)
+
+        # RobustQueue restores this subscription itself. An iterator's close
+        # callback can cancel its subscription while the channel is restoring.
+        tag = await queue.consume(deliver)
+        try:
+            await asyncio.Future()
+        finally:
+            closing = True
+            try:
+                await asyncio.wait_for(queue.cancel(tag), timeout=5)
+            except (TimeoutError, aio_pika.exceptions.AMQPException):
+                pass  # The enclosing connection is also closed on shutdown.
+            finally:
+                pending = list(active)
+                for task in pending:
+                    task.cancel()
+                await asyncio.gather(*pending, return_exceptions=True)
 
     async def run(self) -> None:
         bus = BusClient(
