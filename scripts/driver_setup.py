@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UV_VERSION = "0.4.20"
 HOST_MARKER = Path("/etc/eirvah-infrastructure.json")
+LOCK_DIRECTORY = "/var/lib/eirvah-study/campaign-locks"
 
 
 def run(args: list[str], *, cwd: Path = ROOT, env: dict | None = None) -> str:
@@ -43,6 +44,7 @@ def plan(prefix: Path, revision: str) -> dict:
         "k3s_sha256": pins["k3s_sha256"],
         "lock_sha256": hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest(),
         "environments": ["controller", "tools", "runtime"],
+        "lock_directory": LOCK_DIRECTORY,
         "does_not_install": ["Azure CLI", "Terraform", "Docker", "Kubernetes server"],
         "remote_operations": False,
     }
@@ -75,6 +77,36 @@ def checked_download(url: str, destination: Path, expected: str) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def campaign_locks(path: Path, *, create: bool = False) -> dict:
+    """Prepare private driver locks without adopting or changing existing locks."""
+    if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+        raise ValueError("Campaign lock directory must not use symbolic links")
+    if not path.exists():
+        if not create:
+            raise ValueError("Campaign lock directory is not initialised")
+        run(
+            [
+                "sudo",
+                "-n",
+                "install",
+                "-d",
+                "-m",
+                "0700",
+                "-o",
+                str(os.getuid()),
+                "-g",
+                str(os.getgid()),
+                str(path),
+            ]
+        )
+    info = path.stat()
+    if not path.is_dir() or info.st_uid != os.getuid() or info.st_mode & 0o7777 != 0o700:
+        raise ValueError("Campaign locks require driver ownership and mode 0700")
+    if not os.access(path, os.R_OK | os.W_OK | os.X_OK):
+        raise ValueError("Campaign lock directory is not accessible to the driver")
+    return {"path": str(path), "owner_uid": info.st_uid, "mode": "0700"}
+
+
 def verify(prefix: Path) -> dict:
     receipt = json.loads((prefix / "receipt.json").read_text())
     if receipt.get("status") != "installed" or receipt.get("scope") != "d3_driver_setup":
@@ -86,6 +118,9 @@ def verify(prefix: Path) -> dict:
         raise ValueError("Driver receipt does not match the selected checkout/lock")
     if hashlib.sha256((prefix / "bin/k3s").read_bytes()).hexdigest() != receipt["k3s_sha256"]:
         raise ValueError("Driver kubectl binary changed")
+    if receipt.get("lock_directory") != LOCK_DIRECTORY:
+        raise ValueError("Driver receipt has no supported campaign lock directory")
+    locks = campaign_locks(Path(receipt["lock_directory"]))
     client = json.loads(run([str(prefix / "bin/kubectl"), "version", "--client", "-o", "json"]))
     controller = run(
         [str(prefix / "controller/bin/python"), "-c", "import ansible; print(ansible.__version__)"]
@@ -102,6 +137,7 @@ def verify(prefix: Path) -> dict:
         "kubectl_client": client,
         "ansible_version": controller,
         "runtime": runtime,
+        "campaign_locks": locks,
     }
 
 
@@ -170,6 +206,9 @@ def install(settings: dict, *, execute: bool) -> dict:
             + shlex.quote(str(prefix / "runtime"))
             + "\n"
         )
+        if settings.get("lock_directory") != LOCK_DIRECTORY:
+            raise ValueError("Unsupported driver campaign lock directory")
+        receipt["campaign_locks"] = campaign_locks(Path(settings["lock_directory"]), create=True)
         receipt["status"] = "installed"
         save()
         receipt["verification"] = verify(prefix)

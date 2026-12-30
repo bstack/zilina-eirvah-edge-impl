@@ -230,11 +230,11 @@
   "readiness_note": "Mandatory E0 policy is pinned. Supply newly captured matching Azure E0 evidence, calibrate/freeze the profile and qualify the implemented adapter before formal collection.",
   "conformance_reference": {
     "path": "config/architecture/conformance-reference-v2.2.json",
-    "sha256": "7a870443ac208795bff74fdba40498f9a7312029153456018f36c42722977ae3"
+    "sha256": "d23d0bd559ea48c2bc215f918b1b9164a32447ff362aa3efa55e0bff2264fe6b"
   },
   "e0_policy": {
     "path": "config/architecture/campaign-e0.json",
-    "sha256": "67a84b6f1b6050cb95da0a34e2327e1d9710a3a276606d37fedc40a89d1da03e"
+    "sha256": "ca6872a050ffe67b1365483153d114556519e244cfec80b3055a13fd62bce6dc"
   },
   "adapter_options": {
     "e0_bundle": null

@@ -412,3 +412,82 @@ def test_hpa_response_includes_detection_delay_from_the_offered_load_step(reques
 
     assert result["up"][0]["ready_s"] - result["up"][0]["trigger_s"] == 50
     assert result["down"][0]["ready_s"] - result["down"][0]["trigger_s"] == 70
+
+
+def test_image_discovery_uses_edge_application_and_cloud_nats(monkeypatch, request_data):
+    import azure_capture as capture
+
+    images = {
+        "uns-auto-contextualizer": "ghcr.io/example/app@sha256:" + "a" * 64,
+        "nats": "nats@sha256:" + "b" * 64,
+    }
+    calls = []
+
+    class Deployed:
+        def __init__(self, **binding):
+            self.binding = binding
+
+        def run(self, *args):
+            name = args[2]
+            calls.append((self.binding, name))
+            return json.dumps(
+                {"spec": {"template": {"spec": {"containers": [{"image": images[name]}]}}}}
+            )
+
+    monkeypatch.setattr(capture, "Cluster", Deployed)
+
+    result = capture.images_from_deployment(request_data)
+
+    assert result == {"application": images["uns-auto-contextualizer"], "nats": images["nats"]}
+    assert calls == [
+        (request_data["bindings"]["edge"], "uns-auto-contextualizer"),
+        (request_data["bindings"]["cloud"], "nats"),
+    ]
+
+
+@pytest.mark.parametrize("autocrlf", ["true", "false"])
+def test_source_checkout_preserves_exact_lf_bytes(tmp_path, autocrlf):
+    import hashlib
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    (tmp_path / ".gitattributes").write_bytes((root / ".gitattributes").read_bytes())
+    source = tmp_path / "source.py"
+    expected = b"value = 1\n"
+    source.write_bytes(b"value = 1\r\n")
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init", "--quiet")
+    git("config", "core.autocrlf", autocrlf)
+    git("add", ".gitattributes", "source.py")
+    source.unlink()
+
+    git("checkout-index", "--all", "--force")
+
+    assert source.read_bytes() == expected
+    assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(expected).digest()
+
+
+def test_pinned_source_rejects_line_ending_changes(tmp_path):
+    from azure_campaign import file_hash, pinned_file
+
+    source = tmp_path / "source.py"
+    source.write_bytes(b"value = 1\n")
+    pin = {"path": "source.py", "sha256": file_hash(source)}
+    source.write_bytes(b"value = 1\r\n")
+
+    with pytest.raises(ValueError, match="Pinned adapter source changed"):
+        pinned_file(pin, root=tmp_path)
+
+
+def test_catalogue_json_write_has_portable_lf_bytes(tmp_path):
+    from azure_campaign import write
+
+    path = tmp_path / "qualification.json"
+
+    write(path, {"status": "requires_deployment_qualification"})
+
+    assert path.read_bytes() == b'{\n  "status": "requires_deployment_qualification"\n}\n'

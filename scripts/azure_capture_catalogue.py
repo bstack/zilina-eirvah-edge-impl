@@ -95,6 +95,7 @@ def registration(output, *, refresh_pending=False):
         )
     ]
     own += [
+        ROOT / ".gitattributes",
         ROOT / "deploy/k3s/base/actuation-event-validator/actuation-policy.yaml",
         ROOT / "config/deployments/azure/d3.json",
         ROOT / "config/architecture/conformance-reference-v2.2.json",

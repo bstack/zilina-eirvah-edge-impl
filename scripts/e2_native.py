@@ -62,6 +62,16 @@ def save(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def source_matches(raw: dict[str, Any], node: str, protocol: str, ports: dict[str, int]) -> bool:
+    """Exclude delayed samples from a previous protocol even when node IDs coincide."""
+    endpoint = {
+        "opcua": f"opc.tcp://127.0.0.1:{ports['4840']}/e2/",
+        "modbus": f"modbus-tcp://127.0.0.1:{ports['5020']}",
+        "s7": f"s7://127.0.0.1:{ports['1102']}",
+    }[protocol]
+    return raw.get("node_id") == node and raw.get("source_endpoint") == endpoint
+
+
 def selected_cases(profile: dict[str, Any]) -> list[dict[str, Any]]:
     by_id = {s["id"]: s for s in profile["samples"]}
     return [
@@ -488,7 +498,9 @@ async def capture(resources: OwnedResources, data: dict[str, Any]) -> None:
                                 ) = state
                                 for env in raw_messages[raw_start:]:
                                     raw = env["payload"]
-                                    if raw["node_id"] != binding["node"]:
+                                    if not source_matches(
+                                        raw, binding["node"], protocol, fixture_ports
+                                    ):
                                         continue
                                     cid = env["correlation_id"]
                                     native_expected = independent[signal]

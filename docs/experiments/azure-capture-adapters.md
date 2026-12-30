@@ -73,3 +73,14 @@ Worker pools are prewarmed before readiness in the capture fixture. This avoids 
 ## E0 integration follow-up
 
 Preflight now calls the [mandatory E0 evidence provider](campaign-e0-preflight.md); the earlier empty-verdict placeholder has been removed. Set the private `adapter_options.e0_bundle` only to a newly captured compatible bundle. The complete mandatory map is in the campaign example. Source-pinned registration remains unqualified until the selected Azure deployment is rehearsed.
+
+
+## Pilot repairs and source reproducibility
+
+Native E2 acquisition matches both the node ID and source endpoint. This prevents a delayed sample from the previous protocol being selected when protocols reuse node IDs. The evaluator checks the endpoint independently. Automatic image discovery reads the application image from the edge cluster and NATS from the cloud cluster.
+
+Repository text uses LF line endings on Windows and Linux. Capture registration still hashes exact file bytes; changing line endings invalidates a pin. After changing registered sources, regenerate the pending catalogue with `scripts/azure_capture_catalogue.py --output config/experiments/azure-capture --refresh-pending`. A refreshed catalogue still requires deployment qualification; local tests do not qualify it for formal collection.
+
+The Linux experiment-driver installer prepares `/var/lib/eirvah-study/campaign-locks`, owned by the driver user with mode `0700`. Verification checks that directory without creating it. Existing lock files are preserved, and unsafe ownership, permissions or symbolic links cause setup to fail. A custom campaign lock path needs its own matching preparation.
+
+These repairs do not change E1 worker memory or scheduling. Capacity and scheduling still need to pass the next deployment rehearsal before formal experiments.

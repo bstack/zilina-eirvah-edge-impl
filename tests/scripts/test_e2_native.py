@@ -230,3 +230,30 @@ def test_unknown_gateway_extension_cannot_be_promoted_to_a_pass(native_evidence)
     native_evidence["source_addition"] = {}
 
     assert evaluate(native_evidence)["native_case"] != "pass"
+
+
+@pytest.mark.parametrize(
+    "protocol,endpoint",
+    [
+        ("opcua", "opc.tcp://127.0.0.1:14840/e2/"),
+        ("modbus", "modbus-tcp://127.0.0.1:15020"),
+        ("s7", "s7://127.0.0.1:11102"),
+    ],
+)
+def test_native_selector_rejects_delayed_other_protocol_with_same_node(protocol, endpoint):
+    from e2_native import source_matches
+
+    ports = {"4840": 14840, "5020": 15020, "1102": 11102}
+    current = {"node_id": "shared-node", "source_endpoint": endpoint, "value": 22.0}
+    delayed = {
+        **current,
+        "source_endpoint": "modbus-tcp://127.0.0.1:15020"
+        if protocol != "modbus"
+        else "s7://127.0.0.1:11102",
+    }
+
+    selected = source_matches(current, "shared-node", protocol, ports)
+    previous_protocol = source_matches(delayed, "shared-node", protocol, ports)
+
+    assert selected is True
+    assert previous_protocol is False

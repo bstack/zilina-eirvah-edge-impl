@@ -69,9 +69,10 @@ def validate_request(request):
 
 
 def images_from_deployment(request):
-    cluster = Cluster(**request["bindings"]["cloud"])
     result = {}
     for key, name in (("application", "uns-auto-contextualizer"), ("nats", "nats")):
+        zone = "edge" if key == "application" else "cloud"
+        cluster = Cluster(**request["bindings"][zone])
         deployment = json.loads(cluster.run("get", "deployment", name, "-o", "json"))
         result[key] = deployment["spec"]["template"]["spec"]["containers"][0]["image"]
     return result
