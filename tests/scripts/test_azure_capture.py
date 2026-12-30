@@ -612,3 +612,24 @@ def test_reset_retains_capacity_failure_without_parking_or_removing_fixture(
     assert operations == []
     assert read(tmp_path / "fixture-capacity.json")["status"] == "fail"
     assert read(tmp_path / "evidence.json")["error_type"] == "ValueError"
+
+
+@pytest.mark.parametrize("pending", [128, 17426, 32767])
+def test_generator_keeps_offering_during_bounded_hpa_backlog(pending):
+    from azure_capture import admission_refusal
+
+    refusal = admission_refusal(90, 420, pending)
+
+    assert refusal is None
+
+
+@pytest.mark.parametrize(
+    "elapsed,pending,reason",
+    [(90, 32768, "in_flight_limit"), (420, 10, "measurement_window_elapsed")],
+)
+def test_generator_records_why_a_request_cannot_be_submitted(elapsed, pending, reason):
+    from azure_capture import admission_refusal
+
+    refusal = admission_refusal(elapsed, 420, pending)
+
+    assert refusal == reason

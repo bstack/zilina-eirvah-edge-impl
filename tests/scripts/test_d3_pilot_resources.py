@@ -55,3 +55,49 @@ def test_summary_matches_pod_uid_and_reports_missing_container(monkeypatch):
     assert result["values"][0]["cpu_cores"] == 0.25
     assert result["values"][0]["memory_bytes"] == 4096
     assert result["missing_pods"] == ["uid"]
+
+
+def test_new_worker_missing_from_metrics_server_uses_more_complete_kubelet_sample(monkeypatch):
+    primary = {"status": "ok", "values": [{"uid": "old"}], "missing_pods": ["new"]}
+    fallback = {
+        "backend": "kubelet-summary",
+        "values": [{"uid": "old"}, {"uid": "new"}],
+        "missing_pods": [],
+    }
+    monkeypatch.setattr(resources, "kube_sample", lambda _: primary)
+    monkeypatch.setattr(resources, "kubelet_sample", lambda _: fallback)
+
+    result = resources.sample_binding({"context": "owned", "namespace": "pilot"})
+
+    assert result["backend"] == "kubelet-summary"
+    assert result["missing_pods"] == []
+    assert result["metrics_server_sample"] == primary
+
+
+def test_incomplete_kubelet_fallback_does_not_discard_available_metrics(monkeypatch):
+    primary = {"status": "ok", "values": [{"uid": "old"}], "missing_pods": ["new"]}
+    fallback = {"backend": "kubelet-summary", "values": [], "missing_pods": ["old", "new"]}
+    monkeypatch.setattr(resources, "kube_sample", lambda _: primary)
+    monkeypatch.setattr(resources, "kubelet_sample", lambda _: fallback)
+
+    result = resources.sample_binding({"context": "owned", "namespace": "pilot"})
+
+    assert result["values"] == primary["values"]
+    assert result["missing_pods"] == ["new"]
+    assert result["kubelet_fallback_sample"] == fallback
+
+
+def test_failed_partial_metrics_fallback_retains_missing_usage_and_error(monkeypatch):
+    primary = {"status": "ok", "values": [{"uid": "old"}], "missing_pods": ["new"]}
+    monkeypatch.setattr(resources, "kube_sample", lambda _: primary)
+
+    def unavailable(_):
+        raise TimeoutError("summary unavailable")
+
+    monkeypatch.setattr(resources, "kubelet_sample", unavailable)
+
+    result = resources.sample_binding({"context": "owned", "namespace": "pilot"})
+
+    assert result["values"] == primary["values"]
+    assert result["missing_pods"] == ["new"]
+    assert result["kubelet_fallback_error"] == "TimeoutError"

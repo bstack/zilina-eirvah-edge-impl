@@ -32,6 +32,17 @@ from scenario import port_forward
 from study_resources import quantity
 
 ROOT = Path(__file__).resolve().parents[1]
+# Bound driver memory without discarding the backlog while HPA adds workers.
+# The separate 250000-ID capture budget and 20-second data reply timeout remain.
+MAX_IN_FLIGHT = 32768
+
+
+def admission_refusal(elapsed, duration, pending_count):
+    if elapsed >= duration:
+        return "measurement_window_elapsed"
+    if pending_count >= MAX_IN_FLIGHT:
+        return "in_flight_limit"
+    return None
 
 
 def validate_request(request):
@@ -356,6 +367,7 @@ async def measure(request, fixture, output, stack):
         "hpa_raw": [],
         "thermal": [],
         "capture_errors": capture_errors,
+        "capture_limits": {"max_in_flight_requests": MAX_IN_FLIGHT, "data_reply_timeout_s": 20},
     }
     locks = {p: asyncio.Lock() for p in profile["protocols"]}
     native_lock = asyncio.Lock()
@@ -482,7 +494,14 @@ async def measure(request, fixture, output, stack):
                     "native_effect_count": 0,
                 }
                 rows.append(row)
-                if now() >= duration or len(pending) >= 128:
+                admitted_at = now()
+                refusal = admission_refusal(admitted_at, duration, len(pending))
+                if refusal:
+                    row.update(
+                        not_submitted_reason=refusal,
+                        admission_observed_s=admitted_at,
+                        pending_at_admission=len(pending),
+                    )
                     continue
                 task = asyncio.create_task(execute(row))
                 pending.add(task)

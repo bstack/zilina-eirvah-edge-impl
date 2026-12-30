@@ -59,9 +59,20 @@ def kubelet_sample(binding: dict) -> dict:
 
 def sample_binding(binding: dict) -> dict:
     try:
-        return kube_sample(binding)
+        primary = kube_sample(binding)
     except Exception:
         return kubelet_sample(binding)
+    if primary.get("status") == "ok" and not primary.get("missing_pods"):
+        return primary
+    # Metrics-server can lag newly scaled workers even when its API succeeds.
+    # Retain both sources and never fill missing usage with invented zeroes.
+    try:
+        fallback = kubelet_sample(binding)
+    except Exception as error:
+        return {**primary, "kubelet_fallback_error": type(error).__name__}
+    if len(fallback.get("values", [])) > len(primary.get("values", [])):
+        return {**fallback, "metrics_server_sample": primary}
+    return {**primary, "kubelet_fallback_sample": fallback}
 
 
 class PilotSampler(Sampler):
