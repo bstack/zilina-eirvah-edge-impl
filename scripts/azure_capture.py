@@ -33,8 +33,12 @@ from study_resources import quantity
 
 ROOT = Path(__file__).resolve().parents[1]
 # Bound driver memory without discarding the backlog while HPA adds workers.
-# The separate 250000-ID capture budget and 20-second data reply timeout remain.
+# Measured records and retained warmup records have separate finite bounds.
+# The 20-second data reply timeout is independent of these memory guards.
 MAX_IN_FLIGHT = 32768
+MAX_MEASURED_RECORDS = 1000000
+MAX_RETAINED_RECORDS = 1200000
+MAX_COMMAND_RECORDS = 720
 
 
 def admission_refusal(elapsed, duration, pending_count):
@@ -68,8 +72,6 @@ def validate_request(request):
         raise ValueError("Unsupported family/variant combination")
     if request["case"]["family"] == "e2" and request["case"]["workload"] not in {"before", "after"}:
         raise ValueError("Unknown source-addition stage")
-    if sum(request["expected_counts"].values()) > 250000:
-        raise ValueError("Capture exceeds the reviewed 250000-ID memory budget")
     for key in ("warmup_s", "measurement_s", "drain_s"):
         if (
             not isinstance(request[key], (int, float))
@@ -77,6 +79,33 @@ def validate_request(request):
             or request[key] <= 0
         ):
             raise ValueError("Invalid measurement fence")
+    measured = window_record_count(request, request["measurement_s"])
+    if measured != sum(request["expected_counts"].values()):
+        raise ValueError("Expected counts differ from the capture schedule")
+    if measured > MAX_MEASURED_RECORDS:
+        raise ValueError(f"Capture exceeds the reviewed {MAX_MEASURED_RECORDS}-ID memory budget")
+    if measured + window_record_count(request, request["warmup_s"]) > MAX_RETAINED_RECORDS:
+        raise ValueError("Capture plus warmup exceeds the retained-record memory budget")
+    commands = sum(
+        math.ceil(request[key] * request["command_rate_per_s"])
+        for key in ("warmup_s", "measurement_s")
+    )
+    if commands > MAX_COMMAND_RECORDS:
+        raise ValueError("Protected command records exceed the reviewed 720-command memory budget")
+
+
+def window_record_count(request, duration):
+    """Count the actual schedule without allocating a potentially oversized list."""
+    count, offset = 0, 0.0
+    for segment in request["case"]["segments"]:
+        seconds = min(segment["seconds"], duration - offset)
+        if seconds <= 0:
+            break
+        count += math.ceil(seconds * segment["rate"])
+        offset += seconds
+    if offset < duration:
+        count += math.ceil((duration - offset) * request["case"]["segments"][-1]["rate"])
+    return count + math.ceil(duration * request["command_rate_per_s"])
 
 
 def images_from_deployment(request):

@@ -1,0 +1,278 @@
+{
+  "schema_version": "1.0",
+  "kind": "engineering_qualification_reconciliation_not_execution_authority",
+  "id": "d3-qualification-review-2026-12-30",
+  "reviewed_at_utc": "2026-12-30T18:12:38.315264+00:00",
+  "source_commit": "11e2642ec6051619cd89587253d33b799d223212",
+  "status": "engineering_evidence_reconciled_formal_calibration_pending",
+  "formal_ready": false,
+  "deployment_authorized": false,
+  "evidence_package": {
+    "id": "qualification-20261230T154738Z",
+    "archive_filename": "final-evidence.tgz",
+    "archive_sha256": "fa7ad74fae90da7fac95f4f785758e2b7edac4c9167ad8d09417393436ebceea",
+    "verified_file_count": 1065,
+    "availability": "Private operator evidence archive; raw records and credentials are not committed",
+    "artifacts": [
+      {
+        "path": "e0/evaluation.json",
+        "sha256": "b24d080362457800562c4f0a6297d2a71436dbe9d067a0a92cdc188c59f21629"
+      },
+      {
+        "path": "functional-pilot-retry-001/report.json",
+        "sha256": "917322cfd7000974932b0f128f744beaf6ee896fad88d0a6a6d8fab43302a9c1"
+      },
+      {
+        "path": "qualification-retry-001/report.json",
+        "sha256": "98175b8523c840ae6e33f5f73cd21688dc3ebe526a8aa6cfc49d95e113a99c56"
+      },
+      {
+        "path": "qualification-hpa-repair/report.json",
+        "sha256": "d974396792af7b7b28a1a7aa70233d29d2dc65542dbebb4bf5190874e0bb346f"
+      },
+      {
+        "path": "hpa-cap-fix/repair.json",
+        "sha256": "1ddcbf29f8ab3988aad5e34d0e0a66745d8676c6df577d3a60142ae394413134"
+      },
+      {
+        "path": "final-provenance.json",
+        "sha256": "cc70b71bec63f350cdebe76e7740c069543a8febeae34240488aa5c4671c25b6"
+      }
+    ]
+  },
+  "source_compatibility": {
+    "azure_tested_as": {
+      "base_commit": "25df97593308c79c2b8338df83f8dfaf0c2b1ddb",
+      "driver_patch_sha256": "920fe0744496ac9200bb4f03f817eca94d757dae5b9794607e983d82cd4cc71b"
+    },
+    "committed_driver_files": {
+      "scripts/azure_capture.py": {
+        "sha256": "7d55b056dfffcb4ec38d0cf9d2da15704434b8f588c349cfa4c87136c36b8a2f",
+        "identical_to_azure_tested_bytes": true
+      },
+      "scripts/d3_pilot_resources.py": {
+        "sha256": "c57e1b5fa8a566f615265a65354e5fca6694d5d0be420df5a5e72eb7f35ac198",
+        "identical_to_azure_tested_bytes": true
+      }
+    },
+    "application_image_unchanged": true,
+    "application_image": "ghcr.io/bstack/zilina-eirvah-edge-impl@sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1",
+    "qualification_scope": "Selected D3 engineering deployment; source byte identity does not transfer runtime proof to a different deployment"
+  },
+  "confirmed": {
+    "e0": {
+      "status": "verified_on_completed_deployment",
+      "expected_verdicts_matched": 204,
+      "observed": {
+        "pass": 199,
+        "fail": 5
+      },
+      "unexpected_verdicts": 0,
+      "unknown": 0,
+      "errors": []
+    },
+    "functional_pilot": {
+      "status": "verified_on_fresh_attempt",
+      "commands_completed": 30,
+      "commands_planned": 30,
+      "command_p95_s": 0.658200315,
+      "initial_startup_attempt_retained": true
+    },
+    "hpa_capture": {
+      "status": "valid_and_accepted",
+      "measurement_s": 420,
+      "warmup_s": 60,
+      "drain_s": 30,
+      "data_high_rate_per_s": 1200,
+      "protected_command_rate_per_s": 0.2,
+      "metrics": {
+        "data_planned": 216480,
+        "data_completed": 216480,
+        "data_unfinished_or_failed": 0,
+        "data_completion_fraction": 1.0,
+        "data_schedule_fraction": 1.0,
+        "command_planned": 84,
+        "command_completed": 84,
+        "command_unfinished_or_failed": 0,
+        "command_completion_fraction": 1.0,
+        "command_schedule_fraction": 1.0,
+        "protected_command_p95_s": 0.16650524254964694,
+        "safety_stop": false,
+        "replica_vcpu_seconds": 748.8189452280021,
+        "backlog_slope_per_s": -7.511644632469593
+      },
+      "resource_complete_samples": {
+        "edge": 85,
+        "cloud": 85
+      },
+      "resource_expected_samples_per_zone": 85,
+      "safety": {
+        "journal_reconciled": true,
+        "invalid_writes": 0,
+        "duplicate_effects": 0
+      },
+      "fixture_restored": true,
+      "scope": "One targeted engineering capture; no formal repetition/effect claim"
+    },
+    "infrastructure": {
+      "azure_vms": 7,
+      "azure_vcpu": 18,
+      "azure_ram_gib": 72,
+      "cloud_workers": "Two D4s_v6 workers; 4 vCPU/16 GiB each",
+      "benchmark_worker_budget": "1 vCPU and 2 GiB per replica",
+      "cleanup_confirmed": true,
+      "azure_resources_remaining_after_session": 0
+    }
+  },
+  "steady_captures": [
+    {
+      "case": "qualification-00-fixed-one-steady",
+      "family": "fixed",
+      "variant": "one",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-01-fixed-three-steady",
+      "family": "fixed",
+      "variant": "three",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-03-isolation-shared-mixed",
+      "family": "isolation",
+      "variant": "shared",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-04-isolation-separate-mixed",
+      "family": "isolation",
+      "variant": "separate",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-05-e2-canonical-before",
+      "family": "e2",
+      "variant": "canonical",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-06-e2-canonical-after",
+      "family": "e2",
+      "variant": "canonical",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-07-e2-source_specific-before",
+      "family": "e2",
+      "variant": "source_specific",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    },
+    {
+      "case": "qualification-08-e2-source_specific-after",
+      "family": "e2",
+      "variant": "source_specific",
+      "status": "diagnostic_capture_not_formally_valid",
+      "validity": "invalid",
+      "acceptance": "unknown",
+      "problems": [
+        "Final-five-minute backlog trend not captured"
+      ],
+      "restored": true
+    }
+  ],
+  "registration": {
+    "adapter_path": "config/experiments/azure-capture-11e2642/adapter.json",
+    "adapter_sha256": "932a84a07d1d49c0c801e374cc76f6504ad444eb748aa97c2c5f0c61ab181fed",
+    "qualification_path": "config/experiments/azure-capture-11e2642/qualification.json",
+    "qualification_sha256": "bf66c13cf908feaa2520e0dce8a7512d4f9caf674b37b1e25fec75de0dd7c416",
+    "status": "requires_deployment_qualification",
+    "purpose": "Historical pending source registration at reconciliation; current offline changes are pinned separately in offline_memory_follow_up"
+  },
+  "operational_follow_up": [
+    {
+      "id": "CAL-BOOT-01",
+      "issue": "Session-only cloud-init handling of the exact recoverable Azure IMDS 404 warning has not been persisted in bootstrap automation",
+      "required": "Retain done status and no-error checks; implement/test the narrowly scoped warning handling or an explicitly reviewed equivalent before paid deployment",
+      "evidence_path": "bootstrap-adjustment.json",
+      "storage": "operator receipt alongside the archive",
+      "sha256": "e8579f0621606e4a2ae65d51c706023e41e652f6b64c98ed2770667884da3ffe"
+    },
+    {
+      "id": "CAL-READY-01",
+      "issue": "Initial functional pilot started before decision-agent first AMQP connection completed",
+      "required": "Require positive decision-agent broker-ready evidence and stable startup before capturing a new baseline; keep initial failed attempt retained",
+      "evidence_path": "qualification-attempt.json",
+      "sha256": "588882846b4f5fc3b78ba08cfbb430b8896bb4ac7b1975f8592924552b300831"
+    }
+  ],
+  "e0_reuse": {
+    "historical_engineering_pass_retained": true,
+    "unchanged_static_and_contract_evidence": "Reuse only after source, reference, policy and scope checks; no automatic blanket retest",
+    "live_gate_requires_same_deployment_identity": true,
+    "maximum_capture_age_s": 21600,
+    "captured_deployment_was_destroyed": true,
+    "old_bundle_is_not_formal_preflight_for_new_vms": true,
+    "current_gate_requirement": "A complete matching runtime bundle with original brackets is required on a recreated deployment; all nine package identities and freshness are checked. Selective runtime-package reuse is not implemented by this reconciliation.",
+    "policy_changed": false
+  },
+  "remaining_formal_blockers": [
+    "Resolve the recorded bootstrap/readiness follow-up before paid calibration",
+    "Calibrate four common E1 rates and one common E2 nominal rate using valid full-window captures",
+    "Approve prospective repetitions/analysis and create a separately reviewed frozen profile",
+    "Complete reviewed adapter qualification and supply compatible fresh runtime E0 evidence for the actual formal deployment"
+  ],
+  "not_claimed": [
+    "All-adapter formal acceptance",
+    "Formal paired E1/E2 effects or statistical power",
+    "D1/D2/OpenStack deployment qualification",
+    "Transfer of old runtime evidence to new VM identities"
+  ],
+  "offline_memory_follow_up": {
+    "review": "config/experiments/azure-capture-memory-review.json",
+    "status": "CAL-ID-01 resolved offline; no new Azure evidence",
+    "new_pending_adapter": "config/experiments/azure-capture-memory-1m/adapter.json",
+    "compatibility": "Historical 11e2642 source/evidence correspondence above is unchanged. Current source adds bounded record admission, incremental JSON output and raw-evidence release; it was tested locally and has not been exercised on Azure. The new registration remains pending deployment qualification."
+  }
+}

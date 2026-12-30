@@ -1,0 +1,349 @@
+{
+  "schema_version": "1.0",
+  "kind": "offline_capture_memory_review",
+  "scope": "software_memory_only",
+  "date": "2026-12-30",
+  "deployment_authorized": false,
+  "azure_deployed": false,
+  "formal_qualification": false,
+  "status": "fits_reviewed_8_gib_driver_envelope",
+  "baseline_commit": "11e2642ec6051619cd89587253d33b799d223212",
+  "sources": {
+    "scripts/azure_capture.py": "facffb68891a9a4c34be9601fa40e99cc273a4671fda222982e2c214dff45dfd",
+    "scripts/azure_campaign.py": "780336dc6974e12f541ee5b4884963ca09045667999ddb7799a8ff9c3a74c4af",
+    "scripts/azure_capture_memory.py": "513cf4d5a504000860b5d574133182d6aa888170784499f0ee95cbb16eb47fbd"
+  },
+  "container_image": "ghcr.io/bstack/zilina-eirvah-edge-impl@sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1",
+  "baseline_failure": {
+    "phase": "evidence_json_serialization",
+    "whole_document_json_encoder": true,
+    "memory_limit_bytes": 4294967296,
+    "oom_killed": true,
+    "exit_code": 137,
+    "note": "No numeric peak is inferred from this killed probe."
+  },
+  "repairs": [
+    "Stream json.dump chunks with unchanged JSON formatting and finite-value rejection",
+    "Release raw campaign evidence after assessment before starting/loading the next case"
+  ],
+  "driver_memory_bytes": 8589934592,
+  "reviewed_combined_process_budget_bytes": 4294967296,
+  "conservative_sum_of_capture_and_evaluation_peak_bytes": 3896594432,
+  "headroom_from_conservative_process_bound_bytes": 4693340160,
+  "limits": {
+    "measured_ids": 1000000,
+    "retained_measurement_plus_warmup_ids": 1200000,
+    "retained_command_ids": 720,
+    "in_flight_requests": 32768,
+    "data_reply_timeout_s": 20
+  },
+  "model": {
+    "measurement_s": 600,
+    "warmup_s": 120,
+    "drain_s": 180,
+    "measured_commands": 600,
+    "warmup_commands": 120,
+    "warmup_record_reserve": 200000,
+    "pending_tasks": 32768,
+    "serialized_payload_reserve_bytes_per_task": 4096,
+    "native_float_allocations": "independent on final E2 capture",
+    "seed_request_sha256": "45a62e6458300f89aa02269015a8d08141b03d5e6cfdd0f0314d140f00114cb7",
+    "seed_evidence_sha256": "75eacf7de19e30f44a87fb4fef9d0985e4a729732ba32edd679d990f2068046c",
+    "seed_profile_sha256": "654d98bda5364937d71a80609f8edd7892c5c929a56f2f41459f7c85bc3405db"
+  },
+  "results": {
+    "e1_capture": {
+      "receipt_sha256": "9ded7bc8dbbecdc9e7811a84e4daae2a513f36a4ed3eada9a4f42d1401f79495",
+      "peak_process_bytes": 1068044288,
+      "receipt": {
+        "scope": "offline_memory_only",
+        "phase": "capture",
+        "family": "fixed",
+        "measured_records": 1000000,
+        "warmup_records": 200000,
+        "pending_task_reserve": 32768,
+        "payload_reserve_per_task_bytes": 4096,
+        "phases": [
+          {
+            "phase": "capture_rows_warmup_schedule_pending",
+            "process_peak_bytes": 1068044288,
+            "memory.current": "1051410432",
+            "memory.peak": "1051410432",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "warmup_json_written",
+            "process_peak_bytes": 1068044288,
+            "memory.current": "1051701248",
+            "memory.peak": "1051701248",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "capture_evidence_json_written",
+            "process_peak_bytes": 1068044288,
+            "memory.current": "1051443200",
+            "memory.peak": "1052229632",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          }
+        ]
+      }
+    },
+    "e1_evaluation": {
+      "receipt_sha256": "d991fc6f6df8b05bd0629ae901c32fcb2065c606e91d799ca4a9c768a6d6adf5",
+      "peak_process_bytes": 1281335296,
+      "receipt": {
+        "scope": "offline_memory_only",
+        "phase": "evaluation",
+        "family": "fixed",
+        "measured_records": 1000000,
+        "phases": [
+          {
+            "phase": "evaluation_json_loaded",
+            "process_peak_bytes": 1281335296,
+            "process_current_bytes": 978292736,
+            "memory.current": "959049728",
+            "memory.peak": "1264979968",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "evaluation_complete",
+            "process_peak_bytes": 1281335296,
+            "process_current_bytes": 980525056,
+            "memory.current": "960954368",
+            "memory.peak": "1264979968",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "evaluation_raw_evidence_released",
+            "process_peak_bytes": 1281335296,
+            "process_current_bytes": 347795456,
+            "memory.current": "326881280",
+            "memory.peak": "1264979968",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          }
+        ],
+        "evaluation_seconds": 53.837097438001365,
+        "software_fixture_validity": "valid",
+        "not_scientific_evidence": true
+      }
+    },
+    "e2_capture": {
+      "receipt_sha256": "cc0bd23f976cb99326b31f4216f2c0e168845e10145f30a6953043cfdd71eb99",
+      "peak_process_bytes": 1707655168,
+      "receipt": {
+        "scope": "offline_memory_only",
+        "phase": "capture",
+        "family": "e2",
+        "measured_records": 1000000,
+        "warmup_records": 200000,
+        "pending_task_reserve": 32768,
+        "payload_reserve_per_task_bytes": 4096,
+        "phases": [
+          {
+            "phase": "capture_rows_warmup_schedule_pending",
+            "process_peak_bytes": 1703956480,
+            "process_current_bytes": 1707634688,
+            "memory.current": "1689292800",
+            "memory.peak": "1689292800",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "warmup_json_written",
+            "process_peak_bytes": 1703956480,
+            "process_current_bytes": 1707646976,
+            "memory.current": "1689800704",
+            "memory.peak": "1690583040",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "capture_evidence_json_written",
+            "process_peak_bytes": 1703956480,
+            "process_current_bytes": 1707655168,
+            "memory.current": "1689804800",
+            "memory.peak": "1690583040",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          }
+        ]
+      }
+    },
+    "e2_evaluation": {
+      "receipt_sha256": "0b146aa53d3121965309960a9b9395a7012ac45837de68e8e252ee9f8601ec59",
+      "peak_process_bytes": 2188939264,
+      "receipt": {
+        "scope": "offline_memory_only",
+        "phase": "evaluation",
+        "family": "e2",
+        "measured_records": 1000000,
+        "phases": [
+          {
+            "phase": "evaluation_json_loaded",
+            "process_peak_bytes": 2188939264,
+            "memory.current": "1604165632",
+            "memory.peak": "2175266816",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          },
+          {
+            "phase": "evaluation_complete",
+            "process_peak_bytes": 2188939264,
+            "memory.current": "1604390912",
+            "memory.peak": "2175266816",
+            "memory.max": "4294967296",
+            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+          }
+        ],
+        "evaluation_seconds": 63.9297489160017,
+        "software_fixture_validity": "valid",
+        "not_scientific_evidence": true
+      }
+    }
+  },
+  "container_verification": {
+    "eirvah-memory-million-before": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": true,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 137,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:25:56.659889033Z",
+        "FinishedAt": "2026-12-30T18:27:51.206165081Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    },
+    "eirvah-memory-million-e2-capture": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:28:57.541186321Z",
+        "FinishedAt": "2026-12-30T18:30:21.500299356Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    },
+    "eirvah-memory-million-e2-evaluation": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:30:22.066724985Z",
+        "FinishedAt": "2026-12-30T18:32:06.70861209Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    },
+    "eirvah-memory-million-fixed-capture": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:32:07.241417119Z",
+        "FinishedAt": "2026-12-30T18:32:50.125769141Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    },
+    "eirvah-memory-million-fixed-evaluation": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:32:50.671732063Z",
+        "FinishedAt": "2026-12-30T18:34:01.150384192Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    },
+    "eirvah-memory-million-e2-final": {
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-30T18:33:34.583326021Z",
+        "FinishedAt": "2026-12-30T18:34:51.176396937Z"
+      },
+      "memory_limit_bytes": 4294967296,
+      "memory_plus_swap_bytes": 4294967296,
+      "nano_cpus": 2000000000,
+      "network_mode": "none",
+      "image_id": "sha256:1b97d4bf6f4984152ab3f64ce0d6737227322f0d42944de2dc97c6820fe074d1"
+    }
+  },
+  "evaluation_binding": {
+    "e2_evaluated_evidence_sha256": "b25826204fbcd923557452caa91342bd26ebcc99ea650b7d67742a1fb676f951",
+    "final_e2_capture_evidence_sha256": "b25826204fbcd923557452caa91342bd26ebcc99ea650b7d67742a1fb676f951",
+    "byte_identical": true,
+    "reason": "The final capture adds independent native float allocations; serialized content is unchanged, so the complete prior evaluator result applies to identical bytes."
+  },
+  "evidence_json_sizes_bytes": {
+    "e1": 305926808,
+    "e2": 571100942
+  },
+  "limitations": [
+    "Offline synthetic lifecycle records with real saved row shapes, production schedules, JSON I/O and independent evaluator; not an industrial/cloud measurement.",
+    "No brokers, sockets, native I/O, deployed restarts or real-time scheduling exercised; pending tasks use futures and a conservative 4 KiB serialized-payload reserve.",
+    "Peak sum is a conservative process overlap bound, not a simultaneous whole-VM measurement. The driver retains 4 GiB for OS, tools and variability.",
+    "One JSON evidence file size excludes JSONL journals, warmup files, copies and exports; reserve disk space separately.",
+    "Envelope covers the selected fixed-shape E1/E2 workloads and 600/120-second design, not arbitrary future payload sizes, command floods or observation windows."
+  ]
+}

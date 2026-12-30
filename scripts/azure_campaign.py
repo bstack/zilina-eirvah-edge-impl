@@ -48,9 +48,11 @@ def read(path):
 
 
 def write(path, data):
-    path.write_text(
-        json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n"
-    )
+    # Stream encoder chunks: a million-row JSON string/list of chunks can exceed
+    # the driver's memory budget even though the retained records fit comfortably.
+    with path.open("w", encoding="utf-8", newline="\n", buffering=1024 * 1024) as handle:
+        json.dump(data, handle, indent=2, allow_nan=False)
+        handle.write("\n")
 
 
 def file_hash(path):
@@ -538,6 +540,9 @@ def run_campaign(
             ):
                 raise ValueError("Claimed live capture is shorter than its measurement window")
             result = assess(request, evidence, profile)
+            # Raw evidence is already saved by the adapter. Do not retain a previous
+            # million-row capture while the next child captures/loads another one.
+            del evidence
             write(case_dir / "assessment.json", result)
             report["cases"].append(result)
             print(

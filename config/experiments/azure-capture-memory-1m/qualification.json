@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "status": "requires_deployment_qualification",
+  "scope": "azure_formal",
+  "entrypoint_sha256": "facffb68891a9a4c34be9601fa40e99cc273a4671fda222982e2c214dff45dfd",
+  "input_sha256": "4352bb1ea209667b26029ed92a48b958a084508c329bd8d541fd86b81c19a872",
+  "remaining": [
+    "Collect current compatible Azure E0 evidence with original provenance brackets",
+    "Verify three 1-vCPU/2-GiB benchmark workers on the selected larger D3 cloud workers",
+    "Rehearse the fixtures and protected command/native journal capture on the selected Azure driver",
+    "Calibrate common rates and approve/freeze the campaign profile and analysis"
+  ]
+}

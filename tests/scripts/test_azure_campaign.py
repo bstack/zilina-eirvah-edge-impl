@@ -720,3 +720,64 @@ def test_restart_during_measurement_or_unproven_history_invalidates_capture(setu
     assert result["validity"] == "invalid"
     assert result["acceptance"] == "unknown"
     assert any("restart" in problem for problem in result["problems"])
+
+
+def test_previous_capture_is_released_before_starting_the_next_case(setup, tmp_path, monkeypatch):
+    import weakref
+
+    import azure_campaign
+
+    # Arrange: track only the large capture response, not control receipts.
+    profile, config, root = setup
+    original = azure_campaign.execute_adapter
+    previous = None
+    captured = 0
+
+    class Capture(dict):
+        pass
+
+    def tracked(adapter, action, request, output, timeout, *args, **kwargs):
+        nonlocal previous, captured
+        if action in {"reset", "capture"} and previous is not None:
+            assert previous() is None, "previous raw capture retained across cases"
+        value = original(adapter, action, request, output, timeout, *args, **kwargs)
+        if action == "capture":
+            value = Capture(value)
+            previous = weakref.ref(value)
+            captured += 1
+        return value
+
+    monkeypatch.setattr(azure_campaign, "execute_adapter", tracked)
+
+    # Act.
+    report = run_campaign(
+        profile, config, tmp_path / "run", tmp_path / "export", local=True, blocks=[1], root=root
+    )
+
+    # Assert: use real local subprocess captures, export and independent assessment.
+    assert report["status"] == "completed", report
+    assert captured == 17
+    assert previous() is None
+
+
+def test_streamed_json_preserves_format_and_strict_values(tmp_path, monkeypatch):
+    import azure_campaign
+
+    # Arrange: large capture writes must not materialize the whole JSON string.
+    value = {"unicode": "teplota \u00b0C", "records": [{"value": 0.6}, None, True]}
+    expected = (json.dumps(value, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    path = tmp_path / "evidence.json"
+    monkeypatch.setattr(
+        azure_campaign.json,
+        "dumps",
+        lambda *a, **k: pytest.fail("whole-document encoding is not bounded"),
+    )
+
+    # Act.
+    write(path, value)
+
+    # Assert.
+    assert path.read_bytes() == expected
+    assert read(path) == value
+    with pytest.raises(ValueError):
+        write(tmp_path / "nonfinite.json", {"value": float("nan")})

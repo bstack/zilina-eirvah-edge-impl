@@ -15,9 +15,9 @@ A valid capture can miss a performance budget. Such a run is retained as `comple
 
 ## What still blocks formal collection
 
-**Concrete E1/E2 capture adapters are now implemented and tested locally; The mandatory E0 provider/mapping is connected; compatible Azure evidence and deployment qualification remain pending.** See [capture paths and measurement scope](azure-capture-adapters.md).
+The [30 December qualification review and targeted calibration plan](d3-targeted-calibration-plan.md) supersedes the earlier pending-engineering status. The completed D3 deployment produced ready E0 evidence and a valid, accepted HPA-only capture after the driver repair. Eight short steady captures remain diagnostics because they do not establish the five-minute backlog criterion.
 
-The checked-in configuration is deliberately blocked. The acceptance profile remains a draft, its four calibrated load rates are unset, and the implemented Azure E1/E2 capture adapter has not yet been qualified on the selected deployment. The existing E1 processing fixture and native E2 Docker fixture retain their local-only restrictions. Neither those fixtures nor the successful D3 pilot are silently accepted as formal campaign evidence.
+Formal collection is still deliberately blocked: the profile is a draft, common rates and prospective analysis are unset, and a reviewed source-matched qualification record and actual-deployment E0 bundle are required. The [offline memory review](azure-capture-memory.md) now supports a finite 1,000,000 measured-ID allowance, with separate warmup and command bounds. It resolves the record-memory prerequisite for the proposed calibration rates; deployment qualification, common-rate selection and profile approval remain outstanding. Scientific acceptance thresholds are unchanged.
 
 Before a formal run:
 
@@ -116,4 +116,4 @@ Three separate conclusions remain visible: **capture validity**, **acceptance bu
 
 The [E0 provider](campaign-e0-preflight.md) now connects the pinned C01Ã¢â‚¬â€œC13 obligation map to raw evidence replay, deployment/freshness checks and retained request-bound proofs. Preflight stays read-only. Compatible Azure evidence is still required; saved local reports are not promoted to Azure results.
 
-The remaining live E0 collectors now have an explicit D3 execution path: see [Azure E0 collection and prerequisites](azure-e0-collectors.md). Collection is separate from the read-only campaign preflight and has not yet been qualified on Azure.
+The remaining live E0 collectors now have an explicit D3 execution path: see [Azure E0 collection and prerequisites](azure-e0-collectors.md). Collection is separate from the read-only campaign preflight. The saved engineering E0 bundle passed on the completed Azure deployment; a recreated deployment must satisfy the current identity and freshness checks with matching runtime evidence.

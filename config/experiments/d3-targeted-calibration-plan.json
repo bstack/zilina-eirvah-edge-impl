@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0",
+  "kind": "calibration_design_not_campaign_execution_config",
+  "id": "d3-targeted-calibration-plan-2026-12-30",
+  "status": "proposed_offline_blocked_by_prerequisites",
+  "deployment_authorized": false,
+  "source_commit_at_review": "11e2642ec6051619cd89587253d33b799d223212",
+  "qualification_review": "config/experiments/d3-qualification-review-2026-12-30.json",
+  "draft_profile": "config/experiments/acceptance-criteria-azure-v3.draft.json",
+  "draft_profile_sha256": "9e0796651638157d091c12bbe449ac85ce3b6b95d5ff287394e9be8797c8a833",
+  "purpose": "Select common rates and establish adequate steady-state measurement coverage; do not repeat already verified HPA/code/contract checks by default",
+  "unchanged_design": {
+    "warmup_s": 120,
+    "measurement_s": 600,
+    "drain_s": 180,
+    "protected_command_rate_per_s": 1,
+    "resource_sample_interval_s": 5,
+    "minimum_backlog_observation_s": 300,
+    "data_request_timeout_s": 20,
+    "driver_in_flight_cap": 32768,
+    "three_selected_protocols": [
+      "opcua",
+      "modbus",
+      "s7"
+    ],
+    "benchmark_replica_vcpu": 1,
+    "benchmark_replica_memory_gib": 2
+  },
+  "entry_prerequisites": [
+    {
+      "id": "CAL-ID-01",
+      "status": "resolved_offline_memory_check",
+      "current_maximum_measured_ids": 1000000,
+      "current_maximum_integer_steady_data_rate_per_s": 1665,
+      "counts_include_commands": true,
+      "example_counts": {
+        "500_data_per_s": 300600,
+        "1000_data_per_s": 600600,
+        "1200_data_per_s": 720600,
+        "1500_data_per_s": 900600
+      },
+      "recommended_action": "Offline memory check passed after incremental JSON writing and releasing previous evidence. Preserve the measured payload/window envelope and finite guards; deployment qualification and rate calibration remain separate gates.",
+      "memory_review_must_include": [
+        "Up to 120 seconds of warmup rows retained alongside measurement rows",
+        "At least 1.2 million representative row records for the proposed worst-case lifecycle",
+        "Up to 32768 outstanding requests, metric/journal data, serialization and independent evaluation",
+        "Refusal above the approved record bound; no unbounded task/record growth"
+      ],
+      "maximum_candidate_rate_per_s": 1600,
+      "if_not_met": "Stop offline; revise bounded capture storage before paying for VMs. Do not silently shorten the window or cap load below the capacity region.",
+      "maximum_retained_ids_including_warmup": 1200000,
+      "maximum_retained_command_ids": 720,
+      "memory_review": "config/experiments/azure-capture-memory-review.json",
+      "reviewed_combined_process_budget_gib": 4
+    },
+    {
+      "id": "CAL-BOOT-01",
+      "status": "requires_offline_follow_up",
+      "reference": "qualification review operational_follow_up"
+    },
+    {
+      "id": "CAL-READY-01",
+      "status": "requires_explicit_startup_gate",
+      "reference": "qualification review operational_follow_up"
+    },
+    {
+      "id": "CAL-LEASE-01",
+      "status": "future_session_only",
+      "required": "Fresh read-only account/quota/IP/plan checks, explicit session authorization, bounded watchdog and off-VM export; satisfy current deployment-bound E0 policy without promoting the archived bundle"
+    }
+  ],
+  "capture_budget": {
+    "maximum_full_window_captures": 6,
+    "fixed_one_adaptive_maximum": 3,
+    "fixed_three_maximum": 1,
+    "e2_before_variants": 2,
+    "hpa_captures_scheduled": 0,
+    "reset_allowance_s_per_capture": 120,
+    "estimated_full_capture_minutes": 102,
+    "nominal_minutes_per_capture_including_reset": 17,
+    "capture_overhead_note": "Administrative and collector overhead may reduce the number of cases before the cutoff; no automatic time/spend extension."
+  },
+  "sequence": [
+    {
+      "phase": "E1 fixed-one bracketing",
+      "maximum_captures": 3,
+      "initial_probe_per_s": 500,
+      "second_probe_if_first_valid_passes_per_s": 1000,
+      "second_probe_if_first_valid_budget_miss_per_s": 250,
+      "third_probe": "Bisect the observed pass/miss bracket on a 25 requests/s grid; if both probes pass, use the next prospectively recorded bounded probe, at most 1500 requests/s. Retain all outcomes.",
+      "validity_rule": "A valid system budget miss brackets capacity. Invalid generator/coverage/safety evidence does not. Stop and diagnose invalid instrumentation rather than count it as worker capacity.",
+      "stop_rule": "If no pass/miss bracket is obtained within three captures, report the supported bound/censoring and stop rate selection for review; do not invent a capacity."
+    },
+    {
+      "phase": "E1 fixed-three check",
+      "maximum_captures": 1,
+      "rate_selection": "ceil(1.5 * fixed_one_upper_miss_rate / 25) * 25, only within the reviewed ID/generator envelope and <=1600/s",
+      "purpose": "Check the common high-rate operating region and fixture resources; a valid budget miss is retained, not retried until it passes.",
+      "if_outside_envelope": "Stop for review. Do not call a censored bound the true capacity or weaken the intended effect claim."
+    },
+    {
+      "phase": "E2 nominal check",
+      "maximum_captures": 2,
+      "variants": [
+        "canonical/before",
+        "source_specific/before"
+      ],
+      "candidate_nominal_data_rate_per_s": 5,
+      "all_three_protocols_in_each_capture": true,
+      "purpose": "Confirm one common native-read/processing rate and full-window capture coverage for both variants. Source-addition semantics already have retained E0/C04 evidence.",
+      "after_addition_rehearsals_scheduled": false,
+      "rule": "A shared nominal rate must be recorded before formal source-addition comparisons. Keep a valid variant budget miss visible; do not give each variant a favourable rate."
+    }
+  ],
+  "four_common_e1_rates_selection": {
+    "status": "unset_until_calibration_review",
+    "values": null,
+    "R1": "Low rate near 25% of observed fixed-one lower pass bound, rounded to the declared grid",
+    "R2": "Upper nominal rate near 75% of that lower pass bound, below R3",
+    "R3": "An actually observed valid fixed-one upper budget-miss rate",
+    "R4": "The same high rate checked with three replicas, at least 1.5 * R3 when within the reviewed envelope",
+    "constraints": [
+      "Four distinct increasing positive absolute rates",
+      "Exactly the same rates, payloads, resource budgets and instrumentation for one and three replicas",
+      "No fabricated maximum capacity when all tested loads pass",
+      "No pilot/calibration repetitions pooled with formal paired blocks",
+      "Do not require the improvement hypothesis to succeed as a condition of retaining a valid run"
+    ]
+  },
+  "completion_and_freeze": [
+    "Review all valid results, budget misses and invalid captures separately",
+    "Record the four E1 rates, E2 nominal rate, actual source pins, resource envelope and measurement endpoints",
+    "Agree final paired-block count and prospective run-level analysis; existing proposal is five blocks and a seeded 95% paired percentile bootstrap with at least 10000 resamples",
+    "Create a separate frozen profile and reviewed matching qualified registration only after remaining evidence/approvals are satisfied",
+    "Refresh actual formal-deployment E0 preflight/lease evidence; do not infer fresh runtime proof from the archived deployment"
+  ],
+  "future_session_proposal_not_authorization": {
+    "maximum_minutes": 240,
+    "collection_cutoff_minutes": 180,
+    "reserved_export_cleanup_minutes": 60,
+    "stage_allowances_minutes": {
+      "provision_bootstrap_and_startup": 25,
+      "deployment_bound_e0_evidence": 45,
+      "six_full_captures_and_resets": 102,
+      "collection_slack": 8,
+      "export_cleanup_and_contingency": 60
+    },
+    "previous_four_hour_ten_dollar_authorization_is_complete": true,
+    "new_spend_authorization_required": true,
+    "no_new_price_quote_obtained": true,
+    "reference_only_previous_session_estimated_resource_usd": 2.2,
+    "deadline_rule": "Stop before the collection cutoff, export and destroy. If fewer captures fit, retain an incomplete calibration; do not shorten measurement windows or extend time/spend implicitly."
+  },
+  "out_of_scope": [
+    "Repeating the accepted HPA waveform without a relevant invalidating change",
+    "Repeating unchanged code/contract unit checks as paid cloud experiments",
+    "Formal 65 E1 and proposed 20 E2 runs",
+    "D1/D2/OpenStack qualification",
+    "Changing acceptance thresholds, scientific effects or approving the draft profile"
+  ]
+}

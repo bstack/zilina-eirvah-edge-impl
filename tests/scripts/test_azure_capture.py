@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from azure_campaign import BINDINGS, DEFAULT_PROFILE, digest, make_plan, read, request_for
-from azure_capture import main, processing_span, schedules, validate_request
+from azure_capture import main, processing_span, schedules, validate_request, window_record_count
 from azure_capture_fixture import Fixtures, documents, labels
 from azure_capture_semantics import Meanings, assets
 from e2_native import selected_cases
@@ -633,3 +633,111 @@ def test_generator_records_why_a_request_cannot_be_submitted(elapsed, pending, r
     refusal = admission_refusal(elapsed, 420, pending)
 
     assert refusal == reason
+
+
+@pytest.mark.parametrize("duration", [30, 120, 600, 720])
+def test_guard_counts_actual_multisegment_and_extended_schedules(request_data, duration):
+    # Arrange: exercise truncation, a segment boundary and last-rate extension.
+    request_data["case"]["segments"] = [
+        {"seconds": 120, "rate": 3.2},
+        {"seconds": 480, "rate": 7.1},
+    ]
+
+    # Act.
+    count = window_record_count(request_data, duration)
+
+    # Assert: admission must count exactly what production will allocate.
+    assert count == len(schedules(request_data, duration))
+
+
+def test_memory_probe_rows_do_not_share_mutable_native_state():
+    from azure_capture_memory import clone_row
+
+    # Arrange.
+    template = {
+        "flow": "data",
+        "native_input": {"native_values": {"speed": 0.7}},
+        "worker": "worker-123",
+    }
+
+    # Act.
+    first = clone_row(template, 1, 0.0)
+    second = clone_row(template, 2, 0.1)
+    first["native_input"]["native_values"]["speed"] = 0.4
+
+    # Assert: a small shared dictionary must not artificially reduce probe memory.
+    assert second["native_input"]["native_values"]["speed"] == 0.7
+    assert template["native_input"]["native_values"]["speed"] == 0.7
+    assert first["id"] != second["id"]
+    assert len(first["id"]) == 26
+    assert first["native_input"]["observed_at"] != second["native_input"]["observed_at"]
+
+
+@pytest.mark.parametrize("count", [250001, 1000000, 1000001])
+def test_measured_record_guard_accepts_only_the_reviewed_finite_bound(request_data, count):
+    # Arrange: no large list is needed to exercise the exact guard boundary.
+    request_data.update(
+        measurement_s=600,
+        warmup_s=120,
+        command_rate_per_s=1,
+        expected_counts={"data": count - 600, "command": 600},
+    )
+    request_data["case"]["segments"] = [{"seconds": 600, "rate": (count - 600) / 600}]
+    request_data["request_sha256"] = digest(
+        {k: v for k, v in request_data.items() if k != "request_sha256"}
+    )
+
+    # Act / Assert.
+    if count <= 1000000:
+        validate_request(request_data)
+    else:
+        with pytest.raises(ValueError, match="1000000-ID"):
+            validate_request(request_data)
+
+
+def test_burst_warmup_cannot_bypass_the_retained_record_limit(request_data, tmp_path, monkeypatch):
+    # Arrange: fewer than a million measured IDs, but excessive retained warmup.
+    request_data.update(measurement_s=600, warmup_s=120, command_rate_per_s=1)
+    request_data["case"]["segments"] = [{"seconds": 60, "rate": 15000}, {"seconds": 540, "rate": 1}]
+    request_data["expected_counts"] = {"data": 900540, "command": 600}
+    request_data["request_sha256"] = digest(
+        {k: v for k, v in request_data.items() if k != "request_sha256"}
+    )
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(request_data))
+    monkeypatch.setattr("azure_capture.action", lambda *a: pytest.fail("must refuse before I/O"))
+
+    # Act / Assert: no fixture, network or scheduler list may be allocated first.
+    with pytest.raises(ValueError, match="plus warmup"):
+        main(
+            ["--action", "capture", "--execute", "--request", str(path), "--output", str(tmp_path)]
+        )
+    assert not (tmp_path / "evidence.json").exists()
+
+
+def test_signed_underreported_counts_do_not_bypass_the_memory_guard(request_data):
+    # Arrange.
+    request_data["expected_counts"]["data"] = 0
+    request_data["request_sha256"] = digest(
+        {k: v for k, v in request_data.items() if k != "request_sha256"}
+    )
+
+    # Act / Assert.
+    with pytest.raises(ValueError, match="differ from the capture schedule"):
+        validate_request(request_data)
+
+
+def test_data_record_allowance_does_not_authorise_a_million_native_commands(request_data):
+    # Arrange: command acknowledgements have a heavier record shape than data.
+    request_data.update(measurement_s=600, warmup_s=120, command_rate_per_s=2)
+    request_data["expected_counts"] = {
+        "data": window_record_count({**request_data, "command_rate_per_s": 0}, 600),
+        "command": 1200,
+    }
+    request_data["request_sha256"] = digest(
+        {k: v for k, v in request_data.items() if k != "request_sha256"}
+    )
+
+    # Act / Assert.
+    with pytest.raises(ValueError, match="720-command"):
+        validate_request(request_data)
