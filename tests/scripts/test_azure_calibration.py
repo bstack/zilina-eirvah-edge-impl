@@ -152,6 +152,7 @@ def test_real_local_subprocesses_reset_capture_assess_park_and_export_six_cases(
     assert any(r["acceptance"] == "fail" and r["validity"] == "valid" for r in report["cases"])
     for request in (tmp_path / "run").glob("*/capture/request.json"):
         raw = read(request)
+        assert raw["scope"] == "local_validation"
         assert raw["calibration_only"] and raw["rehearsal_only"]
     assert profile == original_profile
     assert read(tmp_path / "export/export-manifest.json")["status"] == "verified_copy"

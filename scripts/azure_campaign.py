@@ -497,7 +497,7 @@ def run_campaign(
             if calibration
             else config
         )
-        value = request_for(plan, case, profile, wire, report["run_id"])
+        value = request_for({**plan, "scope": wire["scope"]}, case, profile, wire, report["run_id"])
         if calibration:
             # Keep the existing adapter wire contract while marking purpose explicitly.
             value.update(calibration_only=True, rehearsal_only=True)

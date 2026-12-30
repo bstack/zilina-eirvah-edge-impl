@@ -183,7 +183,7 @@
     },
     {
       "path": "scripts/azure_campaign.py",
-      "sha256": "e1cea21a40809430f7bf3f11c8c71e853712c4f8f103a3a891259e8da1139c18"
+      "sha256": "a5abc7a15155dfd61046a23031185fefa98e5c1a1db6ece0be5f1097e87d419b"
     },
     {
       "path": "scripts/azure_campaign_analysis.py",
@@ -496,7 +496,7 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture-calibration/qualification.json",
-    "sha256": "a19e304c797b4f7e9020e0c5f76d56770ef38d57341cba9f58bfcbabc988870e"
+    "sha256": "c1f877143ee598d9cfc51a90df58f24cf7e6c1355e5fb6536d873c1c696da85d"
   },
   "requires_execute": true,
   "control_timeout_s": 120,
