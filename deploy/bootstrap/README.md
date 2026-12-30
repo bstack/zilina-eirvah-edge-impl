@@ -16,6 +16,8 @@ D1 creates edge/private clusters, D2 all three, D3 edge/public. Render D1/D2 onc
 
 Separate [D1-D3 application and protected-connection automation](../../docs/experiments/azure-deployment.md) is now implemented and offline-validated. D3 was exercised in the Azure pilot; the revised automation still requires its next live check. It does not run Terraform apply or destroy. Existing local kind clusters and application settings remain unchanged.
 
+Cloud-init must finish with status `done` and no errors. The preflight policy accepts exit code 2 only for the exact recorded Azure IMDS reprovision-data 404 warning, refusing any unfamiliar warning or error, including stage errors. Accepted status and warnings are retained at `/var/lib/eirvah-bootstrap/cloud-init.json` with root-only permissions. See the [startup check review](../../docs/experiments/d3-startup-checks.md) for the offline tests.
+
 ## Pins and reproducibility
 
 `versions.json` records the selected k3s version and upstream release SHA-256, Kolla/Python-client/Ansible versions, OpenStack release and an exact Kolla collection commit. The controller and Kolla use separate Python environments; application dependencies are unchanged. Ansible is GPLv3, Jinja is BSD-licensed and the selected OpenStack components use open-source licences.

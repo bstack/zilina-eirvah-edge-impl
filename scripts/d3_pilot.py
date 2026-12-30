@@ -105,6 +105,91 @@ def validate_target(cfg: dict, zone: str, server: str, nodes: list[dict], namesp
         raise ValueError("Namespace is not owned by D3")
 
 
+def wait_decision_agent_ready(cluster: Cluster, timeout_s: float = 90) -> dict:
+    """Read-only startup gate, bound to one stable current container, not pod availability."""
+    deadline = time.monotonic() + timeout_s
+    previous, stable = None, 0
+    while time.monotonic() < deadline:
+        try:
+
+            def run(*args):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Decision-agent startup gate timed out")
+                return cluster.run(*args, timeout=min(15, remaining))
+
+            pods = json.loads(
+                run("get", "pods", "-l", "app.kubernetes.io/name=decision-agent-stub", "-o", "json")
+            )["items"]
+            if len(pods) != 1 or pods[0]["metadata"].get("deletionTimestamp"):
+                raise ValueError("Exactly one nonterminating decision agent is required")
+            pod = pods[0]
+            statuses = pod.get("status", {}).get("containerStatuses", [])
+            current = next(c for c in statuses if c["name"] == "decision-agent-stub")
+            if pod["status"].get("phase") != "Running" or current.get("ready") is not True:
+                raise ValueError("Decision-agent container is not ready")
+            started = current["state"]["running"]["startedAt"]
+            began = datetime.fromisoformat(started)
+            if began.tzinfo is None:
+                raise ValueError("Container startup time has no timezone")
+            identity = (
+                pod["metadata"]["uid"],
+                current["containerID"],
+                current["restartCount"],
+                started,
+            )
+            logs = run(
+                "logs",
+                pod["metadata"]["name"],
+                "-c",
+                "decision-agent-stub",
+                "--previous=false",
+                "--since-time=" + started,
+            )
+            ready_at = None
+            for line in logs.splitlines():
+                try:
+                    event = json.loads(line)
+                    if not isinstance(event, dict) or event.get("event") != "decision_agent_ready":
+                        continue
+                    observed = datetime.fromisoformat(event["timestamp"])
+                    if observed.tzinfo is not None and observed >= began:
+                        ready_at = event["timestamp"]
+                except (ValueError, KeyError, TypeError):
+                    continue
+            if ready_at is None:
+                raise ValueError("Current container has no broker-ready event")
+            stable = stable + 1 if identity == previous else 1
+            previous = identity
+            if stable >= 2:
+                return {
+                    "status": "pass",
+                    "pod": pod["metadata"]["name"],
+                    "pod_uid": identity[0],
+                    "container_id": identity[1],
+                    "restart_count": identity[2],
+                    "container_started_at": started,
+                    "ready_event_at": ready_at,
+                    "stable_observations": stable,
+                    "log_sha256": hashlib.sha256(logs.encode()).hexdigest(),
+                }
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            StopIteration,
+            OSError,
+            subprocess.SubprocessError,
+        ):
+            previous, stable = None, 0
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(2, remaining))
+    raise TimeoutError(
+        "Decision agent did not establish stable broker-ready startup within the limit"
+    )
+
+
 def preflight(cfg: dict) -> dict:
     records = {}
     for zone, binding in cfg["bindings"].items():
@@ -142,6 +227,9 @@ def preflight(cfg: dict) -> dict:
                 for d in deployments
             ],
         }
+    records["edge"]["decision_agent_startup"] = wait_decision_agent_ready(
+        Cluster(**cfg["bindings"]["edge"])
+    )
     return records
 
 

@@ -41,7 +41,7 @@ The scheduler bounds concurrent work at 32,768 and retains all planned IDs, incl
 
 ## Registration and current readiness
 
-The [30 December evidence reconciliation and targeted calibration plan](d3-targeted-calibration-plan.md) records the accepted E0/HPA engineering evidence, unchanged-source checks, reviewed measured-ID allowance and remaining formal gates. The current source-pinned pending registration is under `config/experiments/azure-capture-memory-1m/`; the `azure-capture-11e2642/` registration remains historical.
+The [30 December evidence reconciliation and targeted calibration plan](d3-targeted-calibration-plan.md) records the accepted E0/HPA engineering evidence, unchanged-source checks, reviewed measured-ID allowance and remaining formal gates. The current source-pinned pending registration is under `config/experiments/azure-capture-startup/`; the earlier memory and `azure-capture-11e2642/` registrations remain historical. The [startup checks](d3-startup-checks.md) reuse the deployed broker-ready event before a new baseline.
 
 A generated source-pinned registration is under `config/experiments/azure-capture/`. It sets `requires_execute: true` so the campaign explicitly authorises its child adapter. Its qualification record deliberately says **requires_deployment_qualification**. Local tests do not qualify an Azure deployment or freeze the draft acceptance profile.
 

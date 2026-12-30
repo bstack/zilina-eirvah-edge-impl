@@ -237,14 +237,18 @@
       "required": "Retain done status and no-error checks; implement/test the narrowly scoped warning handling or an explicitly reviewed equivalent before paid deployment",
       "evidence_path": "bootstrap-adjustment.json",
       "storage": "operator receipt alongside the archive",
-      "sha256": "e8579f0621606e4a2ae65d51c706023e41e652f6b64c98ed2770667884da3ffe"
+      "sha256": "e8579f0621606e4a2ae65d51c706023e41e652f6b64c98ed2770667884da3ffe",
+      "status": "resolved_offline_tests",
+      "resolution": "config/experiments/d3-startup-review.json"
     },
     {
       "id": "CAL-READY-01",
       "issue": "Initial functional pilot started before decision-agent first AMQP connection completed",
       "required": "Require positive decision-agent broker-ready evidence and stable startup before capturing a new baseline; keep initial failed attempt retained",
       "evidence_path": "qualification-attempt.json",
-      "sha256": "588882846b4f5fc3b78ba08cfbb430b8896bb4ac7b1975f8592924552b300831"
+      "sha256": "588882846b4f5fc3b78ba08cfbb430b8896bb4ac7b1975f8592924552b300831",
+      "status": "resolved_offline_tests",
+      "resolution": "config/experiments/d3-startup-review.json"
     }
   ],
   "e0_reuse": {
@@ -258,7 +262,6 @@
     "policy_changed": false
   },
   "remaining_formal_blockers": [
-    "Resolve the recorded bootstrap/readiness follow-up before paid calibration",
     "Calibrate four common E1 rates and one common E2 nominal rate using valid full-window captures",
     "Approve prospective repetitions/analysis and create a separately reviewed frozen profile",
     "Complete reviewed adapter qualification and supply compatible fresh runtime E0 evidence for the actual formal deployment"
@@ -274,5 +277,11 @@
     "status": "CAL-ID-01 resolved offline; no new Azure evidence",
     "new_pending_adapter": "config/experiments/azure-capture-memory-1m/adapter.json",
     "compatibility": "Historical 11e2642 source/evidence correspondence above is unchanged. Current source adds bounded record admission, incremental JSON output and raw-evidence release; it was tested locally and has not been exercised on Azure. The new registration remains pending deployment qualification."
+  },
+  "offline_startup_follow_up": {
+    "review": "config/experiments/d3-startup-review.json",
+    "status": "CAL-BOOT-01 and CAL-READY-01 resolved locally; no new Azure evidence",
+    "new_pending_adapter": "config/experiments/azure-capture-startup/adapter.json",
+    "compatibility": "Existing broker-ready application event is reused; no service/image or scientific-budget changes. The driver preflight and bootstrap policy changed, so the new registration remains pending deployment qualification."
   }
 }

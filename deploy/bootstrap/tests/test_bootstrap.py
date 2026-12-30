@@ -406,3 +406,144 @@ def test_vxlan_verify_does_not_repair_or_install_settings():
     assert all("ansible.builtin.apt" not in t and "ansible.builtin.copy" not in t for t in tasks)
     assert any("ansible.builtin.slurp" in t for t in tasks)
     assert any("ansible.builtin.assert" in t for t in tasks)
+
+
+@pytest.mark.parametrize(
+    "case,allowed",
+    [
+        ("clean", True),
+        ("imds", True),
+        ("nested-imds", True),
+        ("unknown-warning", False),
+        ("mixed-warning", False),
+        ("error", False),
+        ("nested-error", False),
+        ("severity", False),
+        ("running", False),
+        ("disabled", False),
+        ("fatal-exit", False),
+        ("unexplained-exit-two", False),
+        ("other-cloud", False),
+        ("missing-errors", False),
+        ("bad-warning-type", False),
+    ],
+)
+def test_cloud_init_policy_is_applied_by_the_actual_preflight_expression(case, allowed):
+    import importlib.util
+
+    import jinja2
+    import yaml
+
+    plugin = Path("deploy/bootstrap/filter_plugins/eirvah_cloud_init.py")
+    spec = importlib.util.spec_from_file_location("eirvah_cloud_init", plugin)
+    policy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+    status = {"status": "done", "errors": [], "recoverable_errors": {}, "datasource": "azure"}
+    rc = 0
+    if case in {"imds", "nested-imds", "mixed-warning", "other-cloud"}:
+        status["recoverable_errors"] = {"WARNING": [policy.IMDS_WARNING]}
+        rc = 2
+    if case == "nested-imds":
+        status["init"] = {"errors": [], "recoverable_errors": {"WARNING": [policy.IMDS_WARNING]}}
+    elif case == "unknown-warning":
+        status["recoverable_errors"] = {"WARNING": ["Some other recoverable warning"]}
+    elif case == "mixed-warning":
+        status["recoverable_errors"]["WARNING"].append("Permission denied")
+    elif case == "error":
+        status["errors"] = ["Package install failed"]
+    elif case == "nested-error":
+        status["modules-final"] = {"errors": ["runcmd failed"]}
+    elif case == "severity":
+        status["recoverable_errors"] = {"ERROR": []}
+    elif case in {"running", "disabled"}:
+        status["status"] = case
+    elif case == "fatal-exit":
+        rc = 1
+    elif case == "unexplained-exit-two":
+        rc = 2
+    elif case == "other-cloud":
+        status["datasource"] = "nocloud"
+    elif case == "missing-errors":
+        del status["errors"]
+    elif case == "bad-warning-type":
+        status["recoverable_errors"] = {"WARNING": policy.IMDS_WARNING}
+    tasks = yaml.safe_load(Path("deploy/bootstrap/roles/preflight/tasks/main.yml").read_text())
+    wait = next(t for t in tasks if t["name"] == "Wait for first-boot cloud-init")
+    env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+    env.filters["from_json"] = json.loads
+    env.filters.update(policy.FilterModule().filters())
+    expression = env.compile_expression(wait["failed_when"])
+
+    failed = expression(bootstrap_cloud_init={"rc": rc, "stdout": json.dumps(status)})
+
+    assert failed is not allowed
+    assert wait["ansible.builtin.command"] == "cloud-init status --wait --format json"
+    assert wait["changed_when"] is False
+
+
+def test_accepted_cloud_init_diagnostics_remain_private_and_follow_host_ownership_checks():
+    import yaml
+
+    tasks = yaml.safe_load(Path("deploy/bootstrap/roles/preflight/tasks/main.yml").read_text())
+
+    retained = next(t for t in tasks if t["name"].startswith("Retain completed cloud-init"))
+    ownership = next(
+        t for t in tasks if t["name"] == "Refuse hosts outside the selected scenario and role"
+    )
+
+    assert tasks.index(retained) > tasks.index(ownership)
+    assert retained["ansible.builtin.copy"]["mode"] == "0600"
+    assert retained["ansible.builtin.copy"]["dest"] == "/var/lib/eirvah-bootstrap/cloud-init.json"
+    assert "bootstrap_cloud_init.rc" in retained["ansible.builtin.copy"]["content"]
+    assert "bootstrap_cloud_init.stdout" in retained["ansible.builtin.copy"]["content"]
+
+
+def test_malformed_cloud_init_output_is_not_accepted_by_the_preflight_expression():
+    import importlib.util
+
+    import jinja2
+    import yaml
+
+    spec = importlib.util.spec_from_file_location(
+        "eirvah_cloud_init", Path("deploy/bootstrap/filter_plugins/eirvah_cloud_init.py")
+    )
+    policy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+    tasks = yaml.safe_load(Path("deploy/bootstrap/roles/preflight/tasks/main.yml").read_text())
+    wait = next(t for t in tasks if t["name"] == "Wait for first-boot cloud-init")
+    env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+    env.filters["from_json"] = json.loads
+    env.filters.update(policy.FilterModule().filters())
+    expression = env.compile_expression(wait["failed_when"])
+
+    with pytest.raises(json.JSONDecodeError):
+        expression(bootstrap_cloud_init={"rc": 0, "stdout": "status: done"})
+
+
+@pytest.mark.parametrize(
+    "value,allowed",
+    [(0, True), (2, True), (1, False), (3, False), (-1, False), (False, False), (0.0, False)],
+)
+def test_cloud_init_return_codes_accept_integer_wrappers_but_not_coercible_values(value, allowed):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "eirvah_cloud_init", Path("deploy/bootstrap/filter_plugins/eirvah_cloud_init.py")
+    )
+    policy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+
+    class WrappedInt(int):
+        pass
+
+    code = WrappedInt(value) if type(value) is int else value
+    status = {
+        "status": "done",
+        "errors": [],
+        "datasource": "azure",
+        "recoverable_errors": {"WARNING": [policy.IMDS_WARNING]},
+    }
+
+    accepted = policy.acceptable(status, code)
+
+    assert accepted is allowed

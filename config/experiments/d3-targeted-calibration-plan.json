@@ -55,13 +55,13 @@
     },
     {
       "id": "CAL-BOOT-01",
-      "status": "requires_offline_follow_up",
-      "reference": "qualification review operational_follow_up"
+      "status": "resolved_offline_tests",
+      "reference": "config/experiments/d3-startup-review.json"
     },
     {
       "id": "CAL-READY-01",
-      "status": "requires_explicit_startup_gate",
-      "reference": "qualification review operational_follow_up"
+      "status": "resolved_offline_tests",
+      "reference": "config/experiments/d3-startup-review.json"
     },
     {
       "id": "CAL-LEASE-01",

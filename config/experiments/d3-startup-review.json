@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "kind": "offline_startup_review",
+  "scope": "local_software_validation",
+  "deployment_authorized": false,
+  "azure_deployed": false,
+  "application_image_changed": false,
+  "scientific_budgets_changed": false,
+  "status": "startup_fixes_locally_verified",
+  "sources": {
+    "deploy/bootstrap/filter_plugins/eirvah_cloud_init.py": "a19d817ec044b39d964b59975e6b210cf7b76893f85079f50f2aa96f77407f0b",
+    "deploy/bootstrap/roles/preflight/tasks/main.yml": "2d3e7e27501e4912eba60b679624267c05232888a4bdd12fa2bf0d1bb41640d2",
+    "scripts/d3_pilot.py": "aa968a1913adc1d6ae7a78d71d8e14069450c3769d9d67a3bee951f2f2eec4b4"
+  },
+  "resolved": [
+    "CAL-BOOT-01",
+    "CAL-READY-01"
+  ],
+  "pending_adapter": "config/experiments/azure-capture-startup/adapter.json",
+  "evidence_scope": [
+    "Local actual YAML/filter expression cases; no remote Ansible execution",
+    "Current-container log readiness and identity gate with controlled Kubernetes responses",
+    "Pilot orchestration refuses failed startup before measurement/native I/O",
+    "Dependent capture/campaign local regressions"
+  ],
+  "not_claimed": [
+    "Azure startup qualification",
+    "Formal calibration rates or acceptance",
+    "Continuous broker health"
+  ],
+  "local_validation": [
+    {
+      "command": ".venv/Scripts/python.exe -m pytest deploy/bootstrap/tests/test_bootstrap.py tests/scripts/test_d3_startup.py tests/scripts/test_d3_pilot.py tests/scripts/test_azure_capture.py tests/scripts/test_azure_campaign.py tests/scripts/test_azure_capture_capacity.py -q",
+      "passed": 228,
+      "scope": "combined startup plus dependent capture/campaign regressions"
+    },
+    {
+      "command": ".venv/Scripts/python.exe -m pytest deploy/bootstrap/tests/test_bootstrap.py tests/scripts/test_d3_startup.py tests/scripts/test_d3_pilot.py -q",
+      "passed": 107,
+      "scope": "final bootstrap/startup policy, including seven additional integer-wrapper/refusal cases"
+    }
+  ]
+}
