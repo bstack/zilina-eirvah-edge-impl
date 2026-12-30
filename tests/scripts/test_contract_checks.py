@@ -351,3 +351,20 @@ def test_cli_preserves_wider_unknown_and_exposes_compatibility_verdict(tmp_path)
         next(c["status"] for c in c03["checks"] if c["check"] == "C03.full_semantics") == "unknown"
     )
     assert report["overall"] == "unknown"
+
+
+@pytest.mark.parametrize("line_endings", ["lf", "crlf", "changed-content"])
+def test_ontology_pinning_allows_only_line_ending_variants(line_endings):
+    package = package_fixture()
+    body = (ROOT / "config/eirvah-line-a.jsonld").read_bytes().replace(b"\r\n", b"\n")
+    if line_endings == "crlf":
+        body = body.replace(b"\n", b"\r\n")
+    elif line_endings == "changed-content":
+        body = body.replace(b"factory1", b"factory9")
+    package["run"]["contracts"]["component_probes"]["edge"]["result"]["ontology_sha256"] = (
+        hashlib.sha256(body).hexdigest()
+    )
+
+    verdict = next(c for c in checks(package) if c["check"] == "C03.public_receivers")
+
+    assert verdict["status"] == ("fail" if line_endings == "changed-content" else "pass")

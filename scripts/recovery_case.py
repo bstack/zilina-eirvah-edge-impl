@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import time
+import traceback
 from collections.abc import Callable
 from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
@@ -91,6 +92,8 @@ class RecoveryRun:
         *,
         mqtt_username: str | None = None,
         mqtt_password: str | None = None,
+        mqtt_publish_username: str | None = None,
+        mqtt_publish_password: str | None = None,
         command_gate: str = "amqp-actuation-event-subscriber",
         bind_build: bool = False,
     ) -> None:
@@ -104,6 +107,8 @@ class RecoveryRun:
         self.mqtt_password = mqtt_password or os.environ.get(
             "EIRVAH_MQTT_PASSWORD", "eirvah-dev-password"
         )
+        self.mqtt_publish_username = mqtt_publish_username or self.mqtt_username
+        self.mqtt_publish_password = mqtt_publish_password or self.mqtt_password
         self.command_gate = command_gate
         self.bind_build = bind_build
         self.data: dict[str, Any] = dict(
@@ -260,8 +265,11 @@ class RecoveryRun:
     async def packet(
         self, topic: str, predicate: Callable[[dict[str, Any]], bool] | None = None
     ) -> dict[str, Any]:
-        reference = (await asyncio.to_thread(self.source))["clock"]["wall"]
+        # Include the administrative read round trip in the freshness upper bound.
+        # Starting after exec returns makes every newly published packet appear
+        # spuriously future-dated by the duration of that read on remote VMs.
         started = time.monotonic()
+        reference = (await asyncio.to_thread(self.source))["clock"]["wall"]
         async with asyncio.timeout(90):
             async with aiomqtt.Client(
                 "127.0.0.1",
@@ -287,8 +295,8 @@ class RecoveryRun:
         async with aiomqtt.Client(
             "127.0.0.1",
             self.mqtt,
-            username=self.mqtt_username,
-            password=self.mqtt_password,
+            username=self.mqtt_publish_username,
+            password=self.mqtt_publish_password,
         ) as client:
             await client.publish(topic, json.dumps(payload).encode(), qos=1, retain=False)
 
@@ -767,7 +775,7 @@ def main() -> None:
             if deployment:
                 from two_cluster_recovery import setup
 
-                credentials = setup(cluster)
+                credentials = setup(cluster, args.azure_session)
             runner = RecoveryRun(
                 cluster,
                 output,
@@ -800,6 +808,10 @@ def main() -> None:
     except (Exception, KeyboardInterrupt) as exc:
         if runner is not None:
             runner.data["capture_errors"].append(type(exc).__name__)
+            runner.data["error_location"] = [
+                {"file": Path(frame.filename).name, "line": frame.lineno, "function": frame.name}
+                for frame in traceback.extract_tb(exc.__traceback__)
+            ]
             data = runner.data
             runner.persist()
         save(output / "capture-error.json", dict(error_type=type(exc).__name__, status="unknown"))

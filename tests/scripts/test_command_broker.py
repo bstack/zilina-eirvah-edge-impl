@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
 import secrets
@@ -26,9 +27,11 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture(scope="module")
 def broker(tmp_path_factory):
     directory = tmp_path_factory.mktemp("command-broker")
-    data = {
-        key: base64.b64decode(value).decode() for key, value in build_secret("test")["data"].items()
-    }
+    from two_cluster_deployment import add_link_account
+
+    secret = build_secret("test")
+    add_link_account(secret)
+    data = {key: base64.b64decode(value).decode() for key, value in secret["data"].items()}
     (directory / "definitions.json").write_text(data["definitions.json"], encoding="utf-8")
     (directory / "rabbitmq.conf").write_text(
         "load_definitions = /etc/rabbitmq/definitions.json\n", encoding="utf-8"
@@ -79,6 +82,7 @@ def broker(tmp_path_factory):
                         "Disposable RabbitMQ did not become ready: " + logs[-2500:]
                     ) from None
                 time.sleep(1)
+        data["test-container"] = name
         yield data, port
     finally:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
@@ -171,3 +175,108 @@ async def test_broker_denies_producer_impersonation_and_privileged_operations(
                     ),
                     routing_key="eirvah.actuation.requests",
                 )
+
+
+def test_gateway_rebuilds_transport_after_broker_application_restart(broker, monkeypatch):
+    async def exercise():
+        from contextlib import suppress
+        from types import SimpleNamespace
+
+        from actuation_control_orchestrator import broker_link
+        from eirvah_contracts.envelope import NATSEnvelope
+        from prometheus_client import CollectorRegistry
+
+        writers = []
+        open_connection = asyncio.open_connection
+
+        async def tracked_connection(*args, **kwargs):
+            reader, writer = await open_connection(*args, **kwargs)
+            writers.append(writer)
+            return reader, writer
+
+        # aiormq's forced-close path may leave a StreamWriter on Windows.
+        # Clean up sockets opened by this test without filtering resource warnings.
+        monkeypatch.setattr(asyncio, "open_connection", tracked_connection)
+        data, port = broker
+        subscriptions = []
+        received = []
+
+        async def subscribe(*args, **kwargs):
+            sub = SimpleNamespace(unsubscribe=AsyncMock())
+            subscriptions.append(sub)
+            return sub
+
+        async def requested(subject, payload, **kwargs):
+            envelope = NATSEnvelope.model_validate_json(payload)
+            received.append(envelope.correlation_id)
+            return SimpleNamespace(
+                data=NATSEnvelope(
+                    correlation_id=envelope.correlation_id, payload={"handoff": "completed"}
+                )
+                .model_dump_json()
+                .encode()
+            )
+
+        bus = SimpleNamespace(
+            connect=AsyncMock(),
+            close=AsyncMock(),
+            nc=SimpleNamespace(subscribe=subscribe, request=requested),
+        )
+        monkeypatch.setattr(broker_link, "BusClient", lambda *a, **k: bus)
+        monkeypatch.setenv("BROKER_LINK_LOCAL_URL", local_url(data["link-amqp-url"], port))
+        link = broker_link.BrokerLink("cloud", data["ingress-key"], registry=CollectorRegistry())
+        command = build_command("temperature", "set", 24)
+        body = (
+            broker_link.authenticate_request(
+                command.model_dump_json().encode(), "experiment-driver", data["ingress-key"]
+            )
+            .model_dump_json()
+            .encode()
+        )
+
+        async def wait_for(predicate):
+            async with asyncio.timeout(45):
+                while not predicate():
+                    await asyncio.sleep(0.05)
+
+        async def publish():
+            async with await aio_pika.connect(local_url(data["link-amqp-url"], port)) as connection:
+                channel = await connection.channel()
+                exchange = await channel.get_exchange("eirvah.link.transport")
+                await exchange.publish(
+                    broker_link.persistent(body), routing_key=broker_link.REQUESTS
+                )
+
+        task = asyncio.create_task(link.run())
+        try:
+            await wait_for(lambda: link.ready)
+            await publish()
+            await wait_for(lambda: len(received) == 1)
+
+            for action in ("stop_app", "start_app"):
+                await asyncio.to_thread(
+                    subprocess.run,
+                    ["docker", "exec", data["test-container"], "rabbitmqctl", action],
+                    capture_output=True,
+                    check=True,
+                    timeout=60,
+                )
+                if action == "stop_app":
+                    assert not task.done()
+            await publish()
+            await wait_for(lambda: len(received) == 2)
+
+            assert received == [command.correlation_id, command.correlation_id]
+            assert len(subscriptions) == 1
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            for writer in writers:
+                writer.close()
+                with suppress(OSError):
+                    await writer.wait_closed()
+        assert link.ready is False
+        bus.close.assert_awaited_once()
+
+    with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
+        runner.run(exercise())

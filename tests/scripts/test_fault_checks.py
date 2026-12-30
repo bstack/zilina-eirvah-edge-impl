@@ -264,3 +264,14 @@ def test_combined_report_preserves_mixed_traffic_obligation(evidence):
     assert not any(c["check"] == "C10.experiment" for c in c10["checks"])
     assert next(r for r in combined["rules"] if r["id"] == "C11")["status"] == "unknown"
     assert combined["overall"] == "unknown"
+
+
+def test_fault_effect_reconciliation_preserves_separate_actor_clock_domains(evidence):
+    for case in evidence["cases"]:
+        case["before"]["clock"]["domain"] = "source-vm"
+        case["after"]["clock"]["domain"] = "source-vm"
+        case["writer_clock"]["domain"] = "writer-vm"
+
+    result = check_fault_evidence(evidence)
+
+    assert {row["status"] for row in result} == {"pass"}

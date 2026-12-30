@@ -41,7 +41,14 @@ ROLES = (
 BOOTSTRAP = "import io,json,sys; p=json.load(sys.stdin); sys.stdin=io.StringIO(json.dumps(p['args'])); exec(compile(p['source'],'<private-c06-probe>','exec'))"
 
 
-def probe(config: dict[str, Any], pod: str, mode: str, role: str = "consumer") -> dict[str, Any]:
+def probe(
+    config: dict[str, Any],
+    pod: str,
+    mode: str,
+    role: str = "consumer",
+    *,
+    publisher: dict[str, str] | None = None,
+) -> dict[str, Any]:
     result: dict[str, Any] = json.loads(
         kube(
             config["edge"],
@@ -54,7 +61,7 @@ def probe(config: dict[str, Any], pod: str, mode: str, role: str = "consumer") -
             BOOTSTRAP,
             payload={
                 "source": PROBE.read_text(),
-                "args": dict(mode=mode, role=role, profile=profile()),
+                "args": dict(mode=mode, role=role, profile=profile(), publisher=publisher),
             },
             timeout=240,
         )
@@ -109,7 +116,12 @@ def create_component_pod(config: dict[str, Any], data: dict[str, Any]) -> dict[s
 
 
 async def live_probe(
-    config: dict[str, Any], port: int, password: str, pod: str, data: dict[str, Any]
+    config: dict[str, Any],
+    port: int,
+    password: str,
+    pod: str,
+    data: dict[str, Any],
+    publisher: dict[str, str] | None = None,
 ) -> None:
     ready = asyncio.Event()
 
@@ -129,7 +141,7 @@ async def live_probe(
     task = asyncio.create_task(observe())
     try:
         await asyncio.wait_for(ready.wait(), 10)
-        data["live"] = await asyncio.to_thread(probe, config, pod, "live")
+        data["live"] = await asyncio.to_thread(probe, config, pod, "live", publisher=publisher)
         ids = {
             r["payload"]["eirvah:correlationId"]
             for r in data["live"]["cases"] + data["live"].get("barriers", [])
@@ -367,6 +379,7 @@ def main() -> None:
                         deb64(cloud["data"]["mqtt-observer-password"]),
                         consumer,
                         data,
+                        azure_targets.mqtt_publisher(args.azure_session),
                     )
                 )
                 data["live"]["logs"] = log_rows(config, "edge", consumer, since)

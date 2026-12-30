@@ -121,7 +121,9 @@ def live_row(settings: DecisionAgentSettings, identity: str) -> dict[str, Any] |
         db.close()
 
 
-async def live(plan: dict[str, Any], result: dict[str, Any]) -> None:
+async def live(
+    plan: dict[str, Any], result: dict[str, Any], publisher: dict[str, str] | None = None
+) -> None:
     import aiomqtt
 
     settings = DecisionAgentSettings()
@@ -133,12 +135,20 @@ async def live(plan: dict[str, Any], result: dict[str, Any]) -> None:
     result["barriers"] = []
     result["receipts"] = []
     events: dict[str, BottleInspection] = {}
-    async with aiomqtt.Client(
-        settings.mqtt_host,
-        port=settings.mqtt_port,
-        username=settings.mqtt_username,
-        password=settings.mqtt_password,
-    ) as client:
+    async with (
+        aiomqtt.Client(
+            settings.mqtt_host,
+            port=settings.mqtt_port,
+            username=publisher["username"] if publisher else settings.mqtt_username,
+            password=publisher["password"] if publisher else settings.mqtt_password,
+        ) as publishing,
+        aiomqtt.Client(
+            settings.mqtt_host,
+            port=settings.mqtt_port,
+            username=settings.mqtt_username,
+            password=settings.mqtt_password,
+        ) as client,
+    ):
         await client.subscribe(plan["receipt_topic"], qos=1)
 
         async def collect() -> None:
@@ -177,7 +187,7 @@ async def live(plan: dict[str, Any], result: dict[str, Any]) -> None:
             ).to_jsonld()
             before = live_row(settings, parsed.inspection_id)
             start = len(result["receipts"])
-            await client.publish(
+            await publishing.publish(
                 plan["inspection_topic"], json.dumps(payload).encode(), qos=1, retain=False
             )
             if expect_receipt:
@@ -542,7 +552,7 @@ def main() -> None:
         role = args.get("role", "consumer")
         result["before"] = metadata(role)
         if args["mode"] == "live":
-            asyncio.run(live(args["profile"], result))
+            asyncio.run(live(args["profile"], result, args.get("publisher")))
         elif args["mode"] == "component":
             component(args["profile"], result)
         elif args["mode"] != "metadata":

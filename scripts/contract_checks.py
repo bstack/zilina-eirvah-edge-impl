@@ -182,11 +182,14 @@ def checks(package: dict[str, Any]) -> list[dict[str, Any]]:
 
     def public() -> None:
         component = provenance("edge")
-        require(
-            component["ontology_sha256"]
-            == hashlib.sha256((ROOT / "config/eirvah-line-a.jsonld").read_bytes()).hexdigest(),
-            "receiver ontology differs",
-        )
+        # Git/Kustomize may preserve CRLF in the mounted text copy. Permit only
+        # that newline representation change, never different ontology content.
+        ontology = (ROOT / "config/eirvah-line-a.jsonld").read_bytes().replace(b"\r\n", b"\n")
+        expected_hashes = {
+            hashlib.sha256(body).hexdigest()
+            for body in (ontology, ontology.replace(b"\n", b"\r\n"))
+        }
+        require(component["ontology_sha256"] in expected_hashes, "receiver ontology differs")
         rows = component["public_cases"]
         complete(
             [r["mode"] for r in rows], plan["public_modes"], "component meaning cases incomplete"

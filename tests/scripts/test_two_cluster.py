@@ -448,3 +448,22 @@ async def test_consumer_shutdown_cancels_active_delivery_and_subscription():
         consumer.cancel()
         delivery.cancel()
         await asyncio.gather(consumer, delivery, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_gateway_bounds_broker_connection_attempts(monkeypatch):
+    from actuation_control_orchestrator import broker_link
+
+    bus = SimpleNamespace(connect=AsyncMock(), close=AsyncMock())
+    connect = AsyncMock(side_effect=TimeoutError("broker unreachable"))
+    monkeypatch.setattr(broker_link, "BusClient", lambda *a, **k: bus)
+    monkeypatch.setattr(broker_link.aio_pika, "connect_robust", connect)
+    monkeypatch.setenv("BROKER_LINK_LOCAL_URL", "amqp://not-used")
+    link = BrokerLink("cloud", KEY, registry=CollectorRegistry())
+
+    with pytest.raises(TimeoutError):
+        await link.run()
+
+    assert connect.await_args.kwargs["timeout"] == 5
+    bus.close.assert_awaited_once()
+    assert link.ready is False

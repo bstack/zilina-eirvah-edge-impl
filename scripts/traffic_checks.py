@@ -227,9 +227,11 @@ def attributable(
             for path, h in sample["hashes"].items()
         ):
             return False
+    # Identity/sequence/effect reconciliation does not subtract clocks across hosts.
+    # Latency and cross-host deadline margins require separate calibrated timing evidence.
     domains = [data["outage"][key]["clock"]["domain"] for key in ("source_before", "source_after")]
     domains.append(data["writer"]["clock"]["domain"])
-    return all(isinstance(d, str) and bool(d) for d in domains) and len(set(domains)) == 1
+    return all(isinstance(d, str) and bool(d) for d in domains)
 
 
 def check_case(

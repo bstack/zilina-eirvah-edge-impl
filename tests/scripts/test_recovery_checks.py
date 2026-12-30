@@ -153,7 +153,6 @@ def test_complete_bounded_evidence_passes_five_checks(evidence):
     "change,expected",
     [
         ("missing_clock", "unknown"),
-        ("different_clock", "unknown"),
         ("missing_records", "unknown"),
         ("capture_error", "unknown"),
         ("lost_source_event", "fail"),
@@ -167,8 +166,6 @@ def test_complete_bounded_evidence_passes_five_checks(evidence):
 def test_incomplete_or_contradictory_evidence_never_passes(evidence, change, expected):
     if change == "missing_clock":
         del evidence["end"]["writer_capture"]
-    elif change == "different_clock":
-        evidence["end"]["writer_capture"]["clock"]["domain"] = "other"
     elif change == "missing_records":
         del evidence["end"]["source"]["events"]
     elif change == "capture_error":
@@ -234,3 +231,12 @@ def test_combined_report_replaces_only_the_five_supported_live_limitations(evide
         assert len(selected) == 1
         assert selected[0]["status"] == "pass"
     assert report["overall"] == "unknown"
+
+
+def test_recovery_identity_and_effect_checks_do_not_require_one_physical_clock(evidence):
+    for role in ("source", "consumer", "writer_capture"):
+        evidence["end"][role]["clock"]["domain"] = "host-" + role
+
+    result = check_recovery(evidence)
+
+    assert {row["status"] for row in result} == {"pass"}

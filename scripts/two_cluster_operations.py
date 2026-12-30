@@ -57,6 +57,19 @@ def state(target: str, native: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+async def stopped_feedback(cluster: Cluster, target: str) -> dict[str, Any]:
+    """Retain the observed endpoint, allowing the simulator's feedback publication lag."""
+    until = time.monotonic() + 8
+    while True:
+        native = await asyncio.to_thread(cluster.native, target)
+        current = state(target, native)
+        if (
+            not current["running"] and not current["faulted"] and current["speed"] == 0
+        ) or time.monotonic() >= until:
+            return native
+        await asyncio.sleep(0.1)
+
+
 async def inject_fault(cluster: Cluster, target: str) -> dict[str, Any]:
     before = await asyncio.to_thread(cluster.native, target)
     if target == "capper":
@@ -102,9 +115,16 @@ async def inject_fault(cluster: Cluster, target: str) -> dict[str, Any]:
                 await asyncio.sleep(0.1)
             else:
                 raise TimeoutError("Modbus fault injection not acknowledged")
-    after = await asyncio.to_thread(cluster.native, target)
-    if not state(target, after)["faulted"] or state(target, after)["running"]:
-        raise RuntimeError("Fault setup feedback missing")
+    # The mailbox ack precedes the next feedback-register publication.
+    until = time.monotonic() + 8
+    while True:
+        after = await asyncio.to_thread(cluster.native, target)
+        feedback = state(target, after)
+        if feedback["faulted"] and not feedback["running"]:
+            break
+        if time.monotonic() >= until:
+            raise RuntimeError("Fault setup feedback missing")
+        await asyncio.sleep(0.1)
     return dict(
         before=before,
         after=after,
@@ -460,7 +480,7 @@ class Capture:
         req = build_command(target, action)
         self.data["cases"].append(row)
         row.update(await self.command(target, action, request=req))
-        row["native_after"] = await asyncio.to_thread(self.cluster.native, target)
+        row["native_after"] = await stopped_feedback(self.cluster, target)
         row["replay_result"] = (await self.command(target, action, request=req))["result"]
         row["native_replay"] = await asyncio.to_thread(self.cluster.native, target)
         row["ledger"] = await asyncio.to_thread(self.cluster.ledger, [req.correlation_id])
@@ -492,10 +512,17 @@ class Capture:
                 await inject_fault(self.cluster, target)
             else:
                 await self.command(target, "start" if original["running"] else "stop")
-        self.data["restored_controls"] = {
-            t: state(t, await asyncio.to_thread(self.cluster.native, t))
-            for t in ("conveyor", "capper")
-        }
+        until = time.monotonic() + 8
+        while True:
+            self.data["restored_controls"] = {
+                t: state(t, await asyncio.to_thread(self.cluster.native, t))
+                for t in ("conveyor", "capper")
+            }
+            if self.data["original_controls"] == self.data["restored_controls"]:
+                break
+            if time.monotonic() >= until:
+                break
+            await asyncio.sleep(0.1)
         self.data["restored"] = self.data["original_controls"] == self.data["restored_controls"]
         if not self.data["restored"]:
             raise RuntimeError("Motor controls not restored")

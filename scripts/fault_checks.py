@@ -210,14 +210,15 @@ def check_fault_evidence(package: dict[str, Any] | None) -> list[dict[str, Any]]
                     raise AssertionError("command was not held past expiry")
                 if records:
                     raise AssertionError("expired command entered native transport")
+            # Identity/sequence/effect reconciliation does not subtract clocks across hosts.
+            # Latency and cross-host deadline margins require separate calibrated timing evidence.
             domains = [
                 before["clock"]["domain"],
                 after["clock"]["domain"],
                 case["writer_clock"]["domain"],
             ]
             if (
-                not all(domains)
-                or len(set(domains)) != 1
+                not all(isinstance(domain, str) and bool(domain) for domain in domains)
                 or data.get("capture_errors") != []
                 or (data.get("restored") is not True)
             ):

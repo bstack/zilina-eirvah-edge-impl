@@ -282,14 +282,16 @@ class BrokerLink:
         await bus.connect()
         try:
             async with AsyncExitStack() as stack:
-                local = await aio_pika.connect_robust(os.environ["BROKER_LINK_LOCAL_URL"])
+                local = await aio_pika.connect_robust(
+                    os.environ["BROKER_LINK_LOCAL_URL"], timeout=5
+                )
                 await stack.enter_async_context(local)
                 local_channel = await local.channel(publisher_confirms=True)
                 await local_channel.set_qos(prefetch_count=1)
                 if self.mode == "edge":
                     tls = ssl.create_default_context(cafile=os.environ["BROKER_LINK_CA"])
                     remote = await aio_pika.connect_robust(
-                        os.environ["BROKER_LINK_REMOTE_URL"], ssl_context=tls
+                        os.environ["BROKER_LINK_REMOTE_URL"], ssl_context=tls, timeout=5
                     )
                     await stack.enter_async_context(remote)
                     channel = await remote.channel(publisher_confirms=True)

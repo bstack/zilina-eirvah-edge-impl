@@ -326,6 +326,10 @@ def assess(request, evidence, profile):
             if not samples:
                 raise ValueError("Missing resource target: " + target)
             seen, times, integral = set(), [], 0.0
+            restart_counts = dict(evidence.get("restart_baselines", {}).get(target, {}))
+            for count in restart_counts.values():
+                if type(count) is not int or count < 0:
+                    raise ValueError("Invalid restart baseline")
             for index, sample in enumerate(samples):
                 timestamp = number(sample["t_s"], "resource timestamp")
                 if timestamp > duration + interval / 2:
@@ -339,11 +343,16 @@ def assess(request, evidence, profile):
                     raise ValueError("Expected resource pod identity inventory absent")
                 covered = set(observed) == set(expected_pods)
                 worker_allocation = 0.0
-                for values in observed.values():
+                for uid, values in observed.items():
                     number(values["cpu_cores"], "CPU usage")
                     number(values["memory_bytes"], "memory usage")
-                    if values.get("restart_count", 0) != 0:
+                    count = values.get("restart_count", 0)
+                    previous_count = restart_counts.get(uid, 0)
+                    if type(count) is not int or count < previous_count:
+                        raise ValueError("Invalid or regressed container restart counter")
+                    if count > previous_count:
                         raise ValueError("An observed container restarted during the capture")
+                    restart_counts[uid] = count
                     allocated = number(values["requested_vcpu"], "pod CPU allocation")
                     if type(values["benchmark_worker"]) is not bool:
                         raise ValueError("Explicit benchmark-worker identity is required")

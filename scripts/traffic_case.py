@@ -459,7 +459,9 @@ def main() -> None:
             command_gate="broker-link",
             bind_build=True,
         )
-        runner = TrafficRun(r, deployment, args.deployment, ports, cloud, setup(cluster))
+        runner = TrafficRun(
+            r, deployment, args.deployment, ports, cloud, setup(cluster, args.azure_session)
+        )
         counts = {}
         for role, zone in [("decision-agent-stub", "edge"), ("rabbitmq", "cloud")]:
             binding = cfg[zone]

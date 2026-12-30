@@ -218,3 +218,41 @@ def test_missing_recovery_payload_is_unknown():
     checks = check_case(None, {}, {})
 
     assert {c["status"] for c in checks} == {"unknown"}
+
+
+@pytest.mark.asyncio
+async def test_packet_selection_includes_remote_clock_read_round_trip(monkeypatch, tmp_path):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    import recovery_case
+
+    ticks = [0.0]
+    payload = {
+        "sosa:resultTime": datetime.fromtimestamp(102, UTC).isoformat(),
+        "eirvah:position": {"epoch": 1},
+    }
+
+    def source():
+        ticks[0] = 2.0
+        return {"clock": {"wall": 100.0}}
+
+    async def messages():
+        ticks[0] = 2.1
+        yield SimpleNamespace(payload=json.dumps(payload).encode())
+
+    client = SimpleNamespace(subscribe=AsyncMock(), messages=messages())
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=client)
+    context.__aexit__ = AsyncMock(return_value=False)
+    monkeypatch.setattr(recovery_case.aiomqtt, "Client", lambda *a, **k: context)
+    monkeypatch.setattr(recovery_case, "time", SimpleNamespace(monotonic=lambda: ticks[0]))
+    runner = recovery_case.RecoveryRun(
+        SimpleNamespace(), tmp_path, "unused", 1883, 5020, {"scope": "software test"}
+    )
+    runner.source = source
+
+    observed = await runner.packet("lab/observation")
+
+    assert observed == payload

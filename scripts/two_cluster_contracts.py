@@ -282,6 +282,10 @@ def capture_contracts(
             "import json;from decision_agent_stub.config import DecisionAgentSettings;s=DecisionAgentSettings();print(json.dumps(dict(username=s.mqtt_username,password=s.mqtt_password)))",
         )
     )
+    # The consumer can observe, but lab inputs must use the existing publisher.
+    from two_cluster_state import publisher_credentials
+
+    publisher = publisher_credentials(config)
     reference = asyncio.run(mqtt_packet(ports["mosquitto"], credentials))
     counts = {}
     try:
@@ -307,7 +311,7 @@ def capture_contracts(
             topic, packet = change_public(reference, mode)
             row = {"mode": mode, "topic": topic, "packet": packet}
             data["public_cases"].append(row)
-            asyncio.run(mqtt_publish(ports["mosquitto"], credentials, topic, packet))
+            asyncio.run(mqtt_publish(ports["mosquitto"], publisher, topic, packet))
             until = time.monotonic() + 15
             while True:
                 logs = log_rows(config, "edge", decision["pod"], since)

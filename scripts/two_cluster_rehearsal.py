@@ -326,22 +326,21 @@ def main() -> None:
             ) -> dict[str, Any]:
                 req = request if request is not None else build_command(target, action, value)
                 report.setdefault("submitted_commands", []).append(req.model_dump(mode="json"))
-                for attempt in range(8 if recovery_retry else 1):
-                    try:
-                        result = asyncio.run(send(req, amqp))
-                        break
-                    except TimeoutError:
-                        report.setdefault("unresolved_transport_attempts", []).append(
-                            {
-                                "command": req.model_dump(mode="json"),
-                                "attempt": attempt + 1,
-                                "outcome": "unknown",
-                                "reason": "no reply within client window",
-                            }
-                        )
-                        if not recovery_retry or attempt == 7:
-                            raise
-                        time.sleep(2)
+                try:
+                    # Observe recovery without changing the saved identity/deadline.
+                    result = asyncio.run(
+                        send(req, amqp, response_timeout_s=45 if recovery_retry else 12)
+                    )
+                except TimeoutError:
+                    report.setdefault("unresolved_transport_attempts", []).append(
+                        {
+                            "command": req.model_dump(mode="json"),
+                            "attempt": 1,
+                            "outcome": "unknown",
+                            "reason": "no reply within client window",
+                        }
+                    )
+                    raise
                 native = edge.native(target)
                 row = {"command": req.model_dump(mode="json"), "result": result, "native": native}
                 report["commands"].append(row)
@@ -679,10 +678,15 @@ def main() -> None:
                         )
                     )
                     report["cleanup_park"] = asyncio.run(
-                        send(build_command("conveyor", "stop"), cleanup_url)
+                        send(build_command("conveyor", "stop"), cleanup_url, response_timeout_s=45)
                     )
+                    if report["cleanup_park"].get("decision") != "approve":
+                        raise RuntimeError("Cleanup park not acknowledged")
             except Exception as exc:
                 report["cleanup_error_type"] = type(exc).__name__
+        report["restored"] = "cleanup_error_type" not in report and (
+            "contracts" not in report or report["contracts"].get("restored") is True
+        )
         # Preserve controller diagnostics when settling fails, too.
         if "automatic_started_at" in report:
             try:
@@ -704,6 +708,7 @@ def main() -> None:
             report["ledger_query_ids"] = list(
                 dict.fromkeys(
                     [c["command"]["correlation_id"] for c in report["commands"]]
+                    + [c["correlation_id"] for c in report.get("submitted_commands", [])]
                     + report.get("contracts", {}).get("ledger_ids", [])
                     + [
                         report[key]["command"]["correlation_id"]

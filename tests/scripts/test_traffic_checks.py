@@ -179,7 +179,7 @@ def test_complete_c11_evidence_passes(paired):
         "wrong_cluster",
         "changed_image",
         "changed_source",
-        "different_clock",
+        "missing_clock",
         "not_restored",
         "interrupted",
     ],
@@ -223,8 +223,8 @@ def test_missing_or_contradictory_traffic_cannot_pass(paired, mutation):
         data["actor_samples"][0]["hashes"] = {
             next(iter(data["actor_samples"][0]["hashes"])): "wrong"
         }
-    elif mutation == "different_clock":
-        data["writer"]["clock"]["domain"] = "other"
+    elif mutation == "missing_clock":
+        data["writer"]["clock"]["domain"] = ""
     elif mutation == "not_restored":
         data["restored"] = False
     elif mutation == "interrupted":
@@ -257,3 +257,14 @@ def test_missing_capture_is_unknown():
     checks = check_case(None, {}, {})
 
     assert {c["status"] for c in checks} == {"unknown"}
+
+
+def test_traffic_reconciliation_preserves_separate_actor_clock_domains(paired):
+    data, deployment, manifest = paired
+    data["writer"]["clock"]["domain"] = "writer-vm"
+    for key in ("source_before", "source_after"):
+        data["outage"][key]["clock"]["domain"] = "source-vm"
+
+    result = check_case(data, deployment, manifest)
+
+    assert {row["status"] for row in result} == {"pass"}

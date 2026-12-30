@@ -539,3 +539,80 @@ def test_e0_prerequisite_request_does_not_depend_on_calibrated_load_rates(config
     route = next(step for step in plan["steps"] if step["package"] == "route")
     assert route["flags"][route["flags"].index("--coverage-commands") + 1] == "30"
     assert plan["mandatory_cases"] == 204
+
+
+@pytest.mark.parametrize("name", ["state", "route"])
+def test_nonpassing_child_with_verified_restoration_retains_verdict_and_allows_next_capture(
+    capture_environment, campaign_request, config, tmp_path, monkeypatch, name
+):
+    _live, parks = capture_environment
+
+    def child(script, argv, directory, seconds):
+        out = Path(argv[argv.index("--capture-output") + 1])
+        out.mkdir()
+        report = (
+            {"outcome": "failed", "restored": True}
+            if name == "route"
+            else {"state": {"restored": True, "errors": ["test failed"]}, "outcome": "unknown"}
+        )
+        write(out / "report.json", report)
+        raise collect.CollectorFailed("nonpassing child")
+
+    monkeypatch.setattr(collect, "run_child", child)
+    monkeypatch.setattr(collect, "read_package", lambda *a: ({"errors": ["incomplete checks"]}, []))
+
+    capture = collect.collect_one(
+        name,
+        campaign_request,
+        config,
+        {"config": targets.paired_config(config)},
+        {},
+        tmp_path,
+        tmp_path / "session",
+        tmp_path / "native",
+        60,
+    )
+
+    assert read(capture / "report.json")["outcome"] != "pass"
+    assert read(capture / "capture-context.json")["completed"] is True
+    assert read(capture / "capture-context.json")["cleanup_confirmed"] is True
+    assert read(capture.parent / "recomputed.json")["errors"] == ["incomplete checks"]
+    assert len(parks) == 1
+
+
+@pytest.mark.parametrize("name", ["route", "state", "inspection", "recovery", "faults"])
+def test_summary_pass_never_substitutes_for_explicit_cleanup(name):
+    report = {"outcome": "pass", name: {"outcome": "pass"}}
+
+    restored = collect.cleanup_receipt(name, report)
+
+    assert restored is False
+
+
+@pytest.mark.parametrize("matches", [True, False])
+def test_probe_uses_existing_owned_publisher_without_changing_permissions(
+    config, monkeypatch, matches
+):
+    trust = {"zones": {"edge": {"mqtt": {"publisher": "private-publisher"}}}}
+    metadata = {
+        "namespace": BINDINGS["edge"]["namespace"],
+        "labels": {"eirvah.uniza/purpose": "eirvah-azure-study", "eirvah.uniza/scenario": "D3"},
+    }
+    secret = {
+        "metadata": metadata,
+        "data": {"publisher-password": targets.b64("private-publisher" if matches else "other")},
+    }
+    calls = []
+    monkeypatch.setattr(targets, "session", lambda *a: (config, trust))
+    monkeypatch.setattr(targets, "kube", lambda *a: calls.append(a) or json.dumps(secret))
+
+    if matches:
+        result = targets.mqtt_publisher(Path("private-session"))
+    else:
+        with pytest.raises(ValueError, match="publisher credentials differ"):
+            targets.mqtt_publisher(Path("private-session"))
+
+    if matches:
+        assert result == {"username": "publisher", "password": "private-publisher"}
+    assert len(calls) == 1
+    assert calls[0][1:] == ("get", "secret", "mqtt-clients", "-o", "json")

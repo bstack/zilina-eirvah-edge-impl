@@ -122,3 +122,23 @@ def output_path(args, default):
 
 def oracle_options(args, config):
     return {"expected_config": config} if args.azure_session else {}
+
+
+def mqtt_publisher(azure_session: Path | None) -> dict[str, str] | None:
+    """Use the existing publisher for lab inputs; never widen consumer ACLs."""
+    if azure_session is None:
+        return None
+    config, trust = session(azure_session)
+    binding = config["bindings"]["edge"]
+    value = json.loads(kube(binding, "get", "secret", "mqtt-clients", "-o", "json"))
+    metadata = value.get("metadata", {})
+    labels = metadata.get("labels", {})
+    expected = trust["zones"]["edge"]["mqtt"]["publisher"]
+    if (
+        metadata.get("namespace") != binding["namespace"]
+        or labels.get("eirvah.uniza/purpose") != "eirvah-azure-study"
+        or labels.get("eirvah.uniza/scenario") != "D3"
+        or value.get("data", {}).get("publisher-password") != b64(expected)
+    ):
+        raise ValueError("Lab publisher credentials differ from the selected D3 deployment")
+    return {"username": "publisher", "password": expected}

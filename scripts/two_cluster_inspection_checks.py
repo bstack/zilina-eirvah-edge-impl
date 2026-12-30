@@ -126,10 +126,12 @@ def assess_coverage(cohort: dict[str, Any]) -> dict[str, Any]:
             ]
             if len(matches) != 1:
                 return dict(status="fail", reason="Bottle effect is not unique", missing=[])
+        # Identity/sequence/effect reconciliation does not subtract clocks across hosts.
+        # Latency and cross-host deadline margins require separate calibrated timing evidence.
         domains = [cohort[k]["clock"]["domain"] for k in ("source", "consumer", "writer")]
-        if not domains[0] or len(set(domains)) != 1:
+        if not all(isinstance(domain, str) and bool(domain) for domain in domains):
             return dict(
-                status="unknown", reason="Local clock assumption not established", missing=[]
+                status="unknown", reason="Actor clock provenance not established", missing=[]
             )
         return dict(
             status="pass",

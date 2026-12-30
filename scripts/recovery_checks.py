@@ -229,11 +229,13 @@ def check_recovery(package: dict[str, Any] | None) -> list[dict[str, Any]]:
         "Completed and pending ownership retain the original command identity, payload and deadline across consumer restart; expired pending work is refused",
     )
     try:
+        # Identity/sequence/effect reconciliation does not subtract clocks across hosts.
+        # Latency and cross-host deadline margins require separate calibrated timing evidence.
         domains = [
             data["end"][role]["clock"]["domain"]
             for role in ("source", "consumer", "writer_capture")
         ]
-        clock_ok = all(isinstance(d, str) and bool(d) for d in domains) and len(set(domains)) == 1
+        clock_ok = all(isinstance(d, str) and bool(d) for d in domains)
     except (KeyError, TypeError):
         clock_ok = False
     if (

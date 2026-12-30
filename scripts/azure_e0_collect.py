@@ -45,6 +45,10 @@ COLLECTORS = {
 }
 
 
+class CollectorFailed(ValueError):
+    """The child exited with a nonpassing verdict; cleanup must be checked separately."""
+
+
 def collection_request(campaign):
     """Build the E0 prerequisite request without requiring calibrated E1/E2 load rates."""
     result = {
@@ -193,31 +197,17 @@ def run_child(script, arguments, directory, seconds, grace=120):
             raise TimeoutError("Collector exceeded its time allowance") from None
     write(directory / "process.json", {"exited": True, "returncode": code})
     if code != 0:
-        raise ValueError("Collector failed; inspect retained private logs")
+        raise CollectorFailed("Collector failed; inspect retained private logs")
 
 
 def cleanup_receipt(name, report):
     if name == "route":
-        return (
-            report.get("outcome") == "pass"
-            and report.get("contracts", {}).get("restored") is True
-            and not any(
-                k in report
-                for k in ("cleanup_error_type", "capture_error_type", "automatic_logs_error_type")
-            )
-        )
+        return report.get("restored") is True
     data = report.get({"command_negatives": "negatives", "faults": "faults"}.get(name, name), {})
     if name == "recovery":
-        return data.get("two_cluster", {}).get("restored") is True and not data.get(
-            "capture_errors", []
-        )
-    return (
-        data.get("restored") is True
-        and not data.get("errors", [])
-        and (
-            name not in {"recovery", "faults"}
-            or data.get("two_cluster", {}).get("restored") is True
-        )
+        return data.get("two_cluster", {}).get("restored") is True
+    return data.get("restored") is True and (
+        name != "faults" or data.get("two_cluster", {}).get("restored") is True
     )
 
 
@@ -252,6 +242,11 @@ def collect_one(
         with capture_context(request, bracket) as context:
             try:
                 run_child(script, argv, folder, remaining)
+            except CollectorFailed:
+                # Preserve the failed/unknown raw verdict and continue only after
+                # independent parking, replica and capture-identity checks pass.
+                if not (capture / "report.json").is_file():
+                    raise
             except CleanupUnconfirmed:
                 active = True
                 raise
@@ -276,8 +271,8 @@ def collect_one(
     package, _ = read_package(capture)
     checks, _ = check_package(package, manifest, expected_config=paired["config"])
     write(folder / "recomputed.json", {"checks": checks, "errors": package["errors"]})
-    if package["errors"]:
-        raise ValueError("Incomplete raw collector package")
+    # Package errors remain in recomputed.json and the final evaluator. They
+    # must not be confused with an active process or unsafe restoration.
     return capture
 
 

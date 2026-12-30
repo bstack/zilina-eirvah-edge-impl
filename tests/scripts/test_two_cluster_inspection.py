@@ -172,7 +172,7 @@ def test_missing_or_conflicting_evidence_does_not_report_completion(cohort, defe
     elif defect == "meaning":
         cohort["consumer"]["inspections"][1]["digest"] = "changed"
     elif defect == "clock":
-        cohort["writer"]["clock"]["domain"] = "unrelated-clock"
+        cohort["writer"]["clock"]["domain"] = ""
     else:
         cohort["consumer"]["inspections"][1]["disposition"] = "pending"
     # Act
@@ -317,3 +317,12 @@ def test_unchanged_inbox_is_insufficient_without_a_closed_conflict_barrier(live_
         result = False
     # Assert
     assert result is False
+
+
+def test_inspection_effect_coverage_does_not_require_one_physical_clock(cohort):
+    for role in ("source", "consumer", "writer"):
+        cohort[role]["clock"]["domain"] = "host-" + role
+
+    result = checks.assess_coverage(cohort)
+
+    assert result["status"] == "pass"

@@ -82,11 +82,20 @@ def settings(cluster: Any, credentials: bool = False) -> dict[str, Any]:
     )
 
 
-def setup(cluster: Any) -> dict[str, Any]:
+def setup(cluster: Any, azure_session: Path | None = None) -> dict[str, Any]:
     values = settings(cluster, True)
     if {k: values[k] for k in POLICY} != POLICY:
         raise ValueError("positioned/durable consumer policy differs from the recovery profile")
-    return {k: values[k] for k in ("mqtt_username", "mqtt_password")}
+    result = {k: values[k] for k in ("mqtt_username", "mqtt_password")}
+    if azure_session is not None:
+        from azure_e0_targets import mqtt_publisher
+
+        publisher = mqtt_publisher(azure_session)
+        assert publisher is not None
+        result.update(
+            mqtt_publish_username=publisher["username"], mqtt_publish_password=publisher["password"]
+        )
+    return result
 
 
 def begin(runner: Any, folder: Path, deployment: dict[str, Any]) -> dict[str, Any]:

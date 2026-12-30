@@ -395,6 +395,14 @@ def test_actual_capture_preflight_uses_provider_and_never_resets_or_faults(
     request = request_for(plan, plan["cases"][0], profile, config, "synthetic-preflight-test")
     output = tmp_path / "actual-preflight"
     output.mkdir()
+    monkeypatch.setattr(
+        azure_capture.Fixtures, "capacity", lambda *a: {"status": "pass", "reason": "unit fixture"}
+    )
+    monkeypatch.setattr(
+        azure_capture.Cluster,
+        "run",
+        lambda *a, **k: pytest.fail("Offline preflight test must not access Kubernetes"),
+    )
     monkeypatch.setattr(azure_capture, "preflight", lambda *a: {"checked": "unit fixture"})
     monkeypatch.setattr(
         azure_capture,

@@ -218,3 +218,70 @@ def test_s7_reset_requires_matching_mailbox_ack_and_stopped_feedback(fault: str)
 
     # Assert.
     assert not passed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("feedback_arrives", [True, False])
+async def test_fault_injection_waits_for_feedback_after_mailbox_ack(monkeypatch, feedback_arrives):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    import two_cluster_operations as operations
+
+    healthy = {"feedback": [0] * 12}
+    faulted = {"feedback": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]}
+    native = MagicMock(side_effect=[healthy, healthy, faulted])
+    cluster = SimpleNamespace(native=native, native_ports={"modbus-simulator": 5020})
+    client = SimpleNamespace(
+        read_holding_registers=AsyncMock(
+            side_effect=[
+                SimpleNamespace(registers=[9, 1], isError=lambda: False),
+                SimpleNamespace(registers=[10, 1], isError=lambda: False),
+            ]
+        ),
+        write_registers=AsyncMock(return_value=SimpleNamespace(isError=lambda: False)),
+        write_register=AsyncMock(return_value=SimpleNamespace(isError=lambda: False)),
+    )
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=client)
+    context.__aexit__ = AsyncMock(return_value=False)
+    monkeypatch.setattr(operations, "AsyncModbusTcpClient", lambda *a, **k: context)
+    monkeypatch.setattr(operations.asyncio, "sleep", AsyncMock())
+    ticks = iter([0, 1] if feedback_arrives else [0, 9])
+    monkeypatch.setattr(operations, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+
+    if feedback_arrives:
+        result = await operations.inject_fault(cluster, "conveyor")
+    else:
+        with pytest.raises(RuntimeError, match="Fault setup feedback missing"):
+            await operations.inject_fault(cluster, "conveyor")
+
+    if feedback_arrives:
+        assert result["ack"] == [10, 1]
+        assert result["after"] == faulted
+        assert native.call_count == 3
+    else:
+        assert native.call_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("settled", [True, False])
+async def test_reset_endpoint_waits_for_publication_but_retains_failed_feedback(
+    monkeypatch, settled
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    import two_cluster_operations as operations
+
+    faulted = {"feedback": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 40, 0]}
+    cleared = {"feedback": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0]}
+    cluster = SimpleNamespace(native=MagicMock(side_effect=[faulted, cleared]))
+    ticks = iter([0, 1] if settled else [0, 9])
+    monkeypatch.setattr(operations, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    monkeypatch.setattr(operations.asyncio, "sleep", AsyncMock())
+
+    observed = await operations.stopped_feedback(cluster, "conveyor")
+
+    assert observed == (cleared if settled else faulted)
+    assert cluster.native.call_count == (2 if settled else 1)

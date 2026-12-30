@@ -42,7 +42,7 @@ class ActuationOrchestratorRuntime:
         )
         await self._bus.connect()
 
-        amqp_conn = await aio_pika.connect_robust(self._settings.amqp_url)
+        amqp_conn = await aio_pika.connect_robust(self._settings.amqp_url, timeout=5)
         amqp_channel = await amqp_conn.channel()
         self._amqp_exchange = await amqp_channel.declare_exchange(
             self._settings.amqp_results_exchange,

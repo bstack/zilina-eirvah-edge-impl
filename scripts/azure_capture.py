@@ -605,6 +605,16 @@ async def measure(request, fixture, output, stack):
         pod = pods[0]["metadata"]["name"]
         before = await asyncio.to_thread(edge.probe, pod, "actuation-signal-publisher", 0)
         write(output / "writer-before.json", before)
+        # Lifetime counters are baselined after warmup, before measured work.
+        evidence["restart_baselines"] = {}
+        for zone in ("edge", "cloud"):
+            baseline = await asyncio.to_thread(resource_sample, request, fixture, zone, 0)
+            if set(baseline["pods"]) != set(baseline["expected_pod_uids"]):
+                raise ValueError("Incomplete restart baseline inventory: " + zone)
+            evidence["restart_baselines"][zone] = {
+                uid: values["restart_count"] for uid, values in baseline["pods"].items()
+            }
+        write(output / "restart-baselines.json", evidence["restart_baselines"])
         rows, drained = await window(request["measurement_s"], False)
         evidence["requests"] = rows
         after = await asyncio.to_thread(

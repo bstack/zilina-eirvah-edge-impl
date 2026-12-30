@@ -677,3 +677,46 @@ def test_pooling_retains_unconfirmed_session_context_instead_of_promoting_it(set
     assert result["cases"][0]["validity"] == "invalid"
     assert "Session completion" in result["cases"][0]["problems"][0]
     assert result["acceptance"] == "unknown"
+
+
+@pytest.mark.parametrize("baseline", [0, 3])
+def test_restart_history_before_measurement_is_not_a_capture_restart(setup, baseline):
+    profile, config, _checkout = setup
+    plan = make_plan(profile, config, True)
+    request = request_for(plan, plan["cases"][0], profile, config, "restart-history")
+    evidence = synthetic(request)
+    evidence["restart_baselines"] = {t: {"pod-a": baseline} for t in request["resource_targets"]}
+    for sample in evidence["resources"]:
+        sample["pods"]["pod-a"]["restart_count"] = baseline
+
+    result = assess(request, evidence, profile)
+
+    assert result["validity"] == "valid"
+    assert result["acceptance"] == "pass"
+
+
+@pytest.mark.parametrize("damage", ["increment", "regression", "new-pod", "missing-baseline"])
+def test_restart_during_measurement_or_unproven_history_invalidates_capture(setup, damage):
+    profile, config, _checkout = setup
+    plan = make_plan(profile, config, True)
+    request = request_for(plan, plan["cases"][0], profile, config, "restart-failure")
+    evidence = synthetic(request)
+    evidence["restart_baselines"] = {t: {"pod-a": 3} for t in request["resource_targets"]}
+    for sample in evidence["resources"]:
+        sample["pods"]["pod-a"]["restart_count"] = 3
+    sample = evidence["resources"][-1]
+    if damage == "increment":
+        sample["pods"]["pod-a"]["restart_count"] = 4
+    elif damage == "regression":
+        sample["pods"]["pod-a"]["restart_count"] = 2
+    elif damage == "new-pod":
+        sample["pods"]["pod-new"] = sample["pods"].pop("pod-a")
+        sample["expected_pod_uids"] = ["pod-new"]
+    else:
+        evidence.pop("restart_baselines")
+
+    result = assess(request, evidence, profile)
+
+    assert result["validity"] == "invalid"
+    assert result["acceptance"] == "unknown"
+    assert any("restart" in problem for problem in result["problems"])
