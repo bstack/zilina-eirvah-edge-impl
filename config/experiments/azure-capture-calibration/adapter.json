@@ -191,7 +191,7 @@
     },
     {
       "path": "scripts/azure_campaign_checks.py",
-      "sha256": "66761e4a3ebadc980a4e8ab59717d4f6df74a5ae4ece286775e725f4fc2f8b26"
+      "sha256": "60b6a60240238a216cfdcf0aa1a90c3d19a65cee54a1137637f68aebe5debb24"
     },
     {
       "path": "scripts/azure_capture_capacity.py",
@@ -215,11 +215,11 @@
     },
     {
       "path": "scripts/azure_e0_collect.py",
-      "sha256": "72bc49965b38b7128638a4eb3dd81e677f11b5b18dd1963684927b6562f2817c"
+      "sha256": "d2ea0258827d45cd8c64418582a887ab306163a6f984c20ac6729e8d2c73c5f3"
     },
     {
       "path": "scripts/azure_e0_targets.py",
-      "sha256": "d32b014701fb2246715c4b39ba70c446bbf7be160721bf3ece10fd6f76f1cd60"
+      "sha256": "116dfb8709a18348ec162e67c45c41257430bd91e2210df3fe806facffff50dd"
     },
     {
       "path": "scripts/c05_state_probe.py",
@@ -227,7 +227,7 @@
     },
     {
       "path": "scripts/c06_inspection_probe.py",
-      "sha256": "f63a62be52d948445b856cee5be0941788229f9421b4d1ebacb9b492a8c792ad"
+      "sha256": "6284b03e29b77d2ee2a553c25e4446c32dc4b7bf1162293e6d360c6742f2b657"
     },
     {
       "path": "scripts/campaign_e0.py",
@@ -243,7 +243,7 @@
     },
     {
       "path": "scripts/contract_checks.py",
-      "sha256": "55e39eb42f69ba97ab51bf7167fa487ac995f2301494cf0569b056c477f8ce50"
+      "sha256": "38573e2d4450c2d0cf38da8a7e13a1b80c02152fe351e93f8510f2a067fab0f7"
     },
     {
       "path": "scripts/contract_parser_probe.py",
@@ -251,7 +251,7 @@
     },
     {
       "path": "scripts/control.py",
-      "sha256": "465565d7be1e94e58018ba6626e0796bb75064d87e5194db008bb2484598eb3d"
+      "sha256": "867247b54fa498ac03435916ec9d19294912c4612e5a1bc91bb03e1d7d115d77"
     },
     {
       "path": "scripts/d3_pilot.py",
@@ -323,7 +323,7 @@
     },
     {
       "path": "scripts/fault_checks.py",
-      "sha256": "89119bc528648629bcd4707769ce3254dd81f0f2b86154648fe06a692673fdbb"
+      "sha256": "67a174276f623e6664877cca00a450ac2607469d785b1dfdd02ddb2f87b3a7e0"
     },
     {
       "path": "scripts/interoperability.py",
@@ -335,11 +335,11 @@
     },
     {
       "path": "scripts/recovery_case.py",
-      "sha256": "b9ebf749ff61e246560bf34f4dbc127f462bad8efde899a6c75ea0dc8884b851"
+      "sha256": "1bebca0c083f23d336de5b7cf427a097bbcddfd1eefac597e7ace21ab541e7ae"
     },
     {
       "path": "scripts/recovery_checks.py",
-      "sha256": "bea15cee1a4e6610b584e340351c596f17db80315ca581b7067f7ff57b6752ec"
+      "sha256": "cd3607a58803fdf462c4f764a76527977e47218147874203e6aaa0b5a6d117a1"
     },
     {
       "path": "scripts/scenario.py",
@@ -371,11 +371,11 @@
     },
     {
       "path": "scripts/traffic_case.py",
-      "sha256": "e54049863aedc438bbf9bce246761d66b19e754682e73a2422f914190521518e"
+      "sha256": "1d11c1e7a929a43ec432bdae3654427e856ea2a84320902a0f1fb0c92c99fed4"
     },
     {
       "path": "scripts/traffic_checks.py",
-      "sha256": "77c5c5feea80b556641bd8314087c9a37f56a681859d0b2427d4616191b93ca5"
+      "sha256": "bd6ebabac5c0c607b6fd20b0de0d36ded312906319b5032d0b676155b90b0dac"
     },
     {
       "path": "scripts/two_cluster_assurance.py",
@@ -391,7 +391,7 @@
     },
     {
       "path": "scripts/two_cluster_contracts.py",
-      "sha256": "048229b0cf43dfbc71737f18331b9d2398fbcffde71384175349d9c2361d18eb"
+      "sha256": "b3ab669ea85c3b52eae9777010447de09272e6206718a077c74dd99be9c11321"
     },
     {
       "path": "scripts/two_cluster_deployment.py",
@@ -411,23 +411,23 @@
     },
     {
       "path": "scripts/two_cluster_inspection.py",
-      "sha256": "106a98d590420a8ad7c3f64de4a16eb92bc0423f951e181942d7d86dc68d4433"
+      "sha256": "1fd6419f01fe4b5e5d9c3889d31e0692d1f5e3da88734af5d4b858a4815a2f6f"
     },
     {
       "path": "scripts/two_cluster_inspection_checks.py",
-      "sha256": "d4262bcbf6b1656ad2da5dc8024ca3426b82a945f97ac8f916d4026e04a69624"
+      "sha256": "c1ccd6330e6b7c6a46d1d5ac542d848d2e93cd01cadf9184d50d6dd18ab9728a"
     },
     {
       "path": "scripts/two_cluster_operations.py",
-      "sha256": "29bf82e1cff47a5fb50f1bc3bd47a5aca52c1888ca7415bbc9bd5bcb777fbc75"
+      "sha256": "069181c8df1b488687c12d60570e376efaa2b59ad700706c65f2dded3332aebf"
     },
     {
       "path": "scripts/two_cluster_recovery.py",
-      "sha256": "328ddb637347430faf6103ab7ed4cfa02b00e825e0f58d163d4de5a87c9c0199"
+      "sha256": "1b0c5dace4a21e24c674643d854c50cc77fa2c6fbc071e116a6d81bb9dd08039"
     },
     {
       "path": "scripts/two_cluster_rehearsal.py",
-      "sha256": "58037fa4005f1b1c7c4a6336885bbdeee8483e440dc97385daf86aa4cdecf49a"
+      "sha256": "a7e284fad54299124a72887dad6a50651471c6f5a27632ec9443a3dc0f830cec"
     },
     {
       "path": "scripts/two_cluster_state.py",
@@ -496,7 +496,7 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture-calibration/qualification.json",
-    "sha256": "c27e3134b381128e29d481858df7ba553492eab5db704275f05418f7fa3722ee"
+    "sha256": "a19e304c797b4f7e9020e0c5f76d56770ef38d57341cba9f58bfcbabc988870e"
   },
   "requires_execute": true,
   "control_timeout_s": 120,

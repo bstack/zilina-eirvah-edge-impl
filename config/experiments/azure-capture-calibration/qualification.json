@@ -3,7 +3,7 @@
   "status": "requires_deployment_qualification",
   "scope": "azure_formal",
   "entrypoint_sha256": "facffb68891a9a4c34be9601fa40e99cc273a4671fda222982e2c214dff45dfd",
-  "input_sha256": "d2263d46ea08fbf5c4a1f853c07902cc0e722a2dcf9a524b835d79a3c4bf4388",
+  "input_sha256": "6f94cdead22107db753793e6cd79e1f3f7b1161fb21d7350c753788e31f52cc8",
   "remaining": [
     "Collect current compatible Azure E0 evidence with original provenance brackets",
     "Verify three 1-vCPU/2-GiB benchmark workers on the selected larger D3 cloud workers",
