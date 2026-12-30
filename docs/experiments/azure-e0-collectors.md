@@ -69,6 +69,12 @@ Each collector gets a fresh directory, a D3 architecture mapping and before/afte
 
 MQTT observer credentials and the server CA are read from the existing trust material and checked against the owned deployment. Compatibility aliases are created only in memory. No account, Secret, ACL or NetworkPolicy is added or changed. Port-forwards use the authenticated Kubernetes API; cross-cluster application traffic keeps the deployed TLS/WireGuard routes.
 
+Journal capture waits up to 90 seconds for the runtime-owned checkpoint before taking its first clock fence. The wait is retained separately as `journal_ready.wait_s`; it is a startup allowance, not a command-latency budget. The probe does not import the service or create a journal. Missing evidence still prevents a complete capture, and a process change between readiness and the first fence is refused.
+
+C05 also allows up to 90 seconds for the restarted consumer to confirm its actual MQTT subscriptions. This startup check does not change the five-second observation-age policy.
+
+C05 state injections use the credentials already configured on the edge MQTT publisher. They are read through authenticated `kubectl exec`, passed to the private probe over stdin and kept out of retained results. The consumer account keeps its existing read/receipt permissions. MQTT publish acknowledgements alone are not proof of consumer delivery: each case still requires its correlated durable consumer audit and the selected cloud observation.
+
 The runner parks and drains the simulated line through the existing protected command path. It never clears command ledgers, consumer inboxes or inspection queues. Collectors retain their restoration checks; the wrapper also checks original replica counts. Changed deployment identity, failed probes, incomplete reports, interruption or unconfirmed cleanup prevents a complete bundle. If cleanup is uncertain, the deployment lock is retained for inspection. Do not remove that lock while a collector might still be running.
 
 Outputs include:

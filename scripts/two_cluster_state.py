@@ -30,9 +30,18 @@ ROLES = ("decision-agent-stub", "modbus-data-subscriber")
 
 
 def probe(
-    config: dict[str, Any], pod: str, mode: str, initial: dict[str, Any] | None = None
+    config: dict[str, Any],
+    pod: str,
+    mode: str,
+    initial: dict[str, Any] | None = None,
+    *,
+    publisher: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     args = dict(mode=mode, profile=profile(), initial=initial)
+    if mode == "live":
+        if publisher is None:
+            raise ValueError("Live state capture requires publisher credentials")
+        args["publisher"] = publisher
     result: dict[str, Any] = json.loads(
         kube(
             config["edge"],
@@ -48,6 +57,22 @@ def probe(
         )
     )
     return result
+
+
+def publisher_credentials(config: dict[str, Any]) -> dict[str, str]:
+    """Use the deployed publisher account; never grant write access to the consumer."""
+    return json.loads(
+        kube(
+            config["edge"],
+            "exec",
+            "deployment/mqtt-uns-publisher",
+            "--",
+            "python",
+            "-c",
+            "import json;from mqtt_uns_publisher.config import MqttPublisherSettings;"
+            "s=MqttPublisherSettings();print(json.dumps(dict(username=s.mqtt_username,password=s.mqtt_password)))",
+        )
+    )
 
 
 async def capture_live(
@@ -77,7 +102,10 @@ async def capture_live(
     task = asyncio.create_task(observe())
     try:
         await asyncio.wait_for(ready.wait(), 10)
-        data["live"] = await asyncio.to_thread(probe, config, pod, "live", initial)
+        publisher = await asyncio.to_thread(publisher_credentials, config)
+        data["live"] = await asyncio.to_thread(
+            probe, config, pod, "live", initial, publisher=publisher
+        )
         ids = {
             r["input"]["eirvah:correlationId"]
             for r in data["live"]["cases"] + data["live"].get("preconditions", [])
@@ -169,7 +197,8 @@ def main() -> None:
             scale(config, "edge", "decision-agent-stub", 1)
             consumer = inspect.deployment("decision-agent-stub")
             data["consumer_under_test"] = consumer
-            ready_until = time.monotonic() + 20
+            ready_started = time.monotonic()
+            ready_until = ready_started + 90
             while True:
                 receipts = [
                     r
@@ -177,7 +206,11 @@ def main() -> None:
                     if r.get("event") == "decision_agent_ready"
                 ]
                 if receipts:
-                    data["consumer_ready"] = dict(source=consumer, receipt=receipts[-1])
+                    data["consumer_ready"] = dict(
+                        source=consumer,
+                        receipt=receipts[-1],
+                        wait_s=time.monotonic() - ready_started,
+                    )
                     break
                 if time.monotonic() > ready_until:
                     raise TimeoutError("Actual consumer subscriptions not confirmed")

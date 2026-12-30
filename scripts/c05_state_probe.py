@@ -111,11 +111,15 @@ async def live(
     plan = args["profile"]
     topics = plan["topics"]
     baselines: dict[str, dict[str, Any]] = {}
+    publisher = args["publisher"]
+    if not publisher.get("username") or not publisher.get("password"):
+        raise ValueError("State publisher credentials unavailable")
+    result["publisher_username"] = publisher["username"]
     async with aiomqtt.Client(
         settings.mqtt_host,
         port=settings.mqtt_port,
-        username=settings.mqtt_username,
-        password=settings.mqtt_password,
+        username=publisher["username"],
+        password=publisher["password"],
     ) as client:
 
         async def emit(
@@ -124,6 +128,12 @@ async def live(
             packet = copy.deepcopy(packet)
             packet["eirvah:correlationId"] = generate_correlation_id()
             before = read(settings, topics, packet["eirvah:correlationId"])
+            result["active_case"] = dict(
+                stream=stream,
+                mode=mode,
+                correlation_id=packet["eirvah:correlationId"],
+                audit_after=before["last_audit"],
+            )
             await client.publish(topics[stream], json.dumps(packet).encode(), qos=1, retain=False)
             end = time.monotonic() + 8
             observed = None
@@ -149,6 +159,7 @@ async def live(
                     db_id=observed["db_id"],
                 )
             )
+            result.pop("active_case", None)
             if mode in ("accepted", "recovered"):
                 baselines[stream] = copy.deepcopy(packet)
 

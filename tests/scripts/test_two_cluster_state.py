@@ -351,3 +351,99 @@ def test_component_probe_does_not_open_the_configured_live_inbox(tmp_path):
     # Assert
     assert sentinel.read_text() == "leave this intact"
     assert len(result["cases"]) == 36
+
+
+def test_state_injection_uses_deployed_publisher_credentials_over_private_stdin(monkeypatch):
+    import two_cluster_state as capture
+
+    calls = []
+    credentials = {"username": "publisher", "password": "unit-test-publisher-secret"}
+
+    def kube(binding, *args, **kwargs):
+        calls.append((binding, args, kwargs))
+        return json.dumps({"mode": "live", "cases": [], "errors": []})
+
+    monkeypatch.setattr(capture, "kube", kube)
+
+    result = capture.probe(
+        {"edge": {"context": "edge"}}, "consumer-pod", "live", {}, publisher=credentials
+    )
+
+    assert calls[0][2]["payload"]["publisher"] == credentials
+    assert credentials["password"] not in str(calls[0][1])
+    assert credentials["password"] not in json.dumps(result)
+
+
+@pytest.mark.asyncio
+async def test_live_state_probe_uses_publisher_account_and_fences_real_consumer_audits(
+    tmp_path, monkeypatch
+):
+    from c05_state_probe import live, read
+    from decision_agent_stub.service import DecisionAgentRuntime
+    from eirvah_controls.recovery import ConsumerStore
+
+    topic = checks.profile()["topics"]["speed"]
+    settings = DecisionAgentSettings(
+        inbox_path=tmp_path / "consumer.sqlite3",
+        require_positions=True,
+        mqtt_username="consumer",
+        mqtt_password="consumer-secret",
+        enabled=False,
+    )
+    store = ConsumerStore(settings.inbox_path)
+    runtime = DecisionAgentRuntime(settings)
+    runtime._store = store
+    runtime._state.store = store
+    packet = {
+        "sosa:hasSimpleResult": 0.55,
+        "sosa:resultTime": datetime.now(UTC).isoformat(),
+        "eirvah:quality": "good",
+        "eirvah:unit": "m/s",
+        "eirvah:correlationId": generate_correlation_id(),
+        "eirvah:position": {
+            "producer": "modbus-test",
+            "epoch": 1,
+            "sequence": 1,
+            "boundary": "adapter",
+        },
+    }
+    runtime.observation(topic, packet, datetime.now(UTC))
+    plan = {**checks.profile(), "topics": {"speed": topic}, "fresh_modes": []}
+    credentials = {"username": "publisher", "password": "publisher-secret"}
+    clients = []
+
+    class Publisher:
+        def __init__(self, host, **kwargs):
+            clients.append(kwargs)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def publish(self, target, payload, **kwargs):
+            runtime.observation(target, json.loads(payload), datetime.now(UTC))
+
+    monkeypatch.setattr("aiomqtt.Client", Publisher)
+    args = {"profile": plan, "publisher": credentials, "initial": read(settings, plan["topics"])}
+    result = {"cases": [], "errors": []}
+    try:
+        await live(settings, args, result)
+
+        assert clients == [{"port": settings.mqtt_port, **credentials}]
+        assert [r["mode"] for r in result["cases"]] == [
+            "initial_unknown",
+            "accepted",
+            "aged_out",
+            "recovered",
+        ]
+        assert all(r["audit"]["serial"] > 1 for r in result["cases"])
+        assert all(
+            r["audit"]["correlation"] == r["input"]["eirvah:correlationId"] for r in result["cases"]
+        )
+        assert "publisher-secret" not in json.dumps(result)
+        assert "consumer-secret" not in json.dumps(result)
+        assert "active_case" not in result
+    finally:
+        store.close()

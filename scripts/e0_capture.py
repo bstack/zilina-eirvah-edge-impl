@@ -42,11 +42,23 @@ from pathlib import Path
 args=json.load(sys.stdin)
 begin=time.monotonic_ns()
 root=Path('/tmp/eirvah-execution-evidence')
-meta=json.loads((root/'current.json').read_text())
-path=(root/meta['journal_file']).resolve()
-assert path.is_relative_to(root.resolve())
+deadline=time.monotonic()+(90 if args.get("ready_only") else 10)
+while True:
+ try:
+  meta=json.loads((root/'current.json').read_text())
+  path=(root/meta['journal_file']).resolve()
+  assert path.is_relative_to(root.resolve())
+  journal=path.read_text()
+  break
+ except FileNotFoundError:
+  if time.monotonic() >= deadline:
+   raise RuntimeError('runtime execution journal not initialised') from None
+  time.sleep(0.1)
+if args.get("ready_only"):
+ print(json.dumps(dict(process_instance=meta["process_instance"],wait_s=(time.monotonic_ns()-begin)/1e9)))
+ sys.exit(0)
 rows=[]
-for line in path.read_text().splitlines():
+for line in journal.splitlines():
  try:r=json.loads(line)
  except ValueError:continue
  if args['after'] < r['record_seq'] <= meta['record_seq']:rows.append(r)
@@ -280,20 +292,32 @@ class Cluster:
         }
 
     def probe(self, pod: str, component: str, after: int) -> dict[str, Any]:
+        reader = self.target(component)
+        command = ("exec", "-i", pod.rsplit("|", 1)[-1], "--", "python", "-c", JOURNAL_PROBE)
+        ready = None
+        if after == 0:
+            # Container Ready can precede Python imports. Wait for the runtime's
+            # journal before starting the clock fence; never initialise it here.
+            ready = json.loads(
+                reader.run(
+                    *command,
+                    input=json.dumps({"component": component, "after": after, "ready_only": True}),
+                    timeout=100,
+                )
+            )
         before = clock_snapshot()
         remote = json.loads(
-            self.target(component).run(
-                "exec",
-                "-i",
-                pod.rsplit("|", 1)[-1],
-                "--",
-                "python",
-                "-c",
-                JOURNAL_PROBE,
-                input=json.dumps({"component": component, "after": after}),
-            )
+            reader.run(*command, input=json.dumps({"component": component, "after": after}))
         )
-        return {"client_before": before, "client_after": clock_snapshot(), "remote": remote}
+        result = {
+            "client_before": before,
+            "client_after": clock_snapshot(),
+            "remote": remote,
+            "journal_ready": ready,
+        }
+        if ready is not None and ready["process_instance"] != remote["process_instance"]:
+            raise ValueError("Runtime execution process changed during initial capture")
+        return result
 
     def native(self, target: str) -> dict[str, Any]:
         # Protocol clients run on the capture host through authenticated loopback
