@@ -36,15 +36,38 @@ from two_cluster_deployment import (
 KEY = "local-test-ingress-key-at-least-32-bytes"
 
 
-def test_forwarded_request_uses_broker_identity_instead_of_claimed_requester():
+async def test_forwarded_request_uses_broker_identity_instead_of_claimed_requester():
     command = build_command("temperature", "set", 24)
     command = command.model_copy(update={"requester": "forged"})
 
     envelope = authenticate_request(command.model_dump_json().encode(), "experiment-driver", KEY)
-    verified = verify_request(envelope.model_dump_json().encode(), KEY)
+    verified = await verify_request(envelope.model_dump_json().encode(), KEY)
 
     assert verified.requester == "experiment-driver"
     assert verified.correlation_id == command.correlation_id
+
+
+async def test_forwarded_request_with_three_millisecond_clock_offset_is_verified(monkeypatch):
+    from eirvah_contracts import authorization
+
+    receiver_now = datetime.now(UTC)
+    issuer_now = receiver_now + timedelta(milliseconds=3)
+    command = build_command("temperature", "set", 24)
+    monkeypatch.setattr(authorization, "current_time", lambda: issuer_now)
+    envelope = authenticate_request(command.model_dump_json().encode(), "experiment-driver", KEY)
+    clock = SimpleNamespace(now=receiver_now)
+    monkeypatch.setattr(authorization, "current_time", lambda: clock.now)
+
+    async def catch_up(seconds):
+        clock.now += timedelta(seconds=seconds)
+
+    sleep = AsyncMock(side_effect=catch_up)
+    monkeypatch.setattr(authorization.asyncio, "sleep", sleep)
+
+    verified = await verify_request(envelope.model_dump_json().encode(), KEY)
+
+    assert verified == command
+    sleep.assert_awaited_once_with(0.003)
 
 
 @pytest.mark.parametrize("identity", [None, "broker-link", "unknown"])
@@ -55,23 +78,23 @@ def test_untrusted_edge_publishers_cannot_acquire_ingress_evidence(identity):
         authenticate_request(command.model_dump_json().encode(), identity, KEY)
 
 
-def test_tampering_with_forwarded_payload_is_detected():
+async def test_tampering_with_forwarded_payload_is_detected():
     command = build_command("temperature", "set", 24)
     envelope = authenticate_request(command.model_dump_json().encode(), "experiment-driver", KEY)
     changed = json.loads(envelope.model_dump_json())
     changed["payload"]["command"]["requested_value"] = 27
 
     with pytest.raises(ValueError, match="mismatch"):
-        verify_request(json.dumps(changed).encode(), KEY)
+        await verify_request(json.dumps(changed).encode(), KEY)
 
 
-def test_expired_request_retains_its_identity_for_explicit_validator_refusal():
+async def test_expired_request_retains_its_identity_for_explicit_validator_refusal():
     command = build_command("temperature", "set", 24).model_copy(
         update={"deadline": datetime.now(UTC) - timedelta(seconds=1)}
     )
 
     envelope = authenticate_request(command.model_dump_json().encode(), "experiment-driver", KEY)
-    verified = verify_request(envelope.model_dump_json().encode(), KEY)
+    verified = await verify_request(envelope.model_dump_json().encode(), KEY)
 
     assert verified.deadline == command.deadline
     assert verified.correlation_id == command.correlation_id

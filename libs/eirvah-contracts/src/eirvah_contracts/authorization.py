@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -11,6 +12,17 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from eirvah_contracts.actuation import ActuationRequest, SignedEvidence
+
+# Maximum requested catch-up sleep, not an extension of a signed command deadline.
+MAX_EVIDENCE_CLOCK_WAIT_S = 0.050
+
+
+class EvidenceNotYetValid(ValueError):
+    """Authenticated evidence is ahead of this receiver's current clock."""
+
+    def __init__(self, ahead_s: float) -> None:
+        super().__init__("authenticated evidence timestamp is ahead of receiver clock")
+        self.ahead_s = ahead_s
 
 
 class AuthenticatedRequest(BaseModel):
@@ -111,12 +123,35 @@ def verify_evidence(
         raise ValueError("approved command mismatch")
     if not hmac.compare_digest(evidence.signature, _signature(evidence, key)):
         raise ValueError("invalid command authentication")
-    if (
-        command.deadline is None
-        or (not allow_expired and at > command.deadline)
-        or evidence.issued_at > at
-    ):
-        raise ValueError("command expired or evidence time invalid")
+    if command.deadline is None or (not allow_expired and at > command.deadline):
+        raise ValueError("command expired")
+    if evidence.issued_at > at:
+        raise EvidenceNotYetValid((evidence.issued_at - at).total_seconds())
+
+
+async def verify_evidence_when_current(
+    command: ActuationRequest,
+    evidence: SignedEvidence,
+    key: str,
+    purpose: Literal["ingress", "approval"],
+    writer: str,
+    *,
+    allow_expired: bool = False,
+) -> None:
+    """Wait once for a small clock offset, then repeat strict verification.
+
+    Only already-authenticated evidence can request this bounded sleep. A clock
+    step backwards or a deadline crossed while waiting still causes refusal.
+    Callers immediately before native I/O continue to use verify_evidence.
+    """
+    try:
+        verify_evidence(command, evidence, key, purpose, writer, allow_expired=allow_expired)
+        return
+    except EvidenceNotYetValid as exc:
+        if exc.ahead_s > MAX_EVIDENCE_CLOCK_WAIT_S:
+            raise
+        await asyncio.sleep(exc.ahead_s)
+    verify_evidence(command, evidence, key, purpose, writer, allow_expired=allow_expired)
 
 
 def evidence_fingerprint(evidence: SignedEvidence) -> str:

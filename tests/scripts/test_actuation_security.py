@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -395,3 +396,50 @@ def test_permission_refresh_preserves_keys_passwords_and_unrelated_fields() -> N
     refreshed = json.loads(base64.b64decode(secret["data"]["definitions.json"]))
     assert refreshed["users"] == definitions["users"]
     assert not refresh_permissions(secret)
+
+
+@pytest.mark.parametrize("expires_during_wait", [False, True])
+async def test_writer_clock_catchup_preserves_final_expiry_guard(
+    monkeypatch, tmp_path, expires_during_wait
+):
+    from actuation_signal_publisher.config import SignalPublisherSettings
+    from actuation_signal_publisher.service import SignalPublisherWorker
+    from eirvah_contracts import authorization
+    from eirvah_contracts.authorization import ApprovedWriteRequest
+
+    command = build_command("capper", "speed", 1200)
+    issued_at = datetime.now(UTC)
+    clock = SimpleNamespace(now=issued_at)
+    monkeypatch.setattr(authorization, "current_time", lambda: clock.now)
+    approval = authorization.sign_approval(command, KEY, WRITER)
+    clock.now -= timedelta(milliseconds=3)
+
+    async def catch_up(seconds):
+        clock.now = (
+            command.deadline + timedelta(microseconds=1) if expires_during_wait else issued_at
+        )
+
+    sleep = AsyncMock(side_effect=catch_up)
+    monkeypatch.setattr(authorization.asyncio, "sleep", sleep)
+    payload = ApprovedWriteRequest(command=command, approval=approval).model_dump(mode="json")
+    envelope = NATSEnvelope(correlation_id=command.correlation_id, payload=payload)
+    msg = MagicMock(data=envelope.model_dump_json().encode(), respond=AsyncMock())
+
+    async def native(target, value, *, before_write):
+        before_write()
+
+    write = AsyncMock(side_effect=native)
+    with patch("actuation_signal_publisher.service.make_counter"):
+        worker = SignalPublisherWorker(
+            SignalPublisherSettings(approval_key=KEY),
+            ledger=CommandLedger(tmp_path / "clock-commands.sqlite3"),
+        )
+    worker._native_targets[command.target_uns_topic] = MagicMock()
+    monkeypatch.setattr("actuation_signal_publisher.service.write_native_value", write)
+
+    await worker._handle(msg)
+
+    reply = NATSEnvelope.model_validate_json(msg.respond.call_args.args[0])
+    assert reply.status == ("error" if expires_during_wait else "ok")
+    assert write.await_count == (0 if expires_during_wait else 1)
+    sleep.assert_awaited_once_with(0.003)

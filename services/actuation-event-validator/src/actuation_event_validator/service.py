@@ -18,7 +18,7 @@ from eirvah_contracts.authorization import (
     evidence_fingerprint,
     require_key,
     sign_approval,
-    verify_evidence,
+    verify_evidence_when_current,
 )
 from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_contracts.signals import SignalValueType
@@ -130,7 +130,7 @@ class ValidatorWorker:
             req = authenticated.command
             if req.correlation_id != correlation_id:
                 raise ValueError("command envelope identity mismatch")
-            verify_evidence(
+            await verify_evidence_when_current(
                 req,
                 authenticated.identity,
                 self._settings.ingress_key.get_secret_value(),

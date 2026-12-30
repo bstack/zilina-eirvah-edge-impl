@@ -25,7 +25,7 @@ from eirvah_contracts.authorization import (
     AuthenticatedRequest,
     require_key,
     sign_ingress,
-    verify_evidence,
+    verify_evidence_when_current,
 )
 from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_observability.execution import record_command
@@ -61,13 +61,13 @@ def authenticate_request(body: bytes, user_id: str | None, key: str) -> NATSEnve
     )
 
 
-def verify_request(body: bytes, key: str) -> ActuationRequest:
+async def verify_request(body: bytes, key: str) -> ActuationRequest:
     envelope = NATSEnvelope.model_validate_json(body)
     authenticated = AuthenticatedRequest.model_validate(envelope.payload)
     if envelope.correlation_id != authenticated.command.correlation_id:
         raise ValueError("forwarded identity mismatch")
     # Expired requests still reach the validator for an explicit refusal outcome.
-    verify_evidence(
+    await verify_evidence_when_current(
         authenticated.command, authenticated.identity, key, "ingress", "", allow_expired=True
     )
     return authenticated.command
@@ -157,7 +157,7 @@ class BrokerLink:
         try:
             if message.user_id != "broker-link":
                 raise ValueError("untrusted forwarding account")
-            command = verify_request(message.body, self.key)
+            command = await verify_request(message.body, self.key)
         except (ValueError, TypeError) as exc:
             await message.reject(requeue=False)
             self.handled.labels(flow="request", outcome="refused").inc()

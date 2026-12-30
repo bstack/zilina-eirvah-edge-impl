@@ -22,6 +22,7 @@ from eirvah_contracts.authorization import (
     evidence_fingerprint,
     require_key,
     verify_evidence,
+    verify_evidence_when_current,
 )
 from eirvah_contracts.envelope import EnvelopeError, NATSEnvelope, response_correlation_id
 from eirvah_observability.execution import record_command
@@ -162,7 +163,7 @@ class SignalPublisherWorker:
                 raise ValueError("command envelope identity mismatch")
             key = self._settings.approval_key.get_secret_value()
             # Expired evidence may retrieve a retained result, never initiate another write.
-            verify_evidence(
+            await verify_evidence_when_current(
                 req,
                 approved.approval,
                 key,
