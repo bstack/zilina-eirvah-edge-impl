@@ -19,6 +19,8 @@ The separate [targeted calibration configuration](azure-targeted-calibration.md)
 
 ## What still blocks formal collection
 
+The [post-calibration D3 protocol review](d3-formal-protocol-review.md) now records the selected E1 rates (125/375/750/1,125), the separate 5/s E2 workload and the confirmed ten-minute formal measurement window. Its separate v4 profile remains ready for freeze review; the original draft and historical reports below are retained.
+
 The [30 December qualification review and targeted calibration plan](d3-targeted-calibration-plan.md) supersedes the earlier pending-engineering status. The completed D3 deployment produced ready E0 evidence and a valid, accepted HPA-only capture after the driver repair. Eight short steady captures remain diagnostics because they do not establish the five-minute backlog criterion.
 
 Formal collection is still deliberately blocked: the profile is a draft, common rates and prospective analysis are unset, and a reviewed source-matched qualification record and actual-deployment E0 bundle are required. The [offline memory review](azure-capture-memory.md) now supports a finite 1,000,000 measured-ID allowance, with separate warmup and command bounds. It resolves the record-memory prerequisite for the proposed calibration rates; deployment qualification, common-rate selection and profile approval remain outstanding. Scientific acceptance thresholds are unchanged.

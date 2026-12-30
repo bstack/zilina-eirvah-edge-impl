@@ -781,3 +781,45 @@ def test_streamed_json_preserves_format_and_strict_values(tmp_path, monkeypatch)
     assert read(path) == value
     with pytest.raises(ValueError):
         write(tmp_path / "nonfinite.json", {"value": float("nan")})
+
+
+def test_formal_e2_uses_its_calibrated_rate_without_changing_e1(setup):
+    profile, config, *_ = setup
+    profile["run_design"].update(steady_rates=[125, 375, 750, 1125], e2_nominal_rate=5)
+
+    plan = make_plan(profile, config, local=True)
+    requests = [request_for(plan, case, profile, config, "rate-check") for case in plan["cases"]]
+
+    assert {r["case"]["rate"] for r in requests if r["case"]["family"] == "fixed"} == {
+        125,
+        375,
+        750,
+        1125,
+    }
+    e2 = [r for r in requests if r["case"]["family"] == "e2"]
+    assert len(e2) == 8
+    assert all(r["case"]["rate"] == 5 and r["expected_counts"]["data"] == 1500 for r in e2)
+    assert {(r["case"]["variant"], r["case"]["workload"]) for r in e2} == {
+        (variant, phase)
+        for variant in ("canonical", "source_specific")
+        for phase in ("before", "after")
+    }
+
+
+@pytest.mark.parametrize("rate", [0, -1, True, float("nan"), "5"])
+def test_invalid_explicit_e2_rate_is_refused(setup, rate):
+    profile, config, *_ = setup
+    profile["run_design"]["e2_nominal_rate"] = rate
+
+    with pytest.raises(ValueError, match="E2 nominal rate"):
+        make_plan(profile, config, local=True)
+
+
+def test_frozen_profile_without_explicit_e2_calibration_is_blocked(setup):
+    profile, config, *_ = setup
+    profile["status"] = "frozen"
+    profile["run_design"].pop("e2_nominal_rate", None)
+
+    plan = make_plan(profile, config, local=True)
+
+    assert "A separately calibrated E2 nominal rate is required" in plan["execution_blockers"]

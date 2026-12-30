@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "scope": "D3 engineering calibration rate selection",
+  "formal_results": false,
+  "status": "rates_selected_for_prospective_protocol_review",
+  "source_summary_sha256": "78ac03591ba123025d551c1162b04a0983d19978768ef7da7bdc318c3614bb79",
+  "evidence_archive_sha256": "255a6ab4177d439fa8badb5d0b091b959ffbd00c0e650e1d2c18df6ce71ea195",
+  "cases": [
+    {
+      "id": "cal-01-fixed-one-500",
+      "family": "fixed",
+      "variant": "one",
+      "rate": 500,
+      "measurement_s": 600,
+      "validity": "valid",
+      "acceptance": "pass",
+      "data_completed": 300000,
+      "data_planned": 300000,
+      "command_completed": 600,
+      "command_planned": 600,
+      "failed_checks": []
+    },
+    {
+      "id": "cal-02-fixed-one-1000",
+      "family": "fixed",
+      "variant": "one",
+      "rate": 1000,
+      "measurement_s": 600,
+      "validity": "valid",
+      "acceptance": "fail",
+      "data_completed": 48384,
+      "data_planned": 600000,
+      "command_completed": 600,
+      "command_planned": 600,
+      "failed_checks": [
+        "data_completion",
+        "backlog_growth",
+        "backlog_trend"
+      ]
+    },
+    {
+      "id": "cal-03-fixed-one-750",
+      "family": "fixed",
+      "variant": "one",
+      "rate": 750,
+      "measurement_s": 300,
+      "validity": "valid",
+      "acceptance": "fail",
+      "data_completed": 225000,
+      "data_planned": 225000,
+      "command_completed": 300,
+      "command_planned": 300,
+      "failed_checks": [
+        "backlog_growth",
+        "backlog_trend"
+      ]
+    },
+    {
+      "id": "cal-04-fixed-three-1125",
+      "family": "fixed",
+      "variant": "three",
+      "rate": 1125,
+      "measurement_s": 300,
+      "validity": "valid",
+      "acceptance": "pass",
+      "data_completed": 337500,
+      "data_planned": 337500,
+      "command_completed": 300,
+      "command_planned": 300,
+      "failed_checks": []
+    },
+    {
+      "id": "cal-05-e2-canonical-5",
+      "family": "e2",
+      "variant": "canonical",
+      "rate": 5,
+      "measurement_s": 300,
+      "validity": "valid",
+      "acceptance": "pass",
+      "data_completed": 1500,
+      "data_planned": 1500,
+      "command_completed": 300,
+      "command_planned": 300,
+      "failed_checks": []
+    },
+    {
+      "id": "cal-06-e2-source_specific-5",
+      "family": "e2",
+      "variant": "source_specific",
+      "rate": 5,
+      "measurement_s": 300,
+      "validity": "valid",
+      "acceptance": "pass",
+      "data_completed": 1500,
+      "data_planned": 1500,
+      "command_completed": 300,
+      "command_planned": 300,
+      "failed_checks": []
+    }
+  ],
+  "selected_e1_rates": [
+    125,
+    375,
+    750,
+    1125
+  ],
+  "selected_e2_nominal_rate": 5,
+  "selection_basis": "500/s lower pass and 750/s upper budget miss; low points are 25% and 75% of 500/s. The high point is 1.5 times 750/s and passed the three-replica engineering check.",
+  "limitations": [
+    "Only the 500/s and 1000/s measurements used 600 seconds. Later captures used 300 seconds; drain was shortened from 180 to 60 seconds. This is exploratory rate selection, not a common-duration capacity estimate.",
+    "The highest three-replica point passed: its maximum capacity is not bracketed. The formal capacity estimator may report unknown; report that bound without inventing a maximum or adding favourable rates after seeing results.",
+    "E2 calibration covers before-addition workloads only. Formal before/after source-addition comparisons remain to be collected.",
+    "Calibration data are excluded from formal pooling. The earlier journal-overflow attempt remains excluded as incomplete evidence."
+  ],
+  "e0_expected_matched": 204,
+  "cleanup_confirmed": true
+}

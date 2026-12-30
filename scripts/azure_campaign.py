@@ -138,6 +138,11 @@ def make_plan(profile, config, local=False):
         raise ValueError("Unsupported approved analysis contract")
     if type(config["seed"]) is not int:
         raise ValueError("A reproducible integer campaign seed is required")
+    e2_rate = design.get("e2_nominal_rate")
+    if e2_rate is not None:
+        number(e2_rate, "E2 nominal rate", 0.000001)
+    elif profile["status"] == "frozen":
+        blockers.append("A separately calibrated E2 nominal rate is required")
     cases = []
     if rates:
         for block in range(1, blocks + 1):
@@ -156,7 +161,7 @@ def make_plan(profile, config, local=False):
             cells += [("isolation", v, rates[-2], "mixed") for v in order(("shared", "separate"))]
             # Source addition always follows the before condition, including reversed blocks.
             cells += [
-                ("e2", v, rates[1], phase)
+                ("e2", v, e2_rate if e2_rate is not None else rates[1], phase)
                 for v in order(("canonical", "source_specific"))
                 for phase in ("before", "after")
             ]

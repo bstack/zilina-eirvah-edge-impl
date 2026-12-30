@@ -40,7 +40,7 @@
   },
   "adapter_registration": {
     "path": "config/experiments/azure-capture-calibration/adapter.json",
-    "sha256": "79c32e4c2f4ac4d6294ef3b55416231a838e6174da0918cf95de23ff1f85fc79"
+    "sha256": "b17241926708ad5f72a4683b2382fb26370919e0c3c4595b4934d3e19233984d"
   },
   "e0_policy": {
     "path": "config/architecture/campaign-e0.json",
