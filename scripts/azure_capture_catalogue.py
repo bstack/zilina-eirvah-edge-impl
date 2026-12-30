@@ -31,6 +31,7 @@ def registration(output, *, refresh_pending=False):
         ROOT / "scripts" / name
         for name in (
             "azure_capture.py",
+            "azure_writer_reset.py",
             "azure_capture_fixture.py",
             "azure_capture_worker.py",
             "azure_capture_semantics.py",

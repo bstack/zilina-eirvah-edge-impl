@@ -20,6 +20,7 @@ from asyncua import Client as UaClient
 from azure_campaign import BINDINGS, digest, read, write
 from azure_capture_fixture import Fixtures
 from azure_capture_semantics import assets
+from azure_writer_reset import reset_writer
 from control import build_command, send
 from d3_pilot import configuration, preflight
 from d3_pilot_resources import sample_binding
@@ -762,6 +763,7 @@ def action(request, selected, output):
                 fixture.owned(zone)
             check_fixture_capacity(fixture, output)
             park_plant(request, output)
+            result["writer_reset"] = reset_writer(request, output / "writer-reset")
             reset_started = True
             fixture.prepare(images)
             result.update(reset="pass", history_preserved=True)

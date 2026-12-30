@@ -741,3 +741,53 @@ def test_data_record_allowance_does_not_authorise_a_million_native_commands(requ
     # Act / Assert.
     with pytest.raises(ValueError, match="720-command"):
         validate_request(request_data)
+
+
+@pytest.mark.parametrize("fail_reset", [False, True])
+def test_run_reset_archives_writer_before_fixture_preparation_and_blocks_on_failure(
+    request_data, tmp_path, monkeypatch, fail_reset
+):
+    import azure_capture
+
+    operations = []
+
+    class Fixture:
+        def __init__(self, request):
+            pass
+
+        def owned(self, zone):
+            return False
+
+        def prepare(self, images):
+            operations.append("prepare")
+
+        def remove(self):
+            operations.append("remove")
+
+    def reset(request, output):
+        operations.append("writer-reset")
+        if fail_reset:
+            raise ValueError("ledger not preserved")
+        return {"status": "pass", "ledger_preserved": True, "fresh_journal": True}
+
+    monkeypatch.setattr(azure_capture, "Fixtures", Fixture)
+    monkeypatch.setattr(azure_capture, "preflight", lambda *a: {})
+    monkeypatch.setattr(
+        azure_capture,
+        "images_from_deployment",
+        lambda *a: {"application": "r/app@sha256:" + "a" * 64, "nats": "r/nats@sha256:" + "a" * 64},
+    )
+    monkeypatch.setattr(azure_capture, "check_fixture_capacity", lambda *a: {})
+    monkeypatch.setattr(azure_capture, "park_plant", lambda *a: operations.append("park"))
+    monkeypatch.setattr(azure_capture, "reset_writer", reset)
+
+    if fail_reset:
+        with pytest.raises(ValueError, match="ledger not preserved"):
+            azure_capture.action(request_data, "reset", tmp_path)
+    else:
+        azure_capture.action(request_data, "reset", tmp_path)
+
+    receipt = read(tmp_path / "evidence.json")
+    assert operations == ["park", "writer-reset"] + ([] if fail_reset else ["prepare"])
+    assert receipt["cleanup_confirmed"] is (not fail_reset)
+    assert (receipt.get("reset") == "pass") is (not fail_reset)
