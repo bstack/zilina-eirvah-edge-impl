@@ -1,15 +1,15 @@
 # D3 application image publication
 
-The experimental application image has been built and published to GitHub Container Registry. No Azure resource or application deployment was performed.
+The experimental application image was rebuilt from the reviewed E1/pilot-repair source and published to GitHub Container Registry on 30 December 2026. No Azure resource or application deployment was performed.
 
 | Item | Recorded value |
 | --- | --- |
-| Application source | `b96c719db3936348fd43816b8b0814e40e9126f4` |
+| Application source | `dbfe2fefeff8b4dd70def875701bd293ca4facc2` |
 | Platform | `linux/amd64` |
-| Immutable image | `ghcr.io/bstack/zilina-eirvah-edge-impl@sha256:002e20eb742d1d5a1af156321f674257248757807f845b5e2039ba2557506bb6` |
-| Version tag | `ghcr.io/bstack/zilina-eirvah-edge-impl:sha-b96c719db3936348fd43816b8b0814e40e9126f4` |
+| Immutable image | `ghcr.io/bstack/zilina-eirvah-edge-impl@sha256:e5994c9a5d5ec399dd0be0f65d4ab6c42dc68ce5b018c2aca050e265d66f9a66` |
+| Version tag | `ghcr.io/bstack/zilina-eirvah-edge-impl:sha-dbfe2fefeff8b4dd70def875701bd293ca4facc2` |
 | Python base | `docker.io/library/python:3.12-slim@sha256:c0f2c86bffc717a7b42cb53ff6022ff5f51f25f355ef496fca4b06b316e78fcd` |
-| Publication | [Successful GitHub Actions run](https://github.com/bstack/zilina-eirvah-edge-impl/actions/runs/51566805797) |
+| Publication | [Successful GitHub Actions run](https://github.com/bstack/zilina-eirvah-edge-impl/actions/runs/52735342307) |
 | Image catalogue | `C:/research-private/eirvah/d3/images.json` |
 | Catalogue/build provenance | `C:/research-private/eirvah/d3/images.provenance.json` |
 
@@ -17,13 +17,13 @@ The catalogue contains all eight required entries. Our application is hosted on 
 
 ## Checks completed
 
-- Local build from a tracked-source archive, the recorded Python base digest and `uv.lock`.
-- Local and GitHub-runner smoke checks for all 15 service entrypoints and native S7 support, with container networking disabled.
+- GitHub Actions build from a tracked-source archive, the recorded Python base digest and `uv.lock`; no local rebuild was substituted for the published artifact.
+- Local and GitHub-runner smoke checks for all 15 service entrypoints and native S7 support, with container networking disabled. Local verification also matched all 157 archived runtime source/lock files to exact bytes in the published image and checked its OCI source-revision label.
 - Successful GHCR publication with source, lock-file and Dockerfile provenance retained.
-- Anonymous full pull of the published digest using an empty Docker credential configuration, followed by the same offline smoke check on that exact image. No GHCR pull secret is needed for this published image.
+- Anonymous full pull of the published digest using an empty Docker credential configuration, followed by the same offline smoke check on that exact image. No GHCR pull secret is needed for this published image. The private catalogue now selects its fixed digest; the previous catalogue/provenance pair was preserved under `C:/research-private/eirvah/d3/image-catalogue-history/`.
 - Offline D3 rendering with the actual catalogue: 18 edge and 10 cloud Deployments; every container uses a catalogue digest. No Kubernetes API request or manifest apply was made.
 
-Raw local records are under `results/image-publication/b96c719/` and are excluded from Git. The private provenance records the seven upstream references and resolution time. Registry access from actual Azure nodes remains a pilot check. The published digest is the experiment artifact; a later rebuild is not assumed to produce identical bytes.
+Raw local records are under `results/image-publication/dbfe2fe/` and are excluded from Git. The private provenance records the seven upstream references and resolution time. The seven upstream image references were retained unchanged, with their original resolution timestamps. Registry access from actual Azure nodes and deployment qualification of this revision remain rehearsal checks. The published digest is the experiment artifact; a later rebuild is not assumed to produce identical bytes.
 
 ## Publishing another application revision
 
