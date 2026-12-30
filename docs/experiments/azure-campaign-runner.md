@@ -13,6 +13,10 @@ The campaign runner is separate from Terraform and application deployment. It op
 
 A valid capture can miss a performance budget. Such a run is retained as `completed_with_budget_misses`, rather than discarded or retried until it passes. Safety violations and invalid measurements stop further cases. Missing evidence remains invalid/unknown.
 
+## Targeted calibration
+
+The separate [targeted calibration configuration](azure-targeted-calibration.md) uses the existing reset/capture/E0/export lifecycle while selecting at most six engineering captures. It does not require freezing the draft profile before choosing rates. Calibration reports are explicitly excluded from formal pooling; all formal gates below remain in force.
+
 ## What still blocks formal collection
 
 The [30 December qualification review and targeted calibration plan](d3-targeted-calibration-plan.md) supersedes the earlier pending-engineering status. The completed D3 deployment produced ready E0 evidence and a valid, accepted HPA-only capture after the driver repair. Eight short steady captures remain diagnostics because they do not establish the five-minute backlog criterion.

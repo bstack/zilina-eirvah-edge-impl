@@ -2,7 +2,7 @@
 
 Status: offline preparation, 30 December 2026. **No Azure deployment or new spending is authorised.** The previous session finished, its evidence was exported and all Azure resources were removed.
 
-The [qualification review](../../config/experiments/d3-qualification-review-2026-12-30.json) records the source/evidence hashes and scope. The [calibration specification](../../config/experiments/d3-targeted-calibration-plan.json) is a planning document, not a configuration that the campaign runner can execute.
+The [qualification review](../../config/experiments/d3-qualification-review-2026-12-30.json) records the source/evidence hashes and scope. The [calibration specification](../../config/experiments/d3-targeted-calibration-plan.json) is a planning document, not a configuration that the campaign runner can execute. The [runnable configuration and commands](azure-targeted-calibration.md) now implement that plan with the existing campaign lifecycle; actual private session inputs and live evidence remain required.
 
 ## What the saved evidence establishes
 

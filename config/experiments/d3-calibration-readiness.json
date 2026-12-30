@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "kind": "targeted_calibration_readiness",
+  "status": "runnable_locally_tested_runtime_inputs_pending",
+  "scope": "offline_software_validation",
+  "azure_deployed": false,
+  "deployment_authorized": false,
+  "formal_ready": false,
+  "configuration": "config/experiments/d3-targeted-calibration.json",
+  "configuration_sha256": "ad2f46d0607fe72b6c59039d395abc5b450e319db7812f420adc839da077f974",
+  "baseline_commit": "441660fb776d438acd2c06c71fff7e04ce7df8f8",
+  "sources": {
+    "scripts/azure_calibration.py": "ebba07fbef60557003dadeaf0532a1a9a3bd41957c829366fb22b6d25126f2c6",
+    "scripts/azure_campaign.py": "e1cea21a40809430f7bf3f11c8c71e853712c4f8f103a3a891259e8da1139c18",
+    "scripts/azure_capture_catalogue.py": "7a5f911ff5ecbed35f00a658d04a1bc62bc5c7751d378660484f4a71138a651c"
+  },
+  "adapter_input_hashes_verified": 122,
+  "mandatory_e0_cases": 204,
+  "memory_compatibility": {
+    "historical_review": "config/experiments/azure-capture-memory-review.json",
+    "reader_writer_ast_unchanged": true,
+    "capture_and_memory_probe_sources_unchanged": true,
+    "raw_evidence_release_retained": true,
+    "campaign_source_change": "Calibration control/metadata and explicit formal-pooling exclusion; historical memory hashes are not relabelled as new measurements."
+  },
+  "validation": [
+    {
+      "tests": "calibration plus existing campaign/capture/capacity regression suite",
+      "passed": 152
+    },
+    {
+      "tests": "final calibration suite including explicit pooling rejection",
+      "passed": 25
+    },
+    {
+      "tests": "existing formal pooling regression subset",
+      "passed": 3
+    }
+  ],
+  "remaining_launch_inputs": [
+    "Fresh Azure account/quota/VM/SSH/plan checks and explicit session authorization",
+    "Prepared D3 Linux driver and deployed D3 infrastructure",
+    "Compatible current deployment-bound E0 bundle",
+    "Actual absolute session deadlines and private lock/export configuration",
+    "External budget/teardown watchdog and verified off-VM export"
+  ],
+  "no_application_image_rebuild_required": true
+}

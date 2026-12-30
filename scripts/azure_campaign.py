@@ -77,6 +77,8 @@ def pinned_file(spec, root=ROOT):
 
 def make_plan(profile, config, local=False):
     validate_budgets(profile)
+    if config.get("purpose") == "targeted_calibration":
+        raise ValueError("Calibration configurations cannot run or pool as formal campaigns")
     if config["schema_version"] != "1.0" or config["scenario"] != "D3":
         raise ValueError("Only the D3 campaign contract is implemented")
     if config["bindings"] != BINDINGS:
@@ -355,7 +357,7 @@ def formal_preflight(config, driver_prefix):
     return {"driver": installed, "deployment": preflight(configuration(False))}
 
 
-def validate_adapter(config, local, root=ROOT):
+def validate_adapter(config, local, root=ROOT, *, calibration=False):
     adapter = config["adapter"]
     if adapter["scope"] != ("local_validation" if local else "azure_formal"):
         raise ValueError("Local/pilot adapters cannot produce formal evidence")
@@ -387,7 +389,10 @@ def validate_adapter(config, local, root=ROOT):
             raise ValueError("Mandatory cases require explicit expected pass/fail verdicts")
         review = read(pinned_file(adapter["qualification"], root))
         if (
-            review.get("status") != "qualified"
+            review.get("status")
+            not in (
+                {"qualified", "requires_deployment_qualification"} if calibration else {"qualified"}
+            )
             or review.get("scope") != "azure_formal"
             or review.get("entrypoint_sha256") != adapter["entrypoint"]["sha256"]
             or review.get("input_sha256") != digest(adapter["inputs"])
@@ -397,9 +402,25 @@ def validate_adapter(config, local, root=ROOT):
 
 
 def run_campaign(
-    profile, config, output, export, *, local=False, driver_prefix=None, blocks=None, root=ROOT
+    profile,
+    config,
+    output,
+    export,
+    *,
+    local=False,
+    driver_prefix=None,
+    blocks=None,
+    root=ROOT,
+    calibration=False,
 ):
-    plan = make_plan(profile, config, local)
+    if calibration:
+        import azure_calibration as calibration_run
+
+        if blocks:
+            raise ValueError("Calibration is not a formal block selection")
+        plan = calibration_run.make_plan(profile, config, local)
+    else:
+        plan = make_plan(profile, config, local)
     if plan["execution_blockers"] and not (
         local
         and all(
@@ -408,7 +429,7 @@ def run_campaign(
         )
     ):
         raise ValueError("Execution blocked: " + "; ".join(plan["execution_blockers"]))
-    adapter = validate_adapter(config, local, root)
+    adapter = validate_adapter(config, local, root, calibration=calibration)
     if adapter["control_timeout_s"] > profile["run_design"]["between_run_reset_allowance_s"]:
         raise ValueError("Reset allowance exceeds the protocol's declared bound")
     output, export = output.resolve(), export.resolve()
@@ -430,14 +451,12 @@ def run_campaign(
     if not selected:
         raise ValueError("No planned cases selected")
     maximum = number(config["max_session_s"], "session limit", 1)
-    needed = (
-        len(selected)
-        * (
-            sum(profile["run_design"][k] for k in ("warmup_s", "measurement_s", "drain_s"))
-            + 2 * adapter["control_timeout_s"]
-        )
-        + 3 * adapter["control_timeout_s"]
-    )
+    if calibration and not local:
+        maximum = calibration_run.remaining_seconds(config)
+    needed = (1 if calibration else len(selected)) * (
+        sum(profile["run_design"][k] for k in ("warmup_s", "measurement_s", "drain_s"))
+        + 2 * adapter["control_timeout_s"]
+    ) + 3 * adapter["control_timeout_s"]
     if (
         needed > maximum
         or maximum > profile["session_lifecycle"]["default_max_session_hours"] * 3600
@@ -462,7 +481,7 @@ def run_campaign(
         "cases": [],
         "parked": False,
         "cleanup_confirmed": True,
-        "formal_results": not local,
+        "formal_results": not local and not calibration,
         "selected_blocks": blocks,
         "effects": "not_yet_analysed",
     }
@@ -471,7 +490,23 @@ def run_campaign(
     write(output / "configuration.json", config)
     write(output / "plan.json", plan)
     mutated = False
-    request = request_for(plan, selected[0], profile, config, report["run_id"])
+
+    def make_request(case):
+        wire = (
+            {**config, "scope": "local_validation" if local else "azure_formal"}
+            if calibration
+            else config
+        )
+        value = request_for(plan, case, profile, wire, report["run_id"])
+        if calibration:
+            # Keep the existing adapter wire contract while marking purpose explicitly.
+            value.update(calibration_only=True, rehearsal_only=True)
+            value["request_sha256"] = digest(
+                {k: v for k, v in value.items() if k != "request_sha256"}
+            )
+        return value
+
+    request = make_request(plan["first_case"] if calibration else selected[0])
 
     def invoke(action, current, directory, allowance):
         remaining = maximum - (time.monotonic() - started)
@@ -520,8 +555,22 @@ def run_campaign(
                 or raw.get("request_sha256") != request["request_sha256"]
             ):
                 raise ValueError("E0 proof is not bound to this live preflight")
-        for case in selected:
-            request = request_for(plan, case, profile, config, report["run_id"])
+        sequence = (
+            calibration_run.cases(report["cases"], profile, config, local)
+            if calibration
+            else selected
+        )
+        for case in sequence:
+            request = make_request(case)
+            if calibration:
+                allowance = sum(request[k] for k in ("warmup_s", "measurement_s", "drain_s"))
+                # Preserve time for reset, capture overhead, assessment and parking.
+                if (
+                    maximum - (time.monotonic() - started)
+                    < allowance + 4 * adapter["control_timeout_s"]
+                ):
+                    report["calibration_cutoff_reached"] = True
+                    break
             case_dir = output / case["id"]
             case_dir.mkdir()
             mutated = True
@@ -543,6 +592,8 @@ def run_campaign(
             # Raw evidence is already saved by the adapter. Do not retain a previous
             # million-row capture while the next child captures/loads another one.
             del evidence
+            if calibration:
+                result.update(scope=plan["scope"], calibration_only=True, calibration_case=case)
             write(case_dir / "assessment.json", result)
             report["cases"].append(result)
             print(
@@ -584,9 +635,19 @@ def run_campaign(
             report["status"] = "cleanup_unconfirmed"
         from azure_campaign_analysis import analyse
 
-        report["effects"] = analyse(plan["cases"], report["cases"], profile, config["analysis"])
+        if calibration:
+            report["calibration"] = calibration_run.conclusion(report["cases"])
+            report["effects"] = {"status": "not_applicable", "reason": "calibration_only"}
+            if report["status"] in {"completed", "completed_with_budget_misses"}:
+                if report.get("calibration_cutoff_reached"):
+                    report["status"] = "calibration_incomplete"
+                elif report["calibration"]["status"] == "review_required":
+                    report["status"] = "completed_with_review_needed"
+        else:
+            report["effects"] = analyse(plan["cases"], report["cases"], profile, config["analysis"])
         report["formal_results"] = (
             not local
+            and not calibration
             and report["status"] in {"completed", "completed_with_budget_misses"}
             and report["cleanup_confirmed"]
         )
@@ -594,7 +655,8 @@ def run_campaign(
         report["coverage"] = {
             "selected": len(selected),
             "assessed": len(report["cases"]),
-            "full_campaign": len(selected) == len(plan["cases"])
+            "full_campaign": not calibration
+            and len(selected) == len(plan["cases"])
             and len(report["cases"]) == len(plan["cases"]),
         }
         write(output / "report.json", report)
@@ -647,7 +709,9 @@ def combine_runs(paths, profile, config):
             request = read(path)
             case = request["case"]
             if (
-                case["id"] in seen
+                request.get("calibration_only")
+                or request.get("rehearsal_only")
+                or case["id"] in seen
                 or expected_cases.get(case["id"]) != case
                 or request["config_sha256"] != digest(config)
                 or request["bindings"] != config["bindings"]

@@ -1,0 +1,11 @@
+{
+  "adapter_options": {
+    "e0_bundle": null
+  },
+  "lock_directory": "/var/lib/eirvah-study/campaign-locks",
+  "calibration_session": {
+    "started_at_utc": null,
+    "collection_deadline_utc": null,
+    "session_deadline_utc": null
+  }
+}

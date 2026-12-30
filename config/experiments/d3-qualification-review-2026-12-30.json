@@ -283,5 +283,11 @@
     "status": "CAL-BOOT-01 and CAL-READY-01 resolved locally; no new Azure evidence",
     "new_pending_adapter": "config/experiments/azure-capture-startup/adapter.json",
     "compatibility": "Existing broker-ready application event is reused; no service/image or scientific-budget changes. The driver preflight and bootstrap policy changed, so the new registration remains pending deployment qualification."
+  },
+  "offline_calibration_preparation": {
+    "review": "config/experiments/d3-calibration-readiness.json",
+    "configuration": "config/experiments/d3-targeted-calibration.json",
+    "status": "Runnable calibration locally tested; no Azure collection or profile freeze",
+    "new_pending_adapter": "config/experiments/azure-capture-calibration/adapter.json"
   }
 }

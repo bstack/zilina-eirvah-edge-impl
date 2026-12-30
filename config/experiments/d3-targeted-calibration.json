@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "scenario": "D3",
+  "purpose": "targeted_calibration",
+  "scope": "azure_calibration",
+  "seed": 20261230,
+  "max_session_s": 10800,
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d3-edge",
+      "namespace": "eirvah-d3-edge"
+    },
+    "cloud": {
+      "context": "eirvah-d3-cloud",
+      "namespace": "eirvah-d3-cloud"
+    }
+  },
+  "calibration": {
+    "maximum_captures": 6,
+    "maximum_fixed_one": 3,
+    "initial_rate": 500,
+    "second_if_pass": 1000,
+    "second_if_miss": 250,
+    "third_if_all_pass": 1500,
+    "rate_grid": 25,
+    "maximum_rate": 1600,
+    "e2_nominal_rate": 5
+  },
+  "profile": {
+    "path": "config/experiments/acceptance-criteria-azure-v3.draft.json",
+    "sha256": "9e0796651638157d091c12bbe449ac85ce3b6b95d5ff287394e9be8797c8a833"
+  },
+  "plan_reference": {
+    "path": "config/experiments/d3-targeted-calibration-plan.json",
+    "sha256": "9247ae3ee86775b4119b4a34f6c81cc3e80b6af1dc7c7ed1fcccb5becdac0fa8"
+  },
+  "runner": {
+    "path": "scripts/azure_calibration.py",
+    "sha256": "ebba07fbef60557003dadeaf0532a1a9a3bd41957c829366fb22b6d25126f2c6"
+  },
+  "adapter_registration": {
+    "path": "config/experiments/azure-capture-calibration/adapter.json",
+    "sha256": "7c7b27c5771bd557d43bedceaebf4eebdc23ef36863d0a7922ac516ad0a6a5c5"
+  },
+  "e0_policy": {
+    "path": "config/architecture/campaign-e0.json",
+    "sha256": "ca6872a050ffe67b1365483153d114556519e244cfec80b3055a13fd62bce6dc"
+  },
+  "conformance_reference": {
+    "path": "config/architecture/conformance-reference-v2.2.json",
+    "sha256": "d23d0bd559ea48c2bc215f918b1b9164a32447ff362aa3efa55e0bff2264fe6b"
+  }
+}

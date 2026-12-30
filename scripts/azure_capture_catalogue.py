@@ -36,6 +36,7 @@ def registration(output, *, refresh_pending=False):
             "azure_capture_semantics.py",
             "azure_capture_catalogue.py",
             "azure_campaign.py",
+            "azure_calibration.py",
             "azure_campaign_checks.py",
             "azure_campaign_analysis.py",
             "e1_processing.py",

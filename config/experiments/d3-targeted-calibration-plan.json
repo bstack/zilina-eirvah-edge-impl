@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "kind": "calibration_design_not_campaign_execution_config",
   "id": "d3-targeted-calibration-plan-2026-12-30",
-  "status": "proposed_offline_blocked_by_prerequisites",
+  "status": "runnable_calibration_prepared_lease_and_live_evidence_pending",
   "deployment_authorized": false,
   "source_commit_at_review": "11e2642ec6051619cd89587253d33b799d223212",
   "qualification_review": "config/experiments/d3-qualification-review-2026-12-30.json",
@@ -157,5 +157,6 @@
     "Formal 65 E1 and proposed 20 E2 runs",
     "D1/D2/OpenStack qualification",
     "Changing acceptance thresholds, scientific effects or approving the draft profile"
-  ]
+  ],
+  "runnable_configuration": "config/experiments/d3-targeted-calibration.json"
 }
