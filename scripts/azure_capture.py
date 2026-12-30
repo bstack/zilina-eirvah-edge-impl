@@ -656,9 +656,18 @@ def stop_workers(fixture):
         raise TimeoutError("Benchmark workers did not stop")
 
 
+def check_fixture_capacity(fixture, output):
+    report = fixture.capacity()
+    write(output / "fixture-capacity.json", report)
+    if report["status"] != "pass":
+        raise ValueError("Benchmark capacity preflight failed: " + report["reason"])
+    return report
+
+
 def action(request, selected, output):
     validate_request(request)
     fixture = Fixtures(request)
+    reset_started = False
     result = {
         "schema_version": "1.0",
         "scope": request["scope"],
@@ -674,6 +683,7 @@ def action(request, selected, output):
         rendered = documents(request, images)
         write(output / "fixture-plan.json", rendered)
         if selected == "preflight":
+            check_fixture_capacity(fixture, output)
             from campaign_e0 import provide, snapshot_live
 
             live = snapshot_live(request)
@@ -692,7 +702,9 @@ def action(request, selected, output):
         elif selected == "reset":
             for zone in ("edge", "cloud"):
                 fixture.owned(zone)
+            check_fixture_capacity(fixture, output)
             park_plant(request, output)
+            reset_started = True
             fixture.prepare(images)
             result.update(reset="pass", history_preserved=True)
         elif selected == "park":
@@ -760,7 +772,7 @@ def action(request, selected, output):
         if selected == "preflight":
             result["cleanup_confirmed"] = True
         # A partial reset is removed only after checking both namespace ownership boundaries.
-        if selected == "reset":
+        if selected == "reset" and reset_started:
             try:
                 fixture.remove()
                 result["cleanup_confirmed"] = True

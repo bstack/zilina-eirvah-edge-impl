@@ -60,18 +60,18 @@ variable "edge_worker_size" {
   type        = string
   default     = null
   validation {
-    condition     = var.edge_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6"], var.edge_worker_size)
-    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
+    condition     = var.edge_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6", "Standard_D4s_v6"], var.edge_worker_size)
+    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or D4s_v5/D4s_v6 (4 vCPU/16 GiB)."
   }
 }
 
 variable "cloud_worker_size" {
-  description = "Public workers default to D2s_v6 in D3 and D2s_v5 in D1/D2 (2 vCPU/8 GiB). Match resources within comparisons."
+  description = "Public workers default to D4s_v6 in D3 (4 vCPU/16 GiB) and D2s_v5 in D1/D2 (2 vCPU/8 GiB). Match resources within comparisons."
   type        = string
   default     = null
   validation {
-    condition     = var.cloud_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6"], var.cloud_worker_size)
-    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or explicitly revise the allocation to D4s_v5 (4/16)."
+    condition     = var.cloud_worker_size == null ? true : contains(["Standard_D4s_v5", "Standard_D2s_v5", "Standard_D2s_v6", "Standard_D4s_v6"], var.cloud_worker_size)
+    error_message = "Select D2s_v5 or D2s_v6 (2 vCPU/8 GiB), or D4s_v5/D4s_v6 (4 vCPU/16 GiB)."
   }
 }
 

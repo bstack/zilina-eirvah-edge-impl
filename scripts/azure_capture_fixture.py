@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from pathlib import Path
 
+from azure_capture_capacity import WORKER_RESOURCES, assess_capacity
 from azure_capture_semantics import assets
 from e0_capture import Cluster
 
@@ -109,7 +111,7 @@ def documents(request, images):
                         {"name": "cases", "mountPath": "/cases"},
                     ],
                     "resources": {
-                        "requests": {"cpu": "1" if role == "worker" else "100m", "memory": "512Mi"},
+                        "requests": {"cpu": "100m", "memory": "512Mi"},
                         "limits": {"cpu": "1", "memory": "1Gi"},
                     },
                 }
@@ -119,6 +121,7 @@ def documents(request, images):
                     {"name": "cases", "emptyDir": {}},
                 ]
                 if role == "worker":
+                    container["resources"] = copy.deepcopy(WORKER_RESOURCES)
                     container.update(
                         ports=[{"containerPort": 8080}],
                         readinessProbe={
@@ -156,6 +159,47 @@ def documents(request, images):
                     },
                 },
             }
+            if role == "worker":
+                deployment["spec"]["template"]["spec"]["affinity"] = {
+                    "nodeAffinity": {
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {"key": key, "operator": "DoesNotExist"}
+                                        for key in (
+                                            "node-role.kubernetes.io/control-plane",
+                                            "node-role.kubernetes.io/master",
+                                        )
+                                    ]
+                                    + [
+                                        {
+                                            "key": "kubernetes.io/os",
+                                            "operator": "In",
+                                            "values": ["linux"],
+                                        },
+                                        {
+                                            "key": "kubernetes.io/arch",
+                                            "operator": "In",
+                                            "values": ["amd64"],
+                                        },
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "podAntiAffinity": {
+                        "preferredDuringSchedulingIgnoredDuringExecution": [
+                            {
+                                "weight": 100,
+                                "podAffinityTerm": {
+                                    "topologyKey": "kubernetes.io/hostname",
+                                    "labelSelector": {"matchLabels": selector},
+                                },
+                            }
+                        ]
+                    },
+                }
             docs.append(deployment)
             ports = [4222] if role == "nats" else [8080] if role == "worker" else [4840, 5020, 1102]
             docs.append(
@@ -264,6 +308,21 @@ class Fixtures:
                 if self.owned(zone):
                     raise RuntimeError("Benchmark removal unconfirmed")
 
+    def capacity(self):
+        cluster = self.clusters["cloud"]
+        return assess_capacity(
+            json.loads(cluster.run("get", "nodes", "-o", "json"))["items"],
+            json.loads(cluster.run("get", "pods", "-A", "-o", "json"))["items"],
+            namespace=NAMES["cloud"],
+            owner=labels(self.request),
+        )
+
+    def require_capacity(self):
+        report = self.capacity()
+        if report["status"] != "pass":
+            raise ValueError("Benchmark capacity preflight failed: " + report["reason"])
+        return report
+
     def verify(self, images):
         expected = documents(self.request, images)
         for zone, docs in expected.items():
@@ -285,11 +344,16 @@ class Fixtures:
                 ):
                     raise ValueError("Fixture code/configuration drift")
                 if kind == "Deployment":
+                    if actual["spec"]["template"]["spec"].get("affinity") != document["spec"][
+                        "template"
+                    ]["spec"].get("affinity"):
+                        raise ValueError("Fixture scheduling drift")
                     desired = document["spec"]["template"]["spec"]["containers"][0]
                     observed = actual["spec"]["template"]["spec"]["containers"][0]
                     for field in ("image", "command", "args", "env", "volumeMounts", "resources"):
                         if observed.get(field) != desired.get(field):
                             raise ValueError("Fixture deployment drift")
+        self.require_capacity()
         return True
 
     def prepare(self, images):
@@ -297,6 +361,7 @@ class Fixtures:
         # Inspect both ownership boundaries before any mutation.
         for zone in self.clusters:
             self.owned(zone)
+        self.require_capacity()
         self.remove()
         for zone, resources in docs.items():
             self.clusters[zone].run(

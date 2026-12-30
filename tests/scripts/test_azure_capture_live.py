@@ -14,12 +14,14 @@ from pathlib import Path
 import nats
 import pytest
 from azure_capture import processing_span
+from azure_capture_capacity import WORKER_RESOURCES
 from azure_capture_semantics import assets
 from control import build_command
 from e1_rehearsal import context_jobs
 from e2_native import read_native, selected_cases
 from eirvah_contracts.envelope import NATSEnvelope
 from eirvah_contracts.ulid import generate_correlation_id
+from study_resources import quantity
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("EIRVAH_CAPTURE_LIVE") != "1", reason="Opt-in local Docker integration"
@@ -118,10 +120,6 @@ def test_native_protocols_and_worker_pools_over_real_nats(tmp_path, variant, mod
         common = [
             "--network",
             "container:" + broker,
-            "--cpus",
-            "1",
-            "--memory",
-            "1g",
             "--entrypoint",
             "python",
             "--mount",
@@ -130,13 +128,29 @@ def test_native_protocols_and_worker_pools_over_real_nats(tmp_path, variant, mod
         start(
             "source",
             image,
-            [*common, "--mount", f"type=bind,source={cases.resolve()},target=/cases"],
+            [
+                *common,
+                "--cpus",
+                "1",
+                "--memory",
+                "1g",
+                "--memory-swap",
+                "1g",
+                "--mount",
+                f"type=bind,source={cases.resolve()},target=/cases",
+            ],
         )
-        start(
+        worker = start(
             "worker",
             image,
             [
                 *common,
+                "--cpus",
+                str(quantity(WORKER_RESOURCES["limits"]["cpu"], "cpu")),
+                "--memory",
+                str(int(quantity(WORKER_RESOURCES["limits"]["memory"], "memory"))),
+                "--memory-swap",
+                str(int(quantity(WORKER_RESOURCES["limits"]["memory"], "memory"))),
                 "--env",
                 "E1_MODE=" + mode,
                 "--env",
@@ -224,6 +238,27 @@ def test_native_protocols_and_worker_pools_over_real_nats(tmp_path, variant, mod
 
         asyncio.run(exercise())
         assert len(replies) == 3
+        runtime = json.loads(docker("inspect", worker).stdout)[0]
+        memory = docker(
+            "exec",
+            worker,
+            "sh",
+            "-c",
+            "cat /sys/fs/cgroup/memory.peak; cat /sys/fs/cgroup/memory.events",
+        ).stdout
+        receipt = {
+            "mode": mode,
+            "memory_observation": memory,
+            "cpu_nanocpus": runtime["HostConfig"]["NanoCpus"],
+            "memory_limit": runtime["HostConfig"]["Memory"],
+            "swap_limit": runtime["HostConfig"]["MemorySwap"],
+            "state": runtime["State"],
+        }
+        (tmp_path / "runtime-budget.json").write_text(json.dumps(receipt, indent=2))
+        assert runtime["State"]["Running"] and not runtime["State"]["OOMKilled"]
+        assert runtime["HostConfig"]["NanoCpus"] == 1_000_000_000
+        assert runtime["HostConfig"]["Memory"] == runtime["HostConfig"]["MemorySwap"] == 2 * 1024**3
+        assert "oom_kill 0" in memory
     finally:
         (tmp_path / "raw-results.json").write_text(json.dumps(replies, indent=2))
         cleanup(containers, owner, tmp_path)

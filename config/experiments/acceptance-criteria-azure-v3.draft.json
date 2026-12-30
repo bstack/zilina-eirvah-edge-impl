@@ -53,21 +53,25 @@
     "D3": {
       "azure_billed_vms": 7,
       "openstack_guest_vms": 0,
-      "azure_vcpu": 14,
-      "azure_ram_gib": 56,
+      "azure_vcpu": 18,
+      "azure_ram_gib": 72,
       "fs_v2_vcpu": 0,
       "ds_v5_vcpu": 0,
       "es_v5_vcpu": 0,
-      "compute_per_hour": 0.749,
+      "compute_per_hour": 0.963,
       "disk_estimate_per_hour": 0.10765808219178083,
       "public_ip_per_hour": 0.035,
-      "total_estimate_per_hour": 0.8916580821917808,
+      "total_estimate_per_hour": 1.1056580821917807,
       "scheduled_minutes": 2375,
       "region": "swedencentral",
-      "ds_v6_vcpu": 14,
+      "ds_v6_vcpu": 18,
       "accelerated_networking": true,
       "disk_controller_type": "NVMe",
-      "vm_size": "Standard_D2s_v6"
+      "vm_size": "Five Standard_D2s_v6 plus two Standard_D4s_v6 cloud workers",
+      "vm_sizes": {
+        "Standard_D2s_v6": 5,
+        "Standard_D4s_v6": 2
+      }
     }
   },
   "proposed_acceptance": {
@@ -136,17 +140,18 @@
     "between_sessions": "Export evidence and destroy or deallocate; retained disks/IPs keep billing. Never clear ledgers within a recovery test to manufacture a pass."
   },
   "stage_budget_usd": {
-    "scenario_sessions_estimate": 71.89278401826485,
+    "scenario_sessions_estimate": 80.36361735159817,
     "between_session_disk_ip_estimate": 7.157939726027397,
     "additional_storage_network_rounding_allowance": 10.0,
-    "operating_estimate_before_tax": 89.05072374429224,
+    "operating_estimate_before_tax": 97.52155707762556,
     "contingency_reserve": 50.0,
-    "operating_plus_reserve": 139.05072374429224,
-    "uncommitted_headroom_to_ceiling": 60.94927625570776,
+    "operating_plus_reserve": 147.52155707762557,
+    "uncommitted_headroom_to_ceiling": 52.47844292237443,
     "total_spending_ceiling": 200.0,
     "status": "Mixed-date planning total only: D3 repriced for Sweden Central; D1/D2 carry unverified historical North Europe quotes."
   },
   "not_yet_verified": [
+    "18 regional and DSv6-family vCPUs and D4s_v6 eligibility/capacity in Sweden Central; previous 14-vCPU approval is insufficient; no new account quota check performed for this revision",
     "actual remaining credit and expiry; all costs here are USD, not an assumed EUR balance",
     "D1/D2 region, control/driver/OpenStack SKU eligibility, quotas, topology alignment and updated full-session prices; their old allocations remain planning-only",
     "Actual Sweden Central allocation capacity, protected connections, NVMe/accelerated-networking operation and target-host installation",
@@ -155,7 +160,7 @@
     "full multi-cluster orchestration, prospective capture capacity and unattended teardown",
     "billed rounding, retained resources, traffic, taxes and exchange rate"
   ],
-  "revision_date": "2026-12-29",
+  "revision_date": "2026-12-30",
   "schedule": {
     "status": "calculated_baseline_pending_pilot_not_an_executable_cloud_schedule",
     "run_window_minutes": 15,
@@ -168,7 +173,7 @@
         "minutes": 240,
         "activity": "First cloud pilot: deploy and smoke checks (90m), calibrate (120m), review/export/cleanup (30m)",
         "basis": "allowance",
-        "cost_usd": 3.566632328767123
+        "cost_usd": 4.422632328767123
       },
       {
         "id": "S02",
@@ -176,7 +181,7 @@
         "minutes": 360,
         "activity": "E0 suite (180m), E2 golden/semantic checks (60m), two source-addition tasks (90m), preflight/export/cleanup (30m)",
         "basis": "allowances; task effort is descriptive",
-        "cost_usd": 5.349948493150685
+        "cost_usd": 6.633948493150685
       },
       {
         "id": "S03",
@@ -186,7 +191,7 @@
         "basis": "calculated run windows plus allowances",
         "e1_runs": 13,
         "e2_runs": 4,
-        "cost_usd": 4.740648803652968
+        "cost_usd": 5.878415470319634
       },
       {
         "id": "S04",
@@ -196,7 +201,7 @@
         "basis": "calculated run windows plus allowances",
         "e1_runs": 13,
         "e2_runs": 4,
-        "cost_usd": 4.740648803652968
+        "cost_usd": 5.878415470319634
       },
       {
         "id": "S05",
@@ -206,7 +211,7 @@
         "basis": "calculated run windows plus allowances",
         "e1_runs": 13,
         "e2_runs": 4,
-        "cost_usd": 4.740648803652968
+        "cost_usd": 5.878415470319634
       },
       {
         "id": "S06",
@@ -216,7 +221,7 @@
         "basis": "calculated run windows plus allowances",
         "e1_runs": 13,
         "e2_runs": 4,
-        "cost_usd": 4.740648803652968
+        "cost_usd": 5.878415470319634
       },
       {
         "id": "S07",
@@ -226,7 +231,7 @@
         "basis": "calculated run windows plus allowances",
         "e1_runs": 13,
         "e2_runs": 4,
-        "cost_usd": 4.740648803652968
+        "cost_usd": 5.878415470319634
       },
       {
         "id": "S08",
@@ -234,7 +239,7 @@
         "minutes": 180,
         "activity": "Three E3 trials (135m), deployment checks and final export/cleanup (45m)",
         "basis": "trial windows plus allowance",
-        "cost_usd": 2.6749742465753426
+        "cost_usd": 3.3169742465753425
       },
       {
         "id": "S09",
@@ -289,7 +294,7 @@
     ],
     "scope": "Provisioned time includes stated setup/reset/export allowances. Compute is deallocated across two budgeted 16-hour checkpoints; retained disks/IPs are charged separately. E3 trials are 15m nominal + 15m fault/recovery + 15m restore/verification."
   },
-  "revision_scope": "D3 selected as seven D2s_v6 hosts in Sweden Central. D1/D2 retain historical North Europe planning allocations and quotes pending a separate availability/repricing revision.",
+  "revision_scope": "D3 cloud workers increase to two D4s_v6 VMs to retain one-vCPU benchmark replicas. Five other hosts stay D2s_v6. E1 pod memory is reserved at 2 GiB. Research effects, repetitions and durations remain draft and unchanged; D1/D2 historical allocations remain provisional.",
   "infrastructure": {
     "D1_D2_proposed": {
       "control_plane": {
@@ -334,30 +339,57 @@
     },
     "D3_selected": {
       "region": "swedencentral",
-      "vm_size": "Standard_D2s_v6",
+      "vm_size": "Five Standard_D2s_v6 plus two Standard_D4s_v6 cloud workers",
       "vm_count": 7,
-      "host": {
-        "vcpu": 2,
-        "ram_gib": 8,
-        "managed_os_disk_gib": 64,
-        "accelerated_networking": true,
-        "disk_controller_type": "NVMe",
-        "generation": 2,
-        "architecture": "x64"
-      },
-      "cluster": {
-        "control_planes": 1,
-        "workers": 2,
-        "vcpu": 6,
-        "ram_gib": 24
-      },
       "driver": {
         "separate_vm": true,
         "vcpu": 2,
         "ram_gib": 8
       },
       "ubuntu_urn": "Canonical:ubuntu-24_04-lts:server:24.04.202612220",
-      "main_performance_environment": "D3 direct Azure edge/public VM clusters; no nested OpenStack performance ranking"
+      "main_performance_environment": "D3 direct Azure edge/public VM clusters; no nested OpenStack performance ranking",
+      "vm_sizes": {
+        "Standard_D2s_v6": 5,
+        "Standard_D4s_v6": 2
+      },
+      "control_plane": {
+        "vcpu": 2,
+        "ram_gib": 8,
+        "vm_size": "Standard_D2s_v6"
+      },
+      "edge_cluster": {
+        "control_planes": 1,
+        "workers": 2,
+        "vcpu": 6,
+        "ram_gib": 24,
+        "worker_size": "Standard_D2s_v6"
+      },
+      "cloud_cluster": {
+        "control_planes": 1,
+        "workers": 2,
+        "vcpu": 10,
+        "ram_gib": 40,
+        "worker_size": "Standard_D4s_v6"
+      },
+      "host_common": {
+        "managed_os_disk_gib": 64,
+        "accelerated_networking": true,
+        "disk_controller_type": "NVMe",
+        "generation": 2,
+        "architecture": "x64"
+      },
+      "total": {
+        "vcpu": 18,
+        "ram_gib": 72
+      },
+      "benchmark_worker": {
+        "cpu_request": "1",
+        "cpu_limit": "1",
+        "memory_request": "2Gi",
+        "memory_limit": "2Gi",
+        "maximum_replicas": 3,
+        "control_plane_excluded": true
+      }
     }
   },
   "historical_north_europe_compute_hourly_usd": {
@@ -375,7 +407,7 @@
   },
   "historical_north_europe_retail_snapshot": "results/azure-planning/2026-12-20-reduced-schedule",
   "d3_retail_snapshot": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "region": "swedencentral",
     "currency": "USD",
     "source": "https://prices.azure.com/api/retail/prices",
@@ -383,6 +415,7 @@
     "P6_LRS_managed_disk_per_month": 11.2272,
     "Standard_IPv4_per_hour": 0.005,
     "disk_proration_hours_per_month": 730,
-    "exclusions": "Tax, transfer, optional disk/service meters and extra resources. Public retail estimates are not an invoice, credit balance or spending cap."
+    "exclusions": "Tax, transfer, optional disk/service meters and extra resources. Public retail estimates are not an invoice, credit balance or spending cap.",
+    "Standard_D4s_v6_per_hour": 0.214
   }
 }

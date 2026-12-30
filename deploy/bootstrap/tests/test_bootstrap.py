@@ -317,6 +317,7 @@ def test_protected_flow_plan_never_opens_nats_or_plain_amqp():
     "size,enabled",
     [
         ("Standard_D2s_v6", True),
+        ("Standard_D4s_v6", True),
         ("Standard_D2s_v5", False),
         ("Standard_E8s_v5", False),
         (None, False),

@@ -90,3 +90,8 @@ R1 is now complete for the selected D3 application revision: the [GHCR publicati
 ## Sweden Central D3 revision
 
 The 29 December read-only preflight confirmed Pay-As-You-Go, 14 regional and 14 DSv6-family vCPU, 20 Standard public IPv4 addresses, no D2s_v6 region/zone restrictions, and an active compatible Gen2 Ubuntu image. The D3 configuration now selects seven D2s_v6 hosts in Sweden Central, with accelerated networking and NVMe controllers. See the [revised schedule/budget](experiment-schedule-and-azure-budget-v3.md) and [current runbook](d3-pilot-runbook.md). Original North Europe findings above remain historical. Actual allocation, installation and live routes are untested; no deployment was performed. D1/D2 OpenStack access and cost still require separate review.
+
+
+## 30 December E1 capacity revision
+
+The later selection uses two D4s_v6 cloud workers and five D2s_v6 hosts elsewhere: 18 vCPU/72 GiB total. Earlier 14-vCPU checks above are historical and insufficient for the new selection. Recheck regional/family quota and D4s_v6 availability before deployment. See [E1 worker capacity](e1-worker-capacity.md); no Azure deployment was performed for this revision.

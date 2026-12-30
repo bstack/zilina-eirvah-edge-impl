@@ -15,7 +15,7 @@ locals {
     for index in range(3) : "${group}-${index == 0 ? "control" : "worker-${index}"}" => {
       group = group
       role  = index == 0 ? "control_plane" : "worker"
-      size  = index == 0 ? local.control_size : coalesce(group == "edge" ? var.edge_worker_size : var.cloud_worker_size, local.default_worker_size)
+      size  = index == 0 ? local.control_size : coalesce(group == "edge" ? var.edge_worker_size : var.cloud_worker_size, var.scenario == "D3" && group == "cloud" ? "Standard_D4s_v6" : local.default_worker_size)
       ip    = cidrhost(local.group_cidrs[group], 10 + index)
     }
   }]...)
@@ -24,8 +24,8 @@ locals {
     }, var.scenario != "D3" ? {
     openstack = { group = "openstack", role = "openstack_host", size = "Standard_E8s_v5", ip = "10.80.30.10" }
   } : {})
-  sku_vcpu = { Standard_F2s_v2 = 2, Standard_D2s_v5 = 2, Standard_D2s_v6 = 2, Standard_D4s_v5 = 4, Standard_E8s_v5 = 8 }
-  sku_ram  = { Standard_F2s_v2 = 4, Standard_D2s_v5 = 8, Standard_D2s_v6 = 8, Standard_D4s_v5 = 16, Standard_E8s_v5 = 64 }
+  sku_vcpu = { Standard_F2s_v2 = 2, Standard_D2s_v5 = 2, Standard_D2s_v6 = 2, Standard_D4s_v5 = 4, Standard_D4s_v6 = 4, Standard_E8s_v5 = 8 }
+  sku_ram  = { Standard_F2s_v2 = 4, Standard_D2s_v5 = 8, Standard_D2s_v6 = 8, Standard_D4s_v5 = 16, Standard_D4s_v6 = 16, Standard_E8s_v5 = 64 }
   tags = merge(var.tags, {
     project = "eirvah-paper1", scenario = var.scenario, managed_by = "terraform", purpose = "disposable-research"
   })
@@ -156,7 +156,7 @@ resource "azurerm_network_interface" "node" {
   location                       = azurerm_resource_group.study.location
   resource_group_name            = azurerm_resource_group.study.name
   ip_forwarding_enabled          = each.value.role == "openstack_host"
-  accelerated_networking_enabled = each.value.role == "openstack_host" || each.value.size == "Standard_D2s_v6"
+  accelerated_networking_enabled = each.value.role == "openstack_host" || contains(["Standard_D2s_v6", "Standard_D4s_v6"], each.value.size)
   tags                           = local.tags
   ip_configuration {
     name                          = "primary"
@@ -173,7 +173,7 @@ resource "azurerm_linux_virtual_machine" "node" {
   resource_group_name             = azurerm_resource_group.study.name
   location                        = azurerm_resource_group.study.location
   size                            = each.value.size
-  disk_controller_type            = each.value.size == "Standard_D2s_v6" ? "NVMe" : null
+  disk_controller_type            = contains(["Standard_D2s_v6", "Standard_D4s_v6"], each.value.size) ? "NVMe" : null
   admin_username                  = var.admin_username
   disable_password_authentication = true
   network_interface_ids           = [azurerm_network_interface.node[each.key].id]

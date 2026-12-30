@@ -55,8 +55,8 @@ run "public_and_edge" {
   command = plan
   variables { scenario = "D3" }
   assert {
-    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 14 && output.capacity.azure_ram_gib == 56 && alltrue([for vm in values(azurerm_linux_virtual_machine.node) : vm.size == "Standard_D2s_v6"]) && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
-    error_message = "D3 must contain seven D2s_v6 hosts (14 vCPU/56 GiB), with no OpenStack host or data disk."
+    condition     = output.capacity.azure_vms == 7 && output.capacity.azure_vcpu == 18 && output.capacity.azure_ram_gib == 72 && alltrue([for name, vm in azurerm_linux_virtual_machine.node : vm.size == (startswith(name, "cloud-worker-") ? "Standard_D4s_v6" : "Standard_D2s_v6")]) && length(azurerm_managed_disk.openstack) == 0 && !contains(keys(azurerm_linux_virtual_machine.node), "openstack")
+    error_message = "D3 must contain five D2s_v6 hosts and two D4s_v6 cloud workers (18 vCPU/72 GiB), with no OpenStack host or data disk."
   }
   assert {
     condition     = alltrue([for s in values(azurerm_subnet.group) : !s.default_outbound_access_enabled]) && length(azurerm_public_ip.node) == 7

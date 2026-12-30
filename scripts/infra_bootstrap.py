@@ -111,7 +111,10 @@ def build_inventory(
         if group == "openstack":
             children["openstack_hosts"]["hosts"][name] = host
         else:
-            host["k3s_disable_vxlan_tx_checksum_offload"] = node.get("size") == "Standard_D2s_v6"
+            host["k3s_disable_vxlan_tx_checksum_offload"] = node.get("size") in {
+                "Standard_D2s_v6",
+                "Standard_D4s_v6",
+            }
             _cluster_host(children, name, host, group, node_ip)
     if private is not None:
         if scenario == "D3":

@@ -491,3 +491,124 @@ def test_catalogue_json_write_has_portable_lf_bytes(tmp_path):
     write(path, {"status": "requires_deployment_qualification"})
 
     assert path.read_bytes() == b'{\n  "status": "requires_deployment_qualification"\n}\n'
+
+
+@pytest.mark.parametrize(
+    "variant", ["one", "three", "hpa", "shared", "separate", "canonical", "source_specific"]
+)
+def test_worker_variants_keep_equal_cpu_memory_and_worker_only_placement(request_data, variant):
+    request_data["case"].update(
+        variant=variant, family="e2" if variant in {"canonical", "source_specific"} else "fixed"
+    )
+    images = {key: "example.org/" + key + "@sha256:" + "a" * 64 for key in ("application", "nats")}
+
+    request_data["case"]["workload"] = "before"
+    docs = documents(request_data, images)["cloud"]
+
+    worker = next(
+        d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "worker"
+    )
+    spec = worker["spec"]["template"]["spec"]
+    assert spec["containers"][0]["resources"] == {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
+    terms = spec["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ][0]["matchExpressions"]
+    assert {t["key"] for t in terms if t["operator"] == "DoesNotExist"} == {
+        "node-role.kubernetes.io/control-plane",
+        "node-role.kubernetes.io/master",
+    }
+    assert "preferredDuringSchedulingIgnoredDuringExecution" in spec["affinity"]["podAntiAffinity"]
+
+
+def test_insufficient_fixture_capacity_refuses_mutation(request_data, monkeypatch):
+    fixture = Fixtures(request_data)
+    images = {key: "example.org/" + key + "@sha256:" + "a" * 64 for key in ("application", "nats")}
+    operations = []
+    monkeypatch.setattr(fixture, "owned", lambda zone: False)
+    monkeypatch.setattr(
+        fixture, "capacity", lambda: {"status": "fail", "reason": "insufficient test nodes"}
+    )
+    for cluster in fixture.clusters.values():
+        monkeypatch.setattr(cluster, "run", lambda *a, **k: operations.append(a))
+
+    with pytest.raises(ValueError, match="capacity preflight failed"):
+        fixture.prepare(images)
+
+    assert operations == []
+
+
+@pytest.mark.parametrize("drift", ["memory", "placement"])
+def test_fixture_verification_refuses_changed_memory_or_worker_placement(
+    request_data, monkeypatch, drift
+):
+    images = {key: "example.org/" + key + "@sha256:" + "a" * 64 for key in ("application", "nats")}
+    rendered = documents(request_data, images)
+    observed = copy.deepcopy(rendered)
+    worker = next(
+        d
+        for d in observed["cloud"]
+        if d["kind"] == "Deployment" and d["metadata"]["name"] == "worker"
+    )
+    if drift == "memory":
+        worker["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["memory"] = (
+            "512Mi"
+        )
+    else:
+        worker["spec"]["template"]["spec"].pop("affinity")
+    fixture = Fixtures(request_data)
+    for zone, cluster in fixture.clusters.items():
+
+        def read(*args, zone=zone, **kwargs):
+            doc = next(
+                d
+                for d in observed[zone]
+                if d["kind"].lower() == args[1] and d["metadata"]["name"] == args[2]
+            )
+            return json.dumps(doc)
+
+        monkeypatch.setattr(cluster, "run", read)
+
+    with pytest.raises(ValueError, match=r"Fixture (deployment|scheduling) drift"):
+        fixture.verify(images)
+
+
+def test_reset_retains_capacity_failure_without_parking_or_removing_fixture(
+    request_data, tmp_path, monkeypatch
+):
+    import azure_capture
+
+    operations = []
+
+    class Full:
+        def __init__(self, request):
+            pass
+
+        def owned(self, zone):
+            return True
+
+        def capacity(self):
+            return {"status": "fail", "reason": "insufficient capacity"}
+
+        def remove(self):
+            operations.append("remove")
+
+    monkeypatch.setattr(azure_capture, "Fixtures", Full)
+    monkeypatch.setattr(azure_capture, "preflight", lambda *a: {})
+    monkeypatch.setattr(
+        azure_capture,
+        "images_from_deployment",
+        lambda *a: {
+            key: "example.org/" + key + "@sha256:" + "a" * 64 for key in ("application", "nats")
+        },
+    )
+    monkeypatch.setattr(azure_capture, "park_plant", lambda *a: operations.append("park"))
+
+    with pytest.raises(ValueError, match="capacity preflight failed"):
+        azure_capture.action(request_data, "reset", tmp_path)
+
+    assert operations == []
+    assert read(tmp_path / "fixture-capacity.json")["status"] == "fail"
+    assert read(tmp_path / "evidence.json")["error_type"] == "ValueError"

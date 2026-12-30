@@ -7,11 +7,11 @@ operator_ipv4_cidr = "REPLACE-WITH-YOUR-PUBLIC-IP/32"
 ssh_public_key    = "REPLACE-WITH-RSA-PUBLIC-KEY-TEXT"
 image_version     = "24.04.202612220"
 
-# D3: seven D2s_v6 hosts (two three-node clusters and driver), each 2 vCPU/8 GiB.
+# D3: five D2s_v6 hosts plus two D4s_v6 cloud workers: 18 vCPU/72 GiB total.
 # All DSv6 NICs use accelerated networking; VM disk controllers use NVMe.
 # Recheck Sweden Central eligibility and the exact Gen2 image before execution.
 edge_worker_size = "Standard_D2s_v6"
-cloud_worker_size = "Standard_D2s_v6"
+cloud_worker_size = "Standard_D4s_v6"
 
 # Empty by default: cross-group application traffic remains blocked.
 # Add only the routes needed by the selected protected broker design.

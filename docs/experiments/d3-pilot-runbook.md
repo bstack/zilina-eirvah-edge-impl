@@ -9,10 +9,10 @@ The pilot tests whether the existing architecture and experiment machinery work 
 | Location | Machines | Applications |
 | --- | --- | --- |
 | Simulated edge | Three D2s_v6 VMs (one control plane, two workers) | Five process controls, OPC UA/Modbus/S7, integration/contextualization, local NATS/MQTT/RabbitMQ, process decisions, final writer and retained journals |
-| Public cloud | Same independent three-VM k3s allocation | Command ingress, validation/coordination, remote brokers/gateway, central Prometheus and Grafana |
+| Public cloud | One D2s_v6 control plane and two D4s_v6 workers | Command ingress, validation/coordination, remote brokers/gateway, central Prometheus and Grafana |
 | Experiment driver | One D2s_v6 | Trusted Linux controller, workload driver, private capture and evidence export |
 
-D3 requests seven Azure VMs: 14 vCPU and 56 GiB RAM in total, seven 64 GiB OS disks and seven Standard public IPv4 addresses. Sweden Central is selected. All seven hosts use accelerated networking and NVMe disk controllers. There is no OpenStack host or private guest cluster in D3. Each Kubernetes cluster has two workers providing 4 vCPU and 16 GiB before system overhead; the control plane is tainted against ordinary application scheduling.
+D3 requests seven Azure VMs: 18 vCPU and 72 GiB RAM in total, seven 64 GiB OS disks and seven Standard public IPv4 addresses. Sweden Central is selected. All seven hosts use accelerated networking and NVMe disk controllers. There is no OpenStack host or private guest cluster in D3. The edge cluster has two workers providing 4 vCPU/16 GiB; cloud workers provide 8 vCPU/32 GiB before system overhead; the control plane is tainted against ordinary application scheduling.
 
 Use `eirvah-d3-edge` and `eirvah-d3-cloud` for both contexts and namespaces. The simulated edge is also in Azure: this does not demonstrate a physical factory edge, an independent provider or WAN diversity. Do not change the work subscription or the existing local kind fixtures.
 
@@ -32,7 +32,7 @@ The bounded driver setup and D3 pilot runner are now implemented; see [driver an
 
 ## Gate 1: personal Azure account preflight
 
-Future read-only commands below run on the Windows operator machine. Select the personal subscription explicitly; do not silently reuse a work default. The 29 December 2026 read-only preflight confirmed the Pay-As-You-Go subscription, 14 regional vCPU, 14 DSv6-family vCPU, 20 Standard IPv4 addresses, registered providers and no D2s_v6 location/zone restrictions. Repeat the checks before provisioning; capacity is not reserved.
+Future read-only commands below run on the Windows operator machine. Select the personal subscription explicitly; do not silently reuse a work default. The 29 December 2026 read-only preflight confirmed the Pay-As-You-Go subscription, 14 regional vCPU, 14 DSv6-family vCPU, 20 Standard IPv4 addresses, registered providers and no D2s_v6 location/zone restrictions. That approval covered the old smaller layout. Recheck regional and DSv6-family quotas for at least 18 vCPUs, plus D4s_v6 eligibility, before provisioning; capacity is not reserved.
 
 ```powershell
 Set-Location C:\research\zilina-eirvah-edge-impl

@@ -96,6 +96,7 @@ def registration(output, *, refresh_pending=False):
     ]
     own += [
         ROOT / ".gitattributes",
+        ROOT / "scripts/azure_capture_capacity.py",
         ROOT / "deploy/k3s/base/actuation-event-validator/actuation-policy.yaml",
         ROOT / "config/deployments/azure/d3.json",
         ROOT / "config/architecture/conformance-reference-v2.2.json",
@@ -119,6 +120,7 @@ def registration(output, *, refresh_pending=False):
         "input_sha256": digest(inputs),
         "remaining": [
             "Collect current compatible Azure E0 evidence with original provenance brackets",
+            "Verify three 1-vCPU/2-GiB benchmark workers on the selected larger D3 cloud workers",
             "Rehearse the fixtures and protected command/native journal capture on the selected Azure driver",
             "Calibrate common rates and approve/freeze the campaign profile and analysis",
         ],

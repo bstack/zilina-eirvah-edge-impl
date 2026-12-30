@@ -157,7 +157,7 @@ The `connections` stage installs the selected WireGuard hub/spokes and pre-DNAT 
 
 ## Selected Azure VXLAN correction
 
-The DSv6 pilot exposed cross-node broker timeouts that cleared after disabling `tx-checksum-ip-generic` on `flannel.1`. Azure accelerated networking stayed enabled. Inventory rendering now selects `k3s_disable_vxlan_tx_checksum_offload: true` only for direct Azure cluster nodes whose exported size is `Standard_D2s_v6`. Other sizes, the driver, OpenStack parent and nested guests are not selected automatically.
+The DSv6 pilot exposed cross-node broker timeouts that cleared after disabling `tx-checksum-ip-generic` on `flannel.1`. Azure accelerated networking stayed enabled. Inventory rendering now selects `k3s_disable_vxlan_tx_checksum_offload: true` only for direct Azure cluster nodes whose exported size is `Standard_D2s_v6` or `Standard_D4s_v6`. Other sizes, the driver, OpenStack parent and nested guests are not selected automatically.
 
 The `k3s_network` role runs after all workers join and before cluster verification. It installs ethtool, saves an owned udev rule for `flannel.1` creation/recreation, reloads the device rules and corrects an already-present interface only when necessary. It verifies both the live setting and the persistent rule and records nonsecret settings in `/var/lib/eirvah-bootstrap/vxlan-offload.json`. The separate `verify` stage reads and checks those settings without repairing them. Physical NICs and `eirvah0` are not modified.
 

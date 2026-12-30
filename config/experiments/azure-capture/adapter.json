@@ -2,7 +2,7 @@
   "scope": "azure_formal",
   "entrypoint": {
     "path": "scripts/azure_capture.py",
-    "sha256": "b5cf22525684d9e13fb64b472926c0d882b20378c7368617fbdfa1cf1094de12"
+    "sha256": "f2430fcd5ca439dde081b1d0c26c0769d492f8d22a7119ccf3e1749f221ae4c3"
   },
   "inputs": [
     {
@@ -190,12 +190,16 @@
       "sha256": "89ea1abcd4bb0eb848cb3378115fd81cb57dca726aa8dd740a2693af142be215"
     },
     {
+      "path": "scripts/azure_capture_capacity.py",
+      "sha256": "d8812610bb817df305cd189f56f8afff3029908b530151834c3e995c45f26d23"
+    },
+    {
       "path": "scripts/azure_capture_catalogue.py",
-      "sha256": "d87a743e070f3b5d61855c3dac546e440ca56be260c433e5573a158382fc3c1f"
+      "sha256": "9fafa5cb18f12a466e92e021a0342a3cc54a13ab197294c2628d908a940f6af3"
     },
     {
       "path": "scripts/azure_capture_fixture.py",
-      "sha256": "0ad2d8dbd33cf2bee2e1e3301959cc6ffa3766353aaeb5faa2d4d2ebc70f042b"
+      "sha256": "794180f1492e51398d89c06817d896a49cfc9d8cbf98aafe63e55eb04a2aec4f"
     },
     {
       "path": "scripts/azure_capture_semantics.py",
@@ -488,7 +492,7 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture/qualification.json",
-    "sha256": "fd38d25bc52d5aaee4026987a4505f90e581bf4ec9950587a61e4af82db6d4a2"
+    "sha256": "45dceeb3045df80f3ce22405160a31a9807b1b4e060d6eac20b4c41ed7390f92"
   },
   "requires_execute": true,
   "control_timeout_s": 120,
