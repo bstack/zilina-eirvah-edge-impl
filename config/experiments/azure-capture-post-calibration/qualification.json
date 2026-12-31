@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "status": "requires_deployment_qualification",
+  "scope": "azure_formal",
+  "entrypoint_sha256": "934d8b799e58cbceba251ed28d6c7354f099bb67708fac9db7b64049e1cac09e",
+  "input_sha256": "a1f06dee06de15ea355d5ebd850371f6823c8689f7873abe628d2e555cdb9fe0",
+  "remaining": [
+    "On the actual new deployment, perform required startup/ownership/capacity checks and capture the mandatory compatible E0 runtime evidence. Saved runtime identity/freshness does not transfer.",
+    "Before measured repetitions, confirm the automated first-run reset produces verified before/after archives, a fresh journal and the same durable command ledger/PVC. Use the normal reset path; a blanket repeat of unrelated qualification captures is not required by this review.",
+    "Record final formal profile/analysis freeze and an explicit source-matched adapter qualification review. Existing six calibration observations and rate selection do not themselves approve formal execution."
+  ],
+  "evidence_review": {
+    "path": "config/experiments/d3-post-calibration-qualification-review.json",
+    "sha256": "58af152b8024d14053ac8dba89606553dff74e13cddc270ec727a28ece4f2899"
+  }
+}

@@ -62,4 +62,4 @@ D1/D2 and real OpenStack remain separate deployment demonstrations. This D3 revi
   --config config/experiments/azure-campaign-d3.review.json
 ```
 
-This prints the 85-case schedule and remaining blockers. It performs no cluster I/O and provisions nothing. `profile_reference` in the review configuration records provenance; the CLI still requires the explicit `--profile` argument. A qualified adapter and actual E0 bundle are deliberately absent from the review configuration.
+This prints the 85-case schedule and remaining blockers. It performs no cluster I/O and provisions nothing. `profile_reference` in the review configuration records provenance; the CLI still requires the explicit `--profile` argument. The review configuration now includes the source-pinned adapter and [saved-evidence qualification update](d3-post-calibration-qualification.md). Its registration remains pending deployment qualification; actual deployment-bound E0 evidence is deliberately absent.

@@ -791,3 +791,66 @@ def test_run_reset_archives_writer_before_fixture_preparation_and_blocks_on_fail
     assert operations == ["park", "writer-reset"] + ([] if fail_reset else ["prepare"])
     assert receipt["cleanup_confirmed"] is (not fail_reset)
     assert (receipt.get("reset") == "pass") is (not fail_reset)
+
+
+def test_catalogue_pins_saved_review_without_promoting_qualification(tmp_path, monkeypatch):
+    import azure_capture_catalogue as catalogue
+    from azure_campaign import file_hash
+
+    monkeypatch.setattr(catalogue, "ROOT", tmp_path)
+    monkeypatch.setattr(catalogue, "SOURCES", [])
+    monkeypatch.setattr(
+        catalogue, "file_hash", lambda path: file_hash(path) if path.is_file() else "0" * 64
+    )
+    review_path = tmp_path / "review.json"
+    review = {
+        "kind": "engineering_qualification_reconciliation_not_execution_authority",
+        "formal_ready": False,
+        "deployment_authorized": False,
+        "remaining": ["Confirm automated reset on the actual deployment"],
+    }
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+
+    adapter = catalogue.registration(tmp_path / "catalogue", evidence_review=review_path)
+
+    qualification = read(tmp_path / "catalogue/qualification.json")
+    assert qualification["status"] == "requires_deployment_qualification"
+    assert qualification["remaining"] == review["remaining"]
+    assert qualification["evidence_review"] == {
+        "path": "review.json",
+        "sha256": file_hash(review_path),
+    }
+    assert qualification["evidence_review"] in adapter["inputs"]
+    assert adapter["qualification"]["sha256"] == file_hash(
+        tmp_path / "catalogue/qualification.json"
+    )
+
+
+@pytest.mark.parametrize(
+    "field,value", [("formal_ready", True), ("deployment_authorized", True), ("remaining", [])]
+)
+def test_catalogue_refuses_review_that_claims_readiness_or_omits_gaps(
+    tmp_path, monkeypatch, field, value
+):
+    import azure_capture_catalogue as catalogue
+    from azure_campaign import file_hash
+
+    monkeypatch.setattr(catalogue, "ROOT", tmp_path)
+    monkeypatch.setattr(catalogue, "SOURCES", [])
+    monkeypatch.setattr(
+        catalogue, "file_hash", lambda path: file_hash(path) if path.is_file() else "0" * 64
+    )
+    review = {
+        "kind": "engineering_qualification_reconciliation_not_execution_authority",
+        "formal_ready": False,
+        "deployment_authorized": False,
+        "remaining": ["Current deployment checks"],
+        field: value,
+    }
+    review_path = tmp_path / "review.json"
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="qualification gaps"):
+        catalogue.registration(tmp_path / "catalogue", evidence_review=review_path)
+
+    assert not (tmp_path / "catalogue").exists()

@@ -51,6 +51,8 @@ The helper is checked locally with coordinator failure tests and a real SQLite/W
 
 ## Registration and current readiness
 
+The [post-calibration qualification update](d3-post-calibration-qualification.md) reconciles the saved six-run calibration and E0 evidence with the current sources, records focused local reset/catalogue checks, and pins `azure-capture-post-calibration/` into the formal review configuration. It replaces stale outstanding-work descriptions with explicit first-reset and deployment-bound requirements; it does not mark unexecuted automation as Azure-tested.
+
 The [30 December evidence reconciliation and targeted calibration plan](d3-targeted-calibration-plan.md) records the accepted E0/HPA engineering evidence, unchanged-source checks, reviewed measured-ID allowance and remaining formal gates. The current source-pinned pending registration is under `config/experiments/azure-capture-calibration/`; the earlier startup, memory and `azure-capture-11e2642/` registrations remain historical. The [calibration configuration](azure-targeted-calibration.md) permits this pending registration only for explicitly marked engineering calibration; formal qualification is unchanged. The [startup checks](d3-startup-checks.md) reuse the deployed broker-ready event before a new baseline.
 
 A generated source-pinned registration is under `config/experiments/azure-capture/`. It sets `requires_execute: true` so the campaign explicitly authorises its child adapter. Its qualification record deliberately says **requires_deployment_qualification**. Local tests do not qualify an Azure deployment or freeze the draft acceptance profile.

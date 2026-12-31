@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "kind": "engineering_qualification_reconciliation_not_execution_authority",
+  "id": "d3-post-calibration-qualification-review",
+  "reviewed_at_utc": "2026-12-30T23:20:57.330319+00:00",
+  "source_commit": "7e167cc37ba316d2ebab13a750a5327dc7b607b0",
+  "saved_session_source_commit": "19d5b1359bfe1dd5dfb6070691d4fb639969fe85",
+  "status": "saved_evidence_reconciled_local_changes_checked",
+  "formal_ready": false,
+  "deployment_authorized": false,
+  "evidence_package": {
+    "archive_filename": "calibration-final-evidence.tgz",
+    "archive_sha256": "255a6ab4177d439fa8badb5d0b091b959ffbd00c0e650e1d2c18df6ce71ea195",
+    "manifest_files_reverified": 1864,
+    "embedded_manifest_verified": true,
+    "availability": "Retained private operator archive; raw records and credentials are not committed",
+    "artifacts": [
+      {
+        "filename": "calibration-summary.json",
+        "sha256": "78ac03591ba123025d551c1162b04a0983d19978768ef7da7bdc318c3614bb79"
+      },
+      {
+        "filename": "calibration-configuration.json",
+        "sha256": "f323190030e21f1e242fe74df520263064670e8e73a25d3d5a353e618f9811dd"
+      },
+      {
+        "filename": "e0-evaluation.json",
+        "sha256": "df44162ae7b3be281a87dfc67a56176b83ccb07d5f2410d60a8eb044ec0a2245"
+      },
+      {
+        "filename": "final-export-verification.json",
+        "sha256": "ea24ed6815d759757b45607712c4da54e18bacd2e81238d976d797c0b675ceec"
+      },
+      {
+        "filename": "cleanup-verification.json",
+        "sha256": "2305ca6be01becb676280e09b1c6c964d2d02ebf28376f24a7a1013d453d9b08"
+      }
+    ]
+  },
+  "confirmed": {
+    "calibration": {
+      "valid_assessments": 6,
+      "performance_budget_passes": 4,
+      "performance_budget_misses": 2,
+      "formal_results": false,
+      "rate_review": {
+        "path": "config/experiments/d3-calibration-rate-review.json",
+        "sha256": "f53e33162115fd480b81b055f6c144183fdf479db628fecc965911ce2e54ce08"
+      },
+      "measurement_windows_s": [
+        600,
+        600,
+        300,
+        300,
+        300,
+        300
+      ],
+      "scope": "Engineering rate selection only; no pooling with formal results"
+    },
+    "e0": {
+      "status": "verified_on_completed_deployment",
+      "expected_verdicts_matched": 204,
+      "observed": {
+        "pass": 199,
+        "fail": 5
+      },
+      "errors": [],
+      "transfers_to_new_deployment": false
+    },
+    "cleanup": {
+      "status": "verified_after_saved_session",
+      "azure_resources_remaining": 0,
+      "terraform_managed_instances": 0,
+      "scope": "Saved cleanup evidence, not a fresh Azure account query"
+    },
+    "three_replica_and_e2_fixtures": {
+      "status": "rehearsed_on_saved_driver",
+      "three_replica_rate": 1125,
+      "e2_rate": 5,
+      "scope": "One three-replica check and two E2 before-addition checks; not full formal paired effects or maximum capacity"
+    }
+  },
+  "source_compatibility": {
+    "saved_catalogue_entries": 123,
+    "unchanged_saved_catalogue_entries": 120,
+    "comparisons": [
+      {
+        "path": "scripts/azure_capture.py",
+        "saved_catalogue_sha256": "facffb68891a9a4c34be9601fa40e99cc273a4671fda222982e2c214dff45dfd",
+        "reported_session_commit_sha256": "facffb68891a9a4c34be9601fa40e99cc273a4671fda222982e2c214dff45dfd",
+        "current_sha256": "934d8b799e58cbceba251ed28d6c7354f099bb67708fac9db7b64049e1cac09e",
+        "saved_catalogue_matches_reported_commit": true
+      },
+      {
+        "path": "scripts/azure_campaign.py",
+        "saved_catalogue_sha256": "a5abc7a15155dfd61046a23031185fefa98e5c1a1db6ece0be5f1097e87d419b",
+        "reported_session_commit_sha256": "a5abc7a15155dfd61046a23031185fefa98e5c1a1db6ece0be5f1097e87d419b",
+        "current_sha256": "c374031ff9a7d40a1ecfd92269cbe301ed9553c7753cfe4876622e4e22a0cc2e",
+        "saved_catalogue_matches_reported_commit": true
+      },
+      {
+        "path": "scripts/azure_capture_catalogue.py",
+        "saved_catalogue_sha256": "7a5f911ff5ecbed35f00a658d04a1bc62bc5c7751d378660484f4a71138a651c",
+        "reported_session_commit_sha256": "7a5f911ff5ecbed35f00a658d04a1bc62bc5c7751d378660484f4a71138a651c",
+        "current_sha256": "d4abf3e8e058565944a330465e73cb8df1d378f58c03e229c92be86bcfc93998",
+        "saved_catalogue_matches_reported_commit": true
+      }
+    ],
+    "added_runtime_input": {
+      "path": "scripts/azure_writer_reset.py",
+      "sha256": "628627565dd4fec2a399e6705ecd6bb2fbf95f184ad798117c2a86658d03a0bd"
+    },
+    "delta_review": "Since the reported tested commit: azure_capture adds only the between-run reset call/import; azure_campaign separates E2 rate and guards missing frozen rate; the catalogue adds reset inventory and review provenance. Application services, worker/evaluator and industrial protocol paths are unchanged. The reset algorithm is locally checked; its Kubernetes orchestration has not run on Azure.",
+    "application_sources_changed_since_session": false,
+    "saved_catalogue_matches_reported_session_commit": true
+  },
+  "local_verification": {
+    "command": ".venv/Scripts/python.exe -m pytest tests/scripts/test_azure_writer_reset.py tests/scripts/test_azure_capture.py -k \"writer or catalogue\" -q",
+    "passed": 24,
+    "deselected": 60,
+    "scope": "Local software validation; no Azure or Kubernetes I/O",
+    "covers": [
+      "SQLite/WAL backup and checksum validation",
+      "Archive before restart, fresh journal and identical durable ledger/PVC",
+      "Reset guard/failure stops fixture preparation",
+      "Review provenance pinned without promoting qualification"
+    ],
+    "test_sources": [
+      {
+        "path": "tests/scripts/test_azure_writer_reset.py",
+        "sha256": "72d012158913ba463241833f6ea19210f57acbf46ddb0f66036570f0875422ef"
+      },
+      {
+        "path": "tests/scripts/test_azure_capture.py",
+        "sha256": "1501ecd459b242bbc2b1cac928b1a6f7820e03bb32fbbbd7ce49749509dfac6f"
+      }
+    ]
+  },
+  "remaining": [
+    "On the actual new deployment, perform required startup/ownership/capacity checks and capture the mandatory compatible E0 runtime evidence. Saved runtime identity/freshness does not transfer.",
+    "Before measured repetitions, confirm the automated first-run reset produces verified before/after archives, a fresh journal and the same durable command ledger/PVC. Use the normal reset path; a blanket repeat of unrelated qualification captures is not required by this review.",
+    "Record final formal profile/analysis freeze and an explicit source-matched adapter qualification review. Existing six calibration observations and rate selection do not themselves approve formal execution."
+  ],
+  "limitations": [
+    "Mixed-duration calibration is exploratory evidence, not a full-duration capacity comparison.",
+    "The three-replica maximum remains unbracketed.",
+    "E2 after-addition formal effects, processing-isolation repetitions and HPA formal comparisons are not established by the six calibration runs.",
+    "All saved catalogue pins match the reported tested commit 19d5b13, including the wire-scope repair. The comparison retains saved, tested-commit and current digests; only the declared driver/catalogue changes are carried forward under local checks."
+  ]
+}

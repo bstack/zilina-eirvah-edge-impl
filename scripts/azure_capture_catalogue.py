@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from azure_campaign import ROOT, digest, file_hash, read, write
+from azure_campaign import ROOT, digest, file_hash, pinned_file, read, write
 from e2_native import SOURCES
 
 
@@ -23,7 +23,7 @@ def prepare_output(output, refresh_pending):
         output.mkdir(parents=True, exist_ok=False)
 
 
-def registration(output, *, refresh_pending=False):
+def registration(output, *, refresh_pending=False, evidence_review=None):
     output = output.resolve()
     if ROOT not in output.parents:
         raise ValueError("Pinned registration records must be inside this checkout")
@@ -104,6 +104,24 @@ def registration(output, *, refresh_pending=False):
         ROOT / "config/architecture/conformance-reference-v2.2.json",
     ]
     own += list((ROOT / "config/architecture").glob("*.json"))
+    review = None
+    if evidence_review is not None:
+        evidence_review = evidence_review.resolve()
+        review_pin = {
+            "path": evidence_review.relative_to(ROOT).as_posix(),
+            "sha256": file_hash(evidence_review),
+        }
+        review = read(pinned_file(review_pin, ROOT))
+        if (
+            review.get("kind") != "engineering_qualification_reconciliation_not_execution_authority"
+            or review.get("formal_ready") is not False
+            or review.get("deployment_authorized") is not False
+            or not isinstance(review.get("remaining"), list)
+            or not review["remaining"]
+            or any(not isinstance(item, str) or not item.strip() for item in review["remaining"])
+        ):
+            raise ValueError("Evidence review must retain explicit qualification gaps")
+        own.append(evidence_review)
     paths = sorted(set([*SOURCES, *own]))
     inputs = [
         {"path": path.relative_to(ROOT).as_posix(), "sha256": file_hash(path)}
@@ -127,6 +145,9 @@ def registration(output, *, refresh_pending=False):
             "Calibrate common rates and approve/freeze the campaign profile and analysis",
         ],
     }
+    if review is not None:
+        qualification["evidence_review"] = review_pin
+        qualification["remaining"] = review["remaining"]
     prepare_output(output, refresh_pending)
     write(output / "qualification.json", qualification)
     adapter = {
@@ -153,8 +174,17 @@ def main():
         action="store_true",
         help="Refresh only a previously unqualified registration",
     )
+    parser.add_argument(
+        "--evidence-review",
+        type=Path,
+        help="Pin a saved-evidence reconciliation without promoting deployment qualification",
+    )
     args = parser.parse_args()
-    registration(args.output, refresh_pending=args.refresh_pending)
+    registration(
+        args.output,
+        refresh_pending=args.refresh_pending,
+        evidence_review=args.evidence_review,
+    )
     print("Wrote pinned registration; deployment qualification remains required.")
 
 

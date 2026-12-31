@@ -110,6 +110,10 @@
       "sha256": "44d74753f357a3658782a83ba2ccea33d7f970e404d0fdbe370f24552d31ea65"
     },
     {
+      "path": "config/experiments/d3-post-calibration-qualification-review.json",
+      "sha256": "58af152b8024d14053ac8dba89606553dff74e13cddc270ec727a28ece4f2899"
+    },
+    {
       "path": "config/experiments/e2-golden.json",
       "sha256": "a71a271c63bd0f7c4886d2160623c9a295bac2e13da1bbb080ea475a9fc2aff6"
     },
@@ -199,7 +203,7 @@
     },
     {
       "path": "scripts/azure_capture_catalogue.py",
-      "sha256": "35903d248d32fd572398c7ee20ac1d4ac0effafa373ead4e081051cd0393a729"
+      "sha256": "d4abf3e8e058565944a330465e73cb8df1d378f58c03e229c92be86bcfc93998"
     },
     {
       "path": "scripts/azure_capture_fixture.py",
@@ -500,7 +504,7 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture-calibration/qualification.json",
-    "sha256": "e644f293c2f6f3c85bded8e2f612473bae0860cddfced6d3e677af5fc3a8a570"
+    "sha256": "362f087d2c4322c9427ba4571ed087ca06fe05089ca44718fccd2c7715b05ce5"
   },
   "requires_execute": true,
   "control_timeout_s": 120,
