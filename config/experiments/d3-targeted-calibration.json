@@ -36,11 +36,11 @@
   },
   "runner": {
     "path": "scripts/azure_calibration.py",
-    "sha256": "ebba07fbef60557003dadeaf0532a1a9a3bd41957c829366fb22b6d25126f2c6"
+    "sha256": "b9a35054115025cb4cf743c8a3ee142724bbdb94d5ab999b6c56d502ac1d4353"
   },
   "adapter_registration": {
     "path": "config/experiments/azure-capture-calibration/adapter.json",
-    "sha256": "c725a10106820a2e97fd430cf051d90694466816e85b95cb7b46eaff3a227162"
+    "sha256": "b864284426f785cb77b5caeaecb9b2d82c3a89c1ee46aa7bcf7ae88978ef2fd7"
   },
   "e0_policy": {
     "path": "config/architecture/campaign-e0.json",
@@ -49,5 +49,8 @@
   "conformance_reference": {
     "path": "config/architecture/conformance-reference-v2.2.json",
     "sha256": "d23d0bd559ea48c2bc215f918b1b9164a32447ff362aa3efa55e0bff2264fe6b"
+  },
+  "administration": {
+    "reset_allowance_s": 180
   }
 }

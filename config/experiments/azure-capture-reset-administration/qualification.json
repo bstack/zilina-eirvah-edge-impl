@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "status": "requires_deployment_qualification",
+  "scope": "azure_formal",
+  "entrypoint_sha256": "934d8b799e58cbceba251ed28d6c7354f099bb67708fac9db7b64049e1cac09e",
+  "input_sha256": "4ef2ceaa8b4c0fa0bd6061a34dbe4ba4172adff1f2e2cc207d32758ccefbc2fc",
+  "remaining": [
+    "Review the amended source inventory and bind qualification to the actual next deployment; local regressions do not confer Azure qualification.",
+    "Supply current deployment-bound startup/E0 evidence and verify reset/journal preservation through the standard checks.",
+    "Use the shared administrative schedule for the next controller and an explicitly authorised session including preparation, export and teardown; do not reuse the previous private controller timing formula."
+  ],
+  "evidence_review": {
+    "path": "config/experiments/d3-reset-administration-v1.json",
+    "sha256": "322fac65eaac8bd082045d84badc9e9c65164c0389568ca9f32f1f575eacdd03"
+  }
+}

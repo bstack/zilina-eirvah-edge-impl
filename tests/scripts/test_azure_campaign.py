@@ -10,7 +10,9 @@ from azure_campaign import (
     BINDINGS,
     DEFAULT_PROFILE,
     CleanupUnconfirmed,
+    administrative_schedule,
     combine_runs,
+    digest,
     execute_adapter,
     file_hash,
     main,
@@ -823,3 +825,186 @@ def test_frozen_profile_without_explicit_e2_calibration_is_blocked(setup):
     plan = make_plan(profile, config, local=True)
 
     assert "A separately calibrated E2 nominal rate is required" in plan["execution_blockers"]
+
+
+@pytest.mark.parametrize("timeout,accepted", [(120, False), (180, True)])
+def test_successful_129_second_reset_still_obeys_its_own_deadline(
+    setup, tmp_path, monkeypatch, timeout, accepted
+):
+    # Arrange: reproduce the saved successful reset without waiting 129 seconds.
+    import azure_campaign as campaign
+
+    _, config, root = setup
+    _, request, _ = sample(setup)
+    elapsed = [0.0]
+    directory = tmp_path / "reset"
+
+    class Process:
+        pid = 123
+
+        def wait(self, timeout):
+            elapsed[0] += 129.3814815
+            write(
+                directory / "evidence.json",
+                {
+                    "request_sha256": request["request_sha256"],
+                    "cleanup_confirmed": True,
+                    "reset": "pass",
+                    "history_preserved": True,
+                },
+            )
+            return 0
+
+    monkeypatch.setattr(campaign.time, "monotonic", lambda: elapsed[0])
+    monkeypatch.setattr(campaign.subprocess, "Popen", lambda *a, **k: Process())
+
+    # Act: a successful child must not waive its elapsed-time limit.
+    if accepted:
+        result = execute_adapter(config["adapter"], "reset", request, directory, timeout, root)
+        assert result["reset"] == "pass"
+    else:
+        with pytest.raises(ValueError, match="time allowance"):
+            execute_adapter(config["adapter"], "reset", request, directory, timeout, root)
+
+    # Assert: success/cleanup evidence survives either verdict.
+    process = read(directory / "process.json")
+    assert process["returncode"] == 0
+    assert process["cleanup_confirmed"] is True
+    assert process["elapsed_s"] == pytest.approx(129.3814815)
+
+
+def test_reset_administration_keeps_frozen_science_and_accounts_for_complete_blocks():
+    # Arrange: change only the administrative policy and reset dispatch allowance.
+    profile = read(Path("config/experiments/acceptance-criteria-azure-v4.d3.frozen.json"))
+    config = read(Path("config/experiments/azure-campaign-d3.frozen.json"))
+    original_profile = copy.deepcopy(profile)
+    config["administration"] = {"reset_allowance_s": 180}
+    config["adapter"]["reset_timeout_s"] = 180
+    receipt = read(Path("config/experiments/d3-formal-freeze-v1.json"))
+
+    # Act.
+    plan = make_plan(profile, config)
+    timing = administrative_schedule(profile, config, 17)
+
+    # Assert: exact prospective order/scientific settings survive; all phases are reserved.
+    assert profile == original_profile
+    assert digest(plan["cases"]) == receipt["schedule_digest"]
+    assert timing["control_timeout_s"] == 120
+    assert timing["reset_timeout_s"] == 180
+    assert timing["capture_timeout_s"] == 1020
+    assert timing["parking_and_export_reserve_s"] == 240
+    assert timing["required_s"] == 20760
+    assert set(plan["block_required_seconds"].values()) == {20760}
+    assert plan["estimated_workload_seconds"] == 102360
+
+
+@pytest.mark.parametrize("bound", [0, -1, True, float("nan"), 120])
+def test_reset_timeout_cannot_exceed_an_invalid_or_undeclared_bound(setup, bound):
+    # Arrange.
+    profile, config, _ = setup
+    config["adapter"]["reset_timeout_s"] = 180
+    config["administration"] = {"reset_allowance_s": bound}
+
+    # Act / Assert: refuse before dispatching any subprocess.
+    with pytest.raises(ValueError):
+        administrative_schedule(profile, config, 17)
+
+
+def test_reset_only_gets_larger_allowance_during_complete_local_block(setup, tmp_path, monkeypatch):
+    # Arrange: real local subprocess adapter, with the observed reset time injected.
+    import azure_campaign as campaign
+
+    profile, config, root = setup
+    original_profile = copy.deepcopy(profile)
+    config["administration"] = {"reset_allowance_s": 180}
+    config["adapter"]["reset_timeout_s"] = 180
+    execute = campaign.execute_adapter
+    elapsed, calls = [0.0], []
+    monkeypatch.setattr(campaign.time, "monotonic", lambda: elapsed[0])
+
+    def recorded(adapter, action, request, directory, timeout, root):
+        result = execute(adapter, action, request, directory, timeout, root)
+        calls.append((action, timeout))
+        if action == "reset":
+            elapsed[0] += 129.3814815
+        return result
+
+    monkeypatch.setattr(campaign, "execute_adapter", recorded)
+
+    # Act.
+    report = run_campaign(
+        profile, config, tmp_path / "run", tmp_path / "export", local=True, blocks=[1], root=root
+    )
+
+    # Assert: larger reset never lengthens scientific capture or other control timeouts.
+    assert report["status"] == "completed", report
+    assert len(report["cases"]) == 17
+    assert {t for a, t in calls if a == "reset"} == {180}
+    assert {t for a, t in calls if a in {"preflight", "park"}} == {5}
+    assert all(t == pytest.approx(305.2) for a, t in calls if a == "capture")
+    assert report["parked"] is True
+    assert read(tmp_path / "export" / "export-manifest.json")["status"] == "verified_copy"
+    assert profile == original_profile
+
+
+@pytest.mark.parametrize("slow_phase", ["before_start", "preflight", "capture"])
+def test_admission_refuses_incomplete_work_and_preserves_completed_case(
+    setup, tmp_path, monkeypatch, slow_phase
+):
+    # Arrange: use real local evidence, advancing only the scheduling clock.
+    import azure_campaign as campaign
+
+    profile, config, root = setup
+    config["administration"] = {"reset_allowance_s": 180}
+    config["adapter"]["reset_timeout_s"] = 180
+    timing = administrative_schedule(profile, config, 17)
+    config["max_session_s"] = timing["required_s"] - (1 if slow_phase == "before_start" else 0)
+    elapsed, calls = [0.0], []
+    execute = campaign.execute_adapter
+    monkeypatch.setattr(campaign.time, "monotonic", lambda: elapsed[0])
+
+    def recorded(adapter, action, request, directory, timeout, root):
+        calls.append(action)
+        result = execute(adapter, action, request, directory, timeout, root)
+        if action == slow_phase:
+            elapsed[0] = (
+                121
+                if action == "preflight"
+                else config["max_session_s"]
+                - timing["per_case_s"]
+                - timing["parking_and_export_reserve_s"]
+                + 1
+            )
+        return result
+
+    monkeypatch.setattr(campaign, "execute_adapter", recorded)
+
+    # Act.
+    if slow_phase == "before_start":
+        with pytest.raises(ValueError, match="bounded session"):
+            run_campaign(
+                profile,
+                config,
+                tmp_path / "run",
+                tmp_path / "export",
+                local=True,
+                blocks=[1],
+                root=root,
+            )
+        # Assert: no subprocess or mutation when initial reservations cannot fit.
+        assert calls == []
+        assert not (tmp_path / "run").exists()
+        return
+    report = run_campaign(
+        profile, config, tmp_path / "run", tmp_path / "export", local=True, blocks=[1], root=root
+    )
+
+    # Assert: incomplete next work is never reset; successful earlier evidence is retained.
+    assert report["status"] == "failed", report
+    expected_cases = int(slow_phase == "capture")
+    assert len(report["cases"]) == expected_cases
+    assert calls.count("reset") == expected_cases
+    assert report["parked"] is bool(expected_cases)
+    assert read(tmp_path / "export" / "export-manifest.json")["status"] == "verified_copy"
+    if expected_cases:
+        assert report["cases"][0]["validity"] == "valid"

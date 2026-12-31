@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "kind": "engineering_qualification_reconciliation_not_execution_authority",
+  "formal_ready": false,
+  "deployment_authorized": false,
+  "scope": "Administrative reset and scheduling amendment; frozen scientific settings unchanged",
+  "saved_attempt": {
+    "id": "formal-b01-20261231T124703Z",
+    "archive_sha256": "34a546b880dda88baa8206a7b6c8bc1bfcbfd3bf308222ab65f8b7817cef7ebe",
+    "verified_export_files": 1692,
+    "mandatory_e0_expected_verdicts_matched": 204,
+    "first_case": {
+      "id": "b01-01-fixed-one-steady-1125",
+      "validity": "valid",
+      "acceptance": "fail",
+      "preserved": true
+    },
+    "second_case": {
+      "id": "b01-02-fixed-three-steady-1125",
+      "capture_started": false,
+      "reset_returncode": 0,
+      "reset": "pass",
+      "history_preserved": true,
+      "elapsed_s": 129.3814815,
+      "previous_allowance_s": 120
+    },
+    "block_complete": false,
+    "automatically_pool_as_completed_block": false,
+    "cleanup": "Previously verified zero Azure resources and zero managed Terraform instances; no new Azure check made for this amendment"
+  },
+  "administration": {
+    "reset_allowance_s": 180,
+    "control_timeout_s": 120,
+    "capture_overhead_s": 120,
+    "per_case_reservation_s": 1200,
+    "preflight_parking_export_reservation_s": 360,
+    "seventeen_case_block_reservation_s": 20760,
+    "campaign_max_session_s": 21600,
+    "session_authorization_extended": false,
+    "reason": "Completed reset exceeded the original administrative cap after the serial writer journal reset; keep the hard late-child rejection and allocate reset separately."
+  },
+  "frozen_reference": {
+    "path": "config/experiments/d3-formal-freeze-v1.json",
+    "schedule_digest": "813fb5cceb09435a94476decd0702f4c9a0c388db2fac06730472df34f018f7b",
+    "scientific_profile_analysis_and_acceptance_changes": false,
+    "note": "The historical whole-runner source hash remains historical; the amended source inventory is recorded separately."
+  },
+  "remaining": [
+    "Review the amended source inventory and bind qualification to the actual next deployment; local regressions do not confer Azure qualification.",
+    "Supply current deployment-bound startup/E0 evidence and verify reset/journal preservation through the standard checks.",
+    "Use the shared administrative schedule for the next controller and an explicitly authorised session including preparation, export and teardown; do not reuse the previous private controller timing formula."
+  ]
+}

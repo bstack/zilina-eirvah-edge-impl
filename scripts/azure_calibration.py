@@ -10,6 +10,7 @@ from pathlib import Path
 from azure_campaign import (
     BINDINGS,
     ROOT,
+    administrative_schedule,
     digest,
     file_hash,
     pinned_file,
@@ -204,6 +205,11 @@ def make_plan(profile, config, local=False):
         "execution_blockers": blockers,
         "formal_results": False,
         "maximum_captures": 6,
+        "administrative_schedule": administrative_schedule(profile, config, 6),
+        "minimum_next_case_seconds": (
+            administrative_schedule(profile, config, 1)["per_case_s"]
+            + administrative_schedule(profile, config, 1)["parking_and_export_reserve_s"]
+        ),
         "hpa_runs": 0,
         "provisions_resources": False,
         "destroys_resources": False,

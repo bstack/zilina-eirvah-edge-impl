@@ -110,8 +110,8 @@
       "sha256": "44d74753f357a3658782a83ba2ccea33d7f970e404d0fdbe370f24552d31ea65"
     },
     {
-      "path": "config/experiments/d3-post-calibration-qualification-review.json",
-      "sha256": "58af152b8024d14053ac8dba89606553dff74e13cddc270ec727a28ece4f2899"
+      "path": "config/experiments/d3-reset-administration-v1.json",
+      "sha256": "322fac65eaac8bd082045d84badc9e9c65164c0389568ca9f32f1f575eacdd03"
     },
     {
       "path": "config/experiments/e2-golden.json",
@@ -183,11 +183,11 @@
     },
     {
       "path": "scripts/azure_calibration.py",
-      "sha256": "ebba07fbef60557003dadeaf0532a1a9a3bd41957c829366fb22b6d25126f2c6"
+      "sha256": "b9a35054115025cb4cf743c8a3ee142724bbdb94d5ab999b6c56d502ac1d4353"
     },
     {
       "path": "scripts/azure_campaign.py",
-      "sha256": "c374031ff9a7d40a1ecfd92269cbe301ed9553c7753cfe4876622e4e22a0cc2e"
+      "sha256": "3367aeeb28687d9a44d67bde0aef815b15a2046f9e11d3c22fd526ab7535f8cc"
     },
     {
       "path": "scripts/azure_campaign_analysis.py",
@@ -203,7 +203,7 @@
     },
     {
       "path": "scripts/azure_capture_catalogue.py",
-      "sha256": "d4abf3e8e058565944a330465e73cb8df1d378f58c03e229c92be86bcfc93998"
+      "sha256": "8a731b1d7898829108e504476c965d764f8955aed9a5608fe2473b9b04ca3eec"
     },
     {
       "path": "scripts/azure_capture_fixture.py",
@@ -504,9 +504,10 @@
   ],
   "qualification": {
     "path": "config/experiments/azure-capture-calibration/qualification.json",
-    "sha256": "362f087d2c4322c9427ba4571ed087ca06fe05089ca44718fccd2c7715b05ce5"
+    "sha256": "080c1e82e46fbffbe11a89f1d51c1afee76b7841f0cf8f6102a534a48b04e8a6"
   },
   "requires_execute": true,
   "control_timeout_s": 120,
+  "reset_timeout_s": 180,
   "cancellation_grace_s": 30
 }

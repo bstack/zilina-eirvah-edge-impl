@@ -1,6 +1,6 @@
 # D3 campaign runner
 
-The current D3 collection design is the [frozen protocol and analysis plan](d3-formal-protocol-frozen.md). Use its explicit frozen profile/configuration paths; earlier draft/review descriptions below are retained for context. Freezing does not authorise deployment or waive runtime qualification.
+The current D3 collection design is the [frozen protocol and analysis plan](d3-formal-protocol-frozen.md). Use the frozen profile with the [administrative reset amendment](d3-reset-administration.md) and its explicit operating configuration; earlier draft/review descriptions below are retained for context. Freezing does not authorise deployment or waive runtime qualification.
 
 The campaign runner is separate from Terraform and application deployment. It operates on an **existing, explicitly bound D3 deployment**. Planning and evaluation work offline. Execution requires `run --execute`; a command without that flag only prints the plan.
 

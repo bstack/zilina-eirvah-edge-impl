@@ -75,6 +75,35 @@ def pinned_file(spec, root=ROOT):
     return path
 
 
+def administrative_schedule(profile, config, case_count):
+    """One administrative budget for planning, admission and action timeouts."""
+    if type(case_count) is not int or case_count < 0:
+        raise ValueError("Invalid administrative case count")
+    baseline = number(profile["run_design"]["between_run_reset_allowance_s"], "reset baseline", 1)
+    policy = config.get("administration", {})
+    if not isinstance(policy, dict):
+        raise ValueError("Invalid administrative policy")
+    reset_bound = number(policy.get("reset_allowance_s", baseline), "reset allowance", 1)
+    adapter = config.get("adapter") or {}
+    control = number(adapter.get("control_timeout_s", baseline), "control timeout", 1)
+    reset = number(adapter.get("reset_timeout_s", control), "reset timeout", 1)
+    if control > baseline or reset > reset_bound:
+        raise ValueError("Administrative timeout exceeds its declared allowance")
+    window = sum(profile["run_design"][k] for k in ("warmup_s", "measurement_s", "drain_s"))
+    capture = window + control
+    per_case = reset + capture
+    return {
+        "case_count": case_count,
+        "control_timeout_s": control,
+        "reset_timeout_s": reset,
+        "capture_timeout_s": capture,
+        "per_case_s": per_case,
+        "parking_and_export_reserve_s": 2 * control,
+        "preflight_reserve_s": control,
+        "required_s": case_count * per_case + 3 * control if case_count else 0,
+    }
+
+
 def make_plan(profile, config, local=False):
     validate_budgets(profile)
     if config.get("purpose") == "targeted_calibration":
@@ -187,9 +216,7 @@ def make_plan(profile, config, local=False):
                     ]
                 )
                 cases.append(case)
-    seconds = sum(
-        design[k] for k in ("warmup_s", "measurement_s", "drain_s", "between_run_reset_allowance_s")
-    )
+    timing = administrative_schedule(profile, config, len(cases))
     return {
         "schema_version": "1.0",
         "scenario": "D3",
@@ -206,7 +233,14 @@ def make_plan(profile, config, local=False):
         "profile_sha256": digest(profile),
         "config_sha256": digest(config),
         "cases": cases,
-        "estimated_workload_seconds": seconds * len(cases),
+        "estimated_workload_seconds": timing["required_s"],
+        "administrative_schedule": timing,
+        "block_required_seconds": {
+            str(block): administrative_schedule(
+                profile, config, sum(c["block"] == block for c in cases)
+            )["required_s"]
+            for block in range(1, blocks + 1)
+        },
         "execution_blockers": blockers,
         "provisions_resources": False,
         "budget_watchdog": False,
@@ -435,8 +469,6 @@ def run_campaign(
     ):
         raise ValueError("Execution blocked: " + "; ".join(plan["execution_blockers"]))
     adapter = validate_adapter(config, local, root, calibration=calibration)
-    if adapter["control_timeout_s"] > profile["run_design"]["between_run_reset_allowance_s"]:
-        raise ValueError("Reset allowance exceeds the protocol's declared bound")
     output, export = output.resolve(), export.resolve()
     for path in (output, export):
         if (
@@ -458,10 +490,8 @@ def run_campaign(
     maximum = number(config["max_session_s"], "session limit", 1)
     if calibration and not local:
         maximum = calibration_run.remaining_seconds(config)
-    needed = (1 if calibration else len(selected)) * (
-        sum(profile["run_design"][k] for k in ("warmup_s", "measurement_s", "drain_s"))
-        + 2 * adapter["control_timeout_s"]
-    ) + 3 * adapter["control_timeout_s"]
+    timing = administrative_schedule(profile, config, 1 if calibration else len(selected))
+    needed = timing["required_s"]
     if (
         needed > maximum
         or maximum > profile["session_lifecycle"]["default_max_session_hours"] * 3600
@@ -515,7 +545,7 @@ def run_campaign(
 
     def invoke(action, current, directory, allowance):
         remaining = maximum - (time.monotonic() - started)
-        if action != "park" and remaining < allowance + adapter["control_timeout_s"]:
+        if action != "park" and remaining < allowance + timing["parking_and_export_reserve_s"]:
             raise ValueError("Insufficient session time; preserve time for parking/export")
         print(f"[campaign] {action} {current['case']['id']}", flush=True)
         return execute_adapter(adapter, action, current, directory, allowance, root)
@@ -560,6 +590,10 @@ def run_campaign(
                 or raw.get("request_sha256") != request["request_sha256"]
             ):
                 raise ValueError("E0 proof is not bound to this live preflight")
+        if not calibration and maximum - (time.monotonic() - started) < (
+            len(selected) * timing["per_case_s"] + timing["parking_and_export_reserve_s"]
+        ):
+            raise ValueError("Preflight left insufficient time for the complete selected block")
         sequence = (
             calibration_run.cases(report["cases"], profile, config, local)
             if calibration
@@ -567,26 +601,21 @@ def run_campaign(
         )
         for case in sequence:
             request = make_request(case)
-            if calibration:
-                allowance = sum(request[k] for k in ("warmup_s", "measurement_s", "drain_s"))
-                # Preserve time for reset, capture overhead, assessment and parking.
-                if (
-                    maximum - (time.monotonic() - started)
-                    < allowance + 4 * adapter["control_timeout_s"]
-                ):
+            if maximum - (time.monotonic() - started) < (
+                timing["per_case_s"] + timing["parking_and_export_reserve_s"]
+            ):
+                if calibration:
                     report["calibration_cutoff_reached"] = True
                     break
+                raise ValueError("Insufficient session time for the next complete case")
             case_dir = output / case["id"]
             case_dir.mkdir()
             mutated = True
-            reset = invoke("reset", request, case_dir / "reset", adapter["control_timeout_s"])
+            reset = invoke("reset", request, case_dir / "reset", timing["reset_timeout_s"])
             if reset.get("reset") != "pass" or reset.get("history_preserved") is not True:
                 raise ValueError("Repeatable reset failed or journals were cleared")
-            allowance = sum(request[k] for k in ("warmup_s", "measurement_s", "drain_s"))
             capture_start = time.monotonic()
-            evidence = invoke(
-                "capture", request, case_dir / "capture", allowance + adapter["control_timeout_s"]
-            )
+            evidence = invoke("capture", request, case_dir / "capture", timing["capture_timeout_s"])
             if (
                 not local
                 and time.monotonic() - capture_start + 0.1

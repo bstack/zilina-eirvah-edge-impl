@@ -1,0 +1,780 @@
+{
+  "schema_version": "1.0",
+  "scenario": "D3",
+  "scope": "azure_formal",
+  "bindings": {
+    "edge": {
+      "context": "eirvah-d3-edge",
+      "namespace": "eirvah-d3-edge"
+    },
+    "cloud": {
+      "context": "eirvah-d3-cloud",
+      "namespace": "eirvah-d3-cloud"
+    }
+  },
+  "seed": 20261230,
+  "max_session_s": 21600,
+  "lock_directory": "/var/lib/eirvah-study/campaign-locks",
+  "analysis": {
+    "approved_before_collection": true,
+    "method": "paired_percentile_bootstrap",
+    "confidence": 0.95,
+    "resamples": 10000,
+    "seed": 20261230,
+    "note": "Approved prospectively by Billy Stack, study owner, in the explicit freeze instruction. No supervisor approval asserted; no Azure deployment authorised.",
+    "plan_reference": {
+      "path": "config/experiments/d3-analysis-plan-v1.frozen.json",
+      "sha256": "82fe07c50d6da4c2f3630b96570c70e9ffe79fb9be0179e34c0f847f266ca53c"
+    }
+  },
+  "mandatory_e0_cases": {
+    "C02.route.runtime_boundary": "pass",
+    "C03.route.catalogue": "pass",
+    "C03.route.command_receivers": "pass",
+    "C03.route.full_semantics": "pass",
+    "C03.route.installed_versions": "pass",
+    "C03.route.public_receivers": "pass",
+    "C03.route.runtime_configuration": "pass",
+    "C03.route.transport_binding": "pass",
+    "C03.route.version_compatibility": "pass",
+    "C09.route.complete_history": "pass",
+    "C09.route.deployment_ledger": "pass",
+    "C10.route.deployment_outcomes": "pass",
+    "C12.route.broker_route": "pass",
+    "C12.route.collection_coverage": "pass",
+    "C12.route.contract_isolation": "pass",
+    "C12.route.route_capture": "pass",
+    "C12.route.timing_calibration": "pass",
+    "C13.route.runtime_placement": "pass",
+    "C05.recovery.deployed_restart": "pass",
+    "C05.recovery.experiment": "pass",
+    "C05.recovery.positioned_state": "pass",
+    "C05.recovery.source_epochs": "pass",
+    "C06.recovery.business_effects": "pass",
+    "C06.recovery.delivery_coverage": "pass",
+    "C06.recovery.durable_recovery": "pass",
+    "C06.recovery.experiment": "pass",
+    "C12.recovery.recovery_attribution": "pass",
+    "C10.faults.experiment": "pass",
+    "C10.faults.fault.before_write_disconnect": "pass",
+    "C10.faults.fault.caller_reply_lost": "pass",
+    "C10.faults.fault.commit_dropped": "pass",
+    "C10.faults.fault.delayed_expired_command": "pass",
+    "C10.faults.fault.native_ack_lost": "pass",
+    "C10.faults.fault.writer_restart_after_effect": "pass",
+    "C10.faults.outcome_meaning": "pass",
+    "C12.faults.fault_attribution": "pass",
+    "C11.traffic.experiment": "pass",
+    "C11.traffic.mixed_traffic": "pass",
+    "C11.traffic.queue_capacity": "pass",
+    "C11.traffic.reconnect": "pass",
+    "C12.traffic.traffic_attribution": "pass",
+    "C04.e2.deployed_meaning": "pass",
+    "C04.e2.experiment": "pass",
+    "C04.e2.golden_and_quality": "pass",
+    "C04.e2.native_and_addition": "pass",
+    "C04.e2.paired_response": "pass",
+    "C12.e2.e2_attribution": "pass",
+    "C07.command_negatives.altered_requester": "pass",
+    "C07.command_negatives.forged_identity": "pass",
+    "C07.command_negatives.missing_approval_cloud": "pass",
+    "C07.command_negatives.missing_approval_edge": "pass",
+    "C07.command_negatives.tampered_deadline": "pass",
+    "C07.command_negatives.tampered_id": "pass",
+    "C07.command_negatives.tampered_payload": "pass",
+    "C07.command_negatives.tampered_requester": "pass",
+    "C07.command_negatives.tampered_target": "pass",
+    "C07.command_negatives.wrong_key": "pass",
+    "C07.command_negatives.wrong_writer": "pass",
+    "C08.command_negatives.expired_after_approval": "pass",
+    "C09.command_negatives.changed_payload_same_id": "pass",
+    "C12.command_negatives.command_negative_attribution": "pass",
+    "C05.state.boundary.reject_count.age_after": "pass",
+    "C05.state.boundary.reject_count.age_before": "pass",
+    "C05.state.boundary.reject_count.age_equal": "pass",
+    "C05.state.boundary.reject_count.age_future": "pass",
+    "C05.state.boundary.reject_count.initial_unknown": "pass",
+    "C05.state.boundary.reject_count.restart_conflict": "pass",
+    "C05.state.boundary.reject_count.restart_duplicate": "pass",
+    "C05.state.boundary.reject_count.restart_recovered": "pass",
+    "C05.state.boundary.reject_count.restart_unknown": "pass",
+    "C05.state.boundary.reject_count.snapshot_after": "pass",
+    "C05.state.boundary.reject_count.snapshot_before": "pass",
+    "C05.state.boundary.reject_count.snapshot_equal": "pass",
+    "C05.state.boundary.rejected_bottle.age_after": "pass",
+    "C05.state.boundary.rejected_bottle.age_before": "pass",
+    "C05.state.boundary.rejected_bottle.age_equal": "pass",
+    "C05.state.boundary.rejected_bottle.age_future": "pass",
+    "C05.state.boundary.rejected_bottle.initial_unknown": "pass",
+    "C05.state.boundary.rejected_bottle.restart_conflict": "pass",
+    "C05.state.boundary.rejected_bottle.restart_duplicate": "pass",
+    "C05.state.boundary.rejected_bottle.restart_recovered": "pass",
+    "C05.state.boundary.rejected_bottle.restart_unknown": "pass",
+    "C05.state.boundary.rejected_bottle.snapshot_after": "pass",
+    "C05.state.boundary.rejected_bottle.snapshot_before": "pass",
+    "C05.state.boundary.rejected_bottle.snapshot_equal": "pass",
+    "C05.state.boundary.speed.age_after": "pass",
+    "C05.state.boundary.speed.age_before": "pass",
+    "C05.state.boundary.speed.age_equal": "pass",
+    "C05.state.boundary.speed.age_future": "pass",
+    "C05.state.boundary.speed.initial_unknown": "pass",
+    "C05.state.boundary.speed.restart_conflict": "pass",
+    "C05.state.boundary.speed.restart_duplicate": "pass",
+    "C05.state.boundary.speed.restart_recovered": "pass",
+    "C05.state.boundary.speed.restart_unknown": "pass",
+    "C05.state.boundary.speed.snapshot_after": "pass",
+    "C05.state.boundary.speed.snapshot_before": "pass",
+    "C05.state.boundary.speed.snapshot_equal": "pass",
+    "C05.state.cloud_delivery": "pass",
+    "C05.state.live.reject_count.accepted": "pass",
+    "C05.state.live.reject_count.aged_out": "pass",
+    "C05.state.live.reject_count.bad_quality": "pass",
+    "C05.state.live.reject_count.conflict_time": "pass",
+    "C05.state.live.reject_count.conflict_value": "pass",
+    "C05.state.live.reject_count.duplicate": "pass",
+    "C05.state.live.reject_count.initial_unknown": "pass",
+    "C05.state.live.reject_count.recovered": "pass",
+    "C05.state.live.rejected_bottle.accepted": "pass",
+    "C05.state.live.rejected_bottle.aged_out": "pass",
+    "C05.state.live.rejected_bottle.bad_quality": "pass",
+    "C05.state.live.rejected_bottle.conflict_time": "pass",
+    "C05.state.live.rejected_bottle.conflict_value": "pass",
+    "C05.state.live.rejected_bottle.duplicate": "pass",
+    "C05.state.live.rejected_bottle.initial_unknown": "pass",
+    "C05.state.live.rejected_bottle.recovered": "pass",
+    "C05.state.live.speed.accepted": "pass",
+    "C05.state.live.speed.aged_out": "pass",
+    "C05.state.live.speed.bad_quality": "pass",
+    "C05.state.live.speed.conflict_time": "pass",
+    "C05.state.live.speed.conflict_value": "pass",
+    "C05.state.live.speed.duplicate": "pass",
+    "C05.state.live.speed.initial_unknown": "pass",
+    "C05.state.live.speed.recovered": "pass",
+    "C05.state.precondition.reject_count.bad_quality": "pass",
+    "C05.state.precondition.reject_count.conflict_time": "pass",
+    "C05.state.precondition.reject_count.conflict_value": "pass",
+    "C05.state.precondition.reject_count.duplicate": "pass",
+    "C05.state.precondition.rejected_bottle.bad_quality": "pass",
+    "C05.state.precondition.rejected_bottle.conflict_time": "pass",
+    "C05.state.precondition.rejected_bottle.conflict_value": "pass",
+    "C05.state.precondition.rejected_bottle.duplicate": "pass",
+    "C05.state.precondition.speed.bad_quality": "pass",
+    "C05.state.precondition.speed.conflict_time": "pass",
+    "C05.state.precondition.speed.conflict_value": "pass",
+    "C05.state.precondition.speed.duplicate": "pass",
+    "C05.state.source_restoration": "pass",
+    "C12.state.state_attribution": "pass",
+    "C06.inspection.cloud_delivery": "pass",
+    "C06.inspection.command_route": "pass",
+    "C06.inspection.component.age_after": "pass",
+    "C06.inspection.component.age_before": "pass",
+    "C06.inspection.component.age_equal": "pass",
+    "C06.inspection.component.age_future": "pass",
+    "C06.inspection.component.age_zero": "pass",
+    "C06.inspection.component.bottle_duplicate": "pass",
+    "C06.inspection.component.conflict_bottle": "pass",
+    "C06.inspection.component.conflict_result": "pass",
+    "C06.inspection.component.conflict_time": "pass",
+    "C06.inspection.component.consumer_capacity": "pass",
+    "C06.inspection.component.consumer_retention_after": "pass",
+    "C06.inspection.component.consumer_retention_before": "pass",
+    "C06.inspection.component.consumer_retention_equal": "pass",
+    "C06.inspection.component.duplicate": "pass",
+    "C06.inspection.component.expired_replay": "pass",
+    "C06.inspection.component.new_session": "pass",
+    "C06.inspection.component.pending_window_after": "pass",
+    "C06.inspection.component.pending_window_before": "pass",
+    "C06.inspection.component.pending_window_equal": "pass",
+    "C06.inspection.component.sequence_gap": "pass",
+    "C06.inspection.component.session_wrap": "pass",
+    "C06.inspection.component.source_capacity": "pass",
+    "C06.inspection.component.source_identity": "pass",
+    "C06.inspection.component.source_retention_after": "pass",
+    "C06.inspection.component.source_retention_before": "pass",
+    "C06.inspection.component.source_retention_equal": "pass",
+    "C06.inspection.evidence_control.missing_effect": "pass",
+    "C06.inspection.evidence_control.missing_inbox": "pass",
+    "C06.inspection.evidence_control.missing_source": "pass",
+    "C06.inspection.evidence_control.missing_writer": "pass",
+    "C06.inspection.live.conflict_bottle": "pass",
+    "C06.inspection.live.conflict_result": "pass",
+    "C06.inspection.live.conflict_time": "pass",
+    "C06.inspection.live.duplicate": "pass",
+    "C06.inspection.live.expired": "pass",
+    "C06.inspection.live.expired_duplicate": "pass",
+    "C06.inspection.live.future": "pass",
+    "C06.inspection.live.new_session": "pass",
+    "C06.inspection.live.passed": "pass",
+    "C06.inspection.live.sequence_gap": "pass",
+    "C06.inspection.recovered_coverage": "pass",
+    "C06.inspection.withheld_delivery": "pass",
+    "C12.inspection.inspection_attribution": "pass",
+    "C07.operations.motor_operations_route": "pass",
+    "C07.operations.operation.capper_reset": "pass",
+    "C07.operations.operation.capper_stop": "pass",
+    "C07.operations.operation.conveyor_reset": "pass",
+    "C12.operations.motor_operations_attribution": "pass",
+    "C01.static.typed_graph": "pass",
+    "C02.static.required_routes": "pass",
+    "C13.static.declared_placement": "pass",
+    "C03.static.selected_commands": "pass",
+    "C01.negative.missing_endpoint": "fail",
+    "C01.negative.wrong_contract_kind": "fail",
+    "C02.negative.missing_route": "fail",
+    "C02.negative.direct_bypass": "fail",
+    "C13.negative.empty_placement": "fail",
+    "C07.core.admission": "pass",
+    "C07.core.write_policy": "pass",
+    "C08.core.deadline": "pass",
+    "C09.core.binding": "pass",
+    "C09.core.initiations": "pass",
+    "C12.core.command_reconciliation": "pass",
+    "C12.core.record_integrity": "pass",
+    "C12.core.stage_coverage": "pass",
+    "C10.core.outcome_meaning": "pass"
+  },
+  "adapter": {
+    "scope": "azure_formal",
+    "entrypoint": {
+      "path": "scripts/azure_capture.py",
+      "sha256": "934d8b799e58cbceba251ed28d6c7354f099bb67708fac9db7b64049e1cac09e"
+    },
+    "inputs": [
+      {
+        "path": ".gitattributes",
+        "sha256": "8e0be14a7c199ea63b0d27809a7e6b662fc4f1a0ed6294ce819f0fdeab43ffef"
+      },
+      {
+        "path": "config/architecture/assurance-case.json",
+        "sha256": "ebba29ea1b6e028654c2cae03fc5e6a447084d42407ee143a846bb27e25d1ca9"
+      },
+      {
+        "path": "config/architecture/campaign-e0.json",
+        "sha256": "ca6872a050ffe67b1365483153d114556519e244cfec80b3055a13fd62bce6dc"
+      },
+      {
+        "path": "config/architecture/command-fault-case.json",
+        "sha256": "5d8c72576caa7cbee1fc1ef520b929dc70144b67daa79f872d7591ad56dc48b6"
+      },
+      {
+        "path": "config/architecture/conformance-reference-v2.2.json",
+        "sha256": "d23d0bd559ea48c2bc215f918b1b9164a32447ff362aa3efa55e0bff2264fe6b"
+      },
+      {
+        "path": "config/architecture/conformance-reference.json",
+        "sha256": "9eeca6e2545189f8ad804eb41dc70fc8d61f0776b5eda4033470101dfb402f0b"
+      },
+      {
+        "path": "config/architecture/contract-catalogue.json",
+        "sha256": "ff97fbdb52e1d92267b41b4111067d294b389b7d16a8702b89defc31ae2bedd2"
+      },
+      {
+        "path": "config/architecture/deployment-targets.example.json",
+        "sha256": "dbdcac2a86b4eef62c75cc762cf2377fad73957f5f7d7f7b12e3b176d584b017"
+      },
+      {
+        "path": "config/architecture/local-control.json",
+        "sha256": "8596cc6433f4bc0c05bcde29d52dd962ae707a20dc271be26b86d3b48678d60a"
+      },
+      {
+        "path": "config/architecture/local-e0-case.json",
+        "sha256": "7fa3f37c2faa9f4b6f056ed33a23656d60780d7d242d75ec59f13227e9562fe8"
+      },
+      {
+        "path": "config/architecture/recovery-case.json",
+        "sha256": "28ad057b4849b3cc7d2611ec3ceb17be981aefd453641ad066184d660ac57cd2"
+      },
+      {
+        "path": "config/architecture/state-event-policy.json",
+        "sha256": "91519075443249c411ad054be32be7f60ae2f8303afb41cb11d56e7e80878d27"
+      },
+      {
+        "path": "config/architecture/two-cluster-assurance.json",
+        "sha256": "4cc464ead793ce05b4f02ec6ac69f223ec423384123717bde151d1bb66937154"
+      },
+      {
+        "path": "config/architecture/two-cluster-command-negatives.json",
+        "sha256": "e006386ebbef6b0e377f9ae77a50388e5c4632a3a2268f424a3c09078d77f3bb"
+      },
+      {
+        "path": "config/architecture/two-cluster-contracts.json",
+        "sha256": "5491d0e000ea43f20517aba99ddb3dc360b0fe275c7f2fc02195af2132413392"
+      },
+      {
+        "path": "config/architecture/two-cluster-e0-case.json",
+        "sha256": "a4730e5f1cbc4de76c587fc26102057880f70f128247ac567a4b6f5fbc63b4f6"
+      },
+      {
+        "path": "config/architecture/two-cluster-e2.json",
+        "sha256": "e0c7b22a9743d839e787899da49b3e5009140a29d4e394aa88a1e93f14097309"
+      },
+      {
+        "path": "config/architecture/two-cluster-faults.json",
+        "sha256": "b18a807b42b6970a08e397bc944c6a704b11ab0658016848d90e2cec4c44feec"
+      },
+      {
+        "path": "config/architecture/two-cluster-inspection.json",
+        "sha256": "cd29b0790230de410136969dce188e38f644b0e6d1f1563bfb00f232da71c2ca"
+      },
+      {
+        "path": "config/architecture/two-cluster-operations.json",
+        "sha256": "e09e952254d82d57402c2a55775509b06606290e67215b93e5ce02a05cc8b9f0"
+      },
+      {
+        "path": "config/architecture/two-cluster-recovery.json",
+        "sha256": "c27fe56f7f3917519cb9911df708eb9b476007a293b2156547c690da9a0dcf79"
+      },
+      {
+        "path": "config/architecture/two-cluster-state.json",
+        "sha256": "f3e3294bdf6b60f96bc032c0b684434b11f320bba28cbae73dc01ab666d3b774"
+      },
+      {
+        "path": "config/architecture/two-cluster-timing.json",
+        "sha256": "6864dfedefd42fa3d46c47ea76651a3fb01e8296c72ac464ece48ae1afd4d4ef"
+      },
+      {
+        "path": "config/architecture/two-cluster-traffic.json",
+        "sha256": "95b932656e373811c30698ed2e08b04b90e129830331042382a241d057276f72"
+      },
+      {
+        "path": "config/deployments/azure/d3.json",
+        "sha256": "e377f1d139d9553c54204a2b934ed149b8aa78bcbe761c9be4b6ea5083029da8"
+      },
+      {
+        "path": "config/eirvah-line-a.jsonld",
+        "sha256": "44d74753f357a3658782a83ba2ccea33d7f970e404d0fdbe370f24552d31ea65"
+      },
+      {
+        "path": "config/experiments/d3-reset-administration-v1.json",
+        "sha256": "322fac65eaac8bd082045d84badc9e9c65164c0389568ca9f32f1f575eacdd03"
+      },
+      {
+        "path": "config/experiments/e2-golden.json",
+        "sha256": "a71a271c63bd0f7c4886d2160623c9a295bac2e13da1bbb080ea475a9fc2aff6"
+      },
+      {
+        "path": "config/pipelines/uns-contextualizer.yaml",
+        "sha256": "3ff40f7f7139286848b6a886a46e3cd278b66fc2893c22fe70afaae191a73e09"
+      },
+      {
+        "path": "deploy/k3s/base/actuation-event-validator/actuation-policy.yaml",
+        "sha256": "9336846bf2348616943b750ffb6f6c442db18262ca9bb9dcd99459475528a036"
+      },
+      {
+        "path": "deploy/k3s/base/data-converter/conversion-rules.yaml",
+        "sha256": "2df0520e778742f6b47e95ddbfe7bd4cf4d082d6c505919d77c62c8a106b4f69"
+      },
+      {
+        "path": "libs/eirvah-bus/src/eirvah_bus/client.py",
+        "sha256": "d7e11cbc0c3c363279a9bdb4cfd6ae415cf2646ce6765722b792c5798b2aae5f"
+      },
+      {
+        "path": "libs/eirvah-bus/src/eirvah_bus/consumer.py",
+        "sha256": "4702def6a3e246b24ced179a180eb3b1292f860a54bc394a0f2345750d39fb8e"
+      },
+      {
+        "path": "libs/eirvah-bus/src/eirvah_bus/request_reply.py",
+        "sha256": "db3d245132e692f13f80e01915f0fda84a7601b096e6e6765e74201c2b6dd28f"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/measurement.py",
+        "sha256": "59b0de67f6ec6ef5d02cc82732cad51cce419b77bd30ec7e0dd112621ef890ab"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/observation.py",
+        "sha256": "a014941de43286dddf14a90ff66dce1ecbf4a8b543b357cef05404a72175d6ec"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/pipeline.py",
+        "sha256": "87d451b1740d2ab53c2cba52ee41316089b33dd15cc78aa698b79093990168ea"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/signals.py",
+        "sha256": "01b4864445724ad2b84d5ba46c20cb6239eb1851ac60e44de92ac15a88087dc6"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/sosa.py",
+        "sha256": "706cbfa5f88ff2d3fcabd2b91234ec755f18115a32432550204ddb4c9a05dd6a"
+      },
+      {
+        "path": "libs/eirvah-contracts/src/eirvah_contracts/uns.py",
+        "sha256": "68b9576f4f52d2df8490ef2f86ca1edae412c9b51d0939ca273b7b3a61d7d9cb"
+      },
+      {
+        "path": "libs/eirvah-controls/src/eirvah_controls/recovery.py",
+        "sha256": "6ba84d17911a029ee712684b72d8c5fa5ce85d706956635296acd618f99b723a"
+      },
+      {
+        "path": "libs/eirvah-observability/src/eirvah_observability/experiment.py",
+        "sha256": "cd9e6ebfce5ccf3714e0f4469cdfd3a5f4dc4fe789d086e3fd9bd9f2eef97f5e"
+      },
+      {
+        "path": "scripts/assurance_checks.py",
+        "sha256": "8f0384981ae8cb02e507af38856dbaec98c50a35ffc0b2c8fb5f8129153e4978"
+      },
+      {
+        "path": "scripts/assurance_components.py",
+        "sha256": "6be8ae883ef9c1430e692e196698fe2b921f5900a7ff6dbd6a3d28f709d76012"
+      },
+      {
+        "path": "scripts/azure_calibration.py",
+        "sha256": "b9a35054115025cb4cf743c8a3ee142724bbdb94d5ab999b6c56d502ac1d4353"
+      },
+      {
+        "path": "scripts/azure_campaign.py",
+        "sha256": "3367aeeb28687d9a44d67bde0aef815b15a2046f9e11d3c22fd526ab7535f8cc"
+      },
+      {
+        "path": "scripts/azure_campaign_analysis.py",
+        "sha256": "b39fed789466faa780777a24e716ad92a6f6580447bb65d695e9d5c326123b00"
+      },
+      {
+        "path": "scripts/azure_campaign_checks.py",
+        "sha256": "60b6a60240238a216cfdcf0aa1a90c3d19a65cee54a1137637f68aebe5debb24"
+      },
+      {
+        "path": "scripts/azure_capture_capacity.py",
+        "sha256": "d8812610bb817df305cd189f56f8afff3029908b530151834c3e995c45f26d23"
+      },
+      {
+        "path": "scripts/azure_capture_catalogue.py",
+        "sha256": "8a731b1d7898829108e504476c965d764f8955aed9a5608fe2473b9b04ca3eec"
+      },
+      {
+        "path": "scripts/azure_capture_fixture.py",
+        "sha256": "794180f1492e51398d89c06817d896a49cfc9d8cbf98aafe63e55eb04a2aec4f"
+      },
+      {
+        "path": "scripts/azure_capture_semantics.py",
+        "sha256": "aa55f821467a2551d288ed0f9cb5c0099f21b67f9fef6bf3c166b467b18250ca"
+      },
+      {
+        "path": "scripts/azure_capture_worker.py",
+        "sha256": "06ab545de36eb5c5520be962f08af17e99788f7ce1736ef27b96311161f0ba8f"
+      },
+      {
+        "path": "scripts/azure_e0_collect.py",
+        "sha256": "d2ea0258827d45cd8c64418582a887ab306163a6f984c20ac6729e8d2c73c5f3"
+      },
+      {
+        "path": "scripts/azure_e0_targets.py",
+        "sha256": "116dfb8709a18348ec162e67c45c41257430bd91e2210df3fe806facffff50dd"
+      },
+      {
+        "path": "scripts/azure_writer_reset.py",
+        "sha256": "628627565dd4fec2a399e6705ecd6bb2fbf95f184ad798117c2a86658d03a0bd"
+      },
+      {
+        "path": "scripts/c05_state_probe.py",
+        "sha256": "f57ae5530d0bcc0400febc53cc45947c935849718f5f4318925be40c35f292bc"
+      },
+      {
+        "path": "scripts/c06_inspection_probe.py",
+        "sha256": "6284b03e29b77d2ee2a553c25e4446c32dc4b7bf1162293e6d360c6742f2b657"
+      },
+      {
+        "path": "scripts/campaign_e0.py",
+        "sha256": "72e0ef486584b9021cd046d1ac6021ffb0d09d8b0b43d77861fccd877118b212"
+      },
+      {
+        "path": "scripts/configure_actuation_security.py",
+        "sha256": "5700a6b1fac077894ea162e8c4d6f5636ccdebca9bc39eb6ef2d5af7653982d3"
+      },
+      {
+        "path": "scripts/conformance.py",
+        "sha256": "30f66e22063f235c488de1e6ef3c8d96cf6ac6c4e136b5a27830c260c4129b22"
+      },
+      {
+        "path": "scripts/contract_checks.py",
+        "sha256": "38573e2d4450c2d0cf38da8a7e13a1b80c02152fe351e93f8510f2a067fab0f7"
+      },
+      {
+        "path": "scripts/contract_parser_probe.py",
+        "sha256": "d4bc048e03ab67b07a1668e357a843068cad5566763d6a99496a73120820f860"
+      },
+      {
+        "path": "scripts/control.py",
+        "sha256": "867247b54fa498ac03435916ec9d19294912c4612e5a1bc91bb03e1d7d115d77"
+      },
+      {
+        "path": "scripts/d3_pilot.py",
+        "sha256": "aa968a1913adc1d6ae7a78d71d8e14069450c3769d9d67a3bee951f2f2eec4b4"
+      },
+      {
+        "path": "scripts/d3_pilot_checks.py",
+        "sha256": "be99df43ddb6a42b143509c868e4bf5ed37ba9b9db32888d4c1c8ea1c3f93093"
+      },
+      {
+        "path": "scripts/d3_pilot_resources.py",
+        "sha256": "c57e1b5fa8a566f615265a65354e5fca6694d5d0be420df5a5e72eb7f35ac198"
+      },
+      {
+        "path": "scripts/data_conformance.py",
+        "sha256": "fb29ea202e67f5c35aa29c0e20eaf80cb51fe0b6888b4c0c85ef832b4a10b721"
+      },
+      {
+        "path": "scripts/deployment_evidence.py",
+        "sha256": "23b95661f43f0b2c482372f84b7e015126f925bd6514dbe4071fa86438d193f5"
+      },
+      {
+        "path": "scripts/deployment_timing.py",
+        "sha256": "adc4abfb8d166a4c28b61edd9756cbc8b61b0913f0781dc41041543f3bb4457d"
+      },
+      {
+        "path": "scripts/deployment_topology.py",
+        "sha256": "8704bff16377b6843f792f66d6ad464ff3c13c971276fb4bd069be4049ee8af5"
+      },
+      {
+        "path": "scripts/driver_setup.py",
+        "sha256": "f48067497eeaf73fe0f7c9ddaa59ed82b4285c6ca00061c0d32d9501968f7027"
+      },
+      {
+        "path": "scripts/e0_capture.py",
+        "sha256": "b4b13ee985b507050a15823d2114fc7a5bf51be7cbacb470f7ab484c46db8665"
+      },
+      {
+        "path": "scripts/e1_processing.py",
+        "sha256": "9e10e1838929573586bd67fc2a464a6d2875ee6142ab096cb5b3cfbb47fa6eaf"
+      },
+      {
+        "path": "scripts/e1_rehearsal.py",
+        "sha256": "e6b784201c6447c48537a63f47ef02bffd8116ae9e47c9d79b89e40906e65002"
+      },
+      {
+        "path": "scripts/e2_command_response.py",
+        "sha256": "352ebb32cd515377d61cc2a1abcab2d3de95ea0a5ae5fadfcd73e2138dabbb5b"
+      },
+      {
+        "path": "scripts/e2_native.py",
+        "sha256": "70e6900813a887df416619e0d14c42d155b78d22a406c3af5c46a1d5d9737de8"
+      },
+      {
+        "path": "scripts/e2_native_fixture.py",
+        "sha256": "8fb625c7809b51e9bc66caef29dba84905e252f25ea81bb6514c21abbab43a8e"
+      },
+      {
+        "path": "scripts/e2_semantics.py",
+        "sha256": "1d89c3eba5d5d427bf51040bf9e6d54bc6b443811e7256db2fc516c5e22b652a"
+      },
+      {
+        "path": "scripts/e2_source_addition.py",
+        "sha256": "7dd338d5ea34933c62d1537db66c9a2f3e241e0f5f5d708d3b531fb77eff25a3"
+      },
+      {
+        "path": "scripts/fault_case.py",
+        "sha256": "c8295224e7670470f739e547907bd3bef04a7bc0d6293beb18729cfc84457eb3"
+      },
+      {
+        "path": "scripts/fault_checks.py",
+        "sha256": "67a174276f623e6664877cca00a450ac2607469d785b1dfdd02ddb2f87b3a7e0"
+      },
+      {
+        "path": "scripts/interoperability.py",
+        "sha256": "7bc6818d05c186db188c2cac4ced4910c643fcb93b331aa4d0c76fa3500e2966"
+      },
+      {
+        "path": "scripts/observation_freshness.py",
+        "sha256": "4987a96701d3cfa751cc88336bc9c12a8c8e21e7d84763b882716f3e30e96a69"
+      },
+      {
+        "path": "scripts/recovery_case.py",
+        "sha256": "1bebca0c083f23d336de5b7cf427a097bbcddfd1eefac597e7ace21ab541e7ae"
+      },
+      {
+        "path": "scripts/recovery_checks.py",
+        "sha256": "cd3607a58803fdf462c4f764a76527977e47218147874203e6aaa0b5a6d117a1"
+      },
+      {
+        "path": "scripts/scenario.py",
+        "sha256": "529b70903edd4888384f78e947f99fe8c37c2ee24fb9a39c917789e73affdb0c"
+      },
+      {
+        "path": "scripts/scenario_deployment.py",
+        "sha256": "2735f64f1cdc2f63d70adb89d92cfbd0c8f52a2cbe76568e03afb577d48beb22"
+      },
+      {
+        "path": "scripts/split_deployment.py",
+        "sha256": "409a757302446a9334b87822ac59afd3025fe2f0fb5e1d4f1500f67432e1c98b"
+      },
+      {
+        "path": "scripts/state_event_case.py",
+        "sha256": "4d0aa2eab82aa175079df01fcfde76ad508bf826d1771965de2dc59c729c2918"
+      },
+      {
+        "path": "scripts/study_child.py",
+        "sha256": "7e4b8f81c329a670810f71dda64e3485d73892bb4d34b5ec7b6613dc337f2ecb"
+      },
+      {
+        "path": "scripts/study_reset.py",
+        "sha256": "f0dff7541e7efe29e26af74c231568a862444dc84a471945cecb23a0868285d6"
+      },
+      {
+        "path": "scripts/study_resources.py",
+        "sha256": "b58c15aa1a5e131971e35c676df208e4cc94f56092c0e26393540cfbc9988c40"
+      },
+      {
+        "path": "scripts/traffic_case.py",
+        "sha256": "1d11c1e7a929a43ec432bdae3654427e856ea2a84320902a0f1fb0c92c99fed4"
+      },
+      {
+        "path": "scripts/traffic_checks.py",
+        "sha256": "bd6ebabac5c0c607b6fd20b0de0d36ded312906319b5032d0b676155b90b0dac"
+      },
+      {
+        "path": "scripts/two_cluster_assurance.py",
+        "sha256": "d42e4f17acfa42c399abe1f8fea7fc24abfd1cce9f453c683b2036b663a3869d"
+      },
+      {
+        "path": "scripts/two_cluster_command_negative_checks.py",
+        "sha256": "63a07e0f19d89fa2f1d9bb88ef2b244b374fa4a2ae9295f86a3b910d377a4bb4"
+      },
+      {
+        "path": "scripts/two_cluster_command_negatives.py",
+        "sha256": "050b7a5cd711f0e0072d0a779eb15ba9d0779e809bddc8e28f691b77c16b2896"
+      },
+      {
+        "path": "scripts/two_cluster_contracts.py",
+        "sha256": "b3ab669ea85c3b52eae9777010447de09272e6206718a077c74dd99be9c11321"
+      },
+      {
+        "path": "scripts/two_cluster_deployment.py",
+        "sha256": "8197083cdc5e037233235705cbfff63aac806a4b46c6e359f9de8aba5b4a1e51"
+      },
+      {
+        "path": "scripts/two_cluster_e2.py",
+        "sha256": "dff5ef65cc49a687459a3d7bbfa016e23f1227e78c968a55f08f8d92c5994d08"
+      },
+      {
+        "path": "scripts/two_cluster_e2_checks.py",
+        "sha256": "35203aff09cb9910bde6a112dcfc5165dc0659b44b5bcc5f1c4d20c3854f8097"
+      },
+      {
+        "path": "scripts/two_cluster_faults.py",
+        "sha256": "fa2c143b9e50fa6d2d1923e637b72265c1487be4885237ccebabc53bbfc6184a"
+      },
+      {
+        "path": "scripts/two_cluster_inspection.py",
+        "sha256": "1fd6419f01fe4b5e5d9c3889d31e0692d1f5e3da88734af5d4b858a4815a2f6f"
+      },
+      {
+        "path": "scripts/two_cluster_inspection_checks.py",
+        "sha256": "c1ccd6330e6b7c6a46d1d5ac542d848d2e93cd01cadf9184d50d6dd18ab9728a"
+      },
+      {
+        "path": "scripts/two_cluster_operations.py",
+        "sha256": "069181c8df1b488687c12d60570e376efaa2b59ad700706c65f2dded3332aebf"
+      },
+      {
+        "path": "scripts/two_cluster_recovery.py",
+        "sha256": "1b0c5dace4a21e24c674643d854c50cc77fa2c6fbc071e116a6d81bb9dd08039"
+      },
+      {
+        "path": "scripts/two_cluster_rehearsal.py",
+        "sha256": "a7e284fad54299124a72887dad6a50651471c6f5a27632ec9443a3dc0f830cec"
+      },
+      {
+        "path": "scripts/two_cluster_state.py",
+        "sha256": "d79f9050e1b655ebde8b99c89c2f2648c0ae67f1f8f0f398242678fc32bc1303"
+      },
+      {
+        "path": "scripts/two_cluster_state_checks.py",
+        "sha256": "454d7629a0880556e2eba39623a9ee9778f85d49d5e722b889fa4031e7e9d881"
+      },
+      {
+        "path": "services/data-converter/src/data_converter/service.py",
+        "sha256": "0d55ec4572d1de925ad31fab88e1c2c5a5518062dd83d4e6e9bce6285310581f"
+      },
+      {
+        "path": "services/decision-agent-stub/src/decision_agent_stub/config.py",
+        "sha256": "3e18c41f5f9546a5f639b0bc14c527a0c55233e16b2aff827b17c9c9a3098452"
+      },
+      {
+        "path": "services/decision-agent-stub/src/decision_agent_stub/service.py",
+        "sha256": "238bb7f06dbdc26b858d34a08b65f40709747458491ae4c71c11576147dc6699"
+      },
+      {
+        "path": "services/decision-agent-stub/src/decision_agent_stub/state.py",
+        "sha256": "d238f29de0a23d1f9b372f80e9da140f617ad9086e5f533c013623353a5cffb5"
+      },
+      {
+        "path": "services/modbus-data-subscriber/src/modbus_data_subscriber/service.py",
+        "sha256": "7ae91d90d7142fe418171e83dada39ca9d01804b7664ebc452323faa8f33008d"
+      },
+      {
+        "path": "services/mqtt-uns-publisher/src/mqtt_uns_publisher/service.py",
+        "sha256": "b16b76f0d74238708390aa504211c00ba32fbd5d82c86d2fdccd5bb4ea932769"
+      },
+      {
+        "path": "services/opcua-data-subscriber/src/opcua_data_subscriber/service.py",
+        "sha256": "b1b1439b4f49b77cc5b98775661dd905e9db9c017d9918428c0e20294f7ef622"
+      },
+      {
+        "path": "services/s7-data-subscriber/src/s7_data_subscriber/service.py",
+        "sha256": "63c4853c5c633c42318a95161655564902ec6ecb7428385f111417e095dc324f"
+      },
+      {
+        "path": "services/uns-auto-contextualizer/src/uns_auto_contextualizer/service.py",
+        "sha256": "8e96778f11199f6fbddb21f5eb0a06dad49b3fb9e895fb1173dbad4f98a7a0c8"
+      },
+      {
+        "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/metrics.py",
+        "sha256": "d750f9232509a3ce80794e4280c35475d44104a12cee9db9e1a96f2717294d45"
+      },
+      {
+        "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/models.py",
+        "sha256": "8a27532dfa5f2453e584c41c136e5168b23cb841352c9332d03050e37b56067b"
+      },
+      {
+        "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/pipeline.py",
+        "sha256": "1d292ed868c2fd958fc45217cbe2ea0c41b666754d3a0f291fd92e02876458a6"
+      },
+      {
+        "path": "services/uns-contextualizer-orchestrator/src/uns_contextualizer_orchestrator/service.py",
+        "sha256": "8c456fe7edbc47679706fccecb297f8869f5e60ce64f938711d454cc0ca6924d"
+      },
+      {
+        "path": "uv.lock",
+        "sha256": "578a9a2260b89937e622d16a6552f1c5ce2a12b7155ad6f5cb8903d57b55a8c1"
+      }
+    ],
+    "qualification": {
+      "path": "config/experiments/azure-capture-reset-administration/qualification.json",
+      "sha256": "080c1e82e46fbffbe11a89f1d51c1afee76b7841f0cf8f6102a534a48b04e8a6"
+    },
+    "requires_execute": true,
+    "control_timeout_s": 120,
+    "reset_timeout_s": 180,
+    "cancellation_grace_s": 30
+  },
+  "readiness_note": "Administrative revision only: dedicated 180-second reset; all frozen scientific settings and analysis unchanged. Source-matched deployment qualification and fresh startup/E0 remain required. No Azure execution authorised by this revision.",
+  "conformance_reference": {
+    "path": "config/architecture/conformance-reference-v2.2.json",
+    "sha256": "d23d0bd559ea48c2bc215f918b1b9164a32447ff362aa3efa55e0bff2264fe6b"
+  },
+  "e0_policy": {
+    "path": "config/architecture/campaign-e0.json",
+    "sha256": "ca6872a050ffe67b1365483153d114556519e244cfec80b3055a13fd62bce6dc"
+  },
+  "adapter_options": {
+    "e0_bundle": null
+  },
+  "profile_reference": {
+    "path": "config/experiments/acceptance-criteria-azure-v4.d3.frozen.json",
+    "sha256": "470f7c3bce98bc3322c20f23ba9aaecc4101f5854da8bdb5ce233aabee548ef9"
+  },
+  "freeze_approval": {
+    "approved_by": "Billy Stack, study owner",
+    "approved_at_utc": "2026-12-31T12:13:11.184102+00:00",
+    "basis": "Explicit user instruction: finalise and freeze the formal settings and analysis plan, but do not deploy anything to Azure yet.",
+    "supervisor_approval_recorded": false,
+    "deployment_authorized": false,
+    "scope": "Prospective D3 formal E1/E2 settings and analysis only; no infrastructure, spending or D1/D2 approval"
+  },
+  "administration": {
+    "reset_allowance_s": 180,
+    "amendment": {
+      "path": "config/experiments/d3-reset-administration-v1.json",
+      "sha256": "322fac65eaac8bd082045d84badc9e9c65164c0389568ca9f32f1f575eacdd03"
+    }
+  }
+}

@@ -160,6 +160,7 @@ def registration(output, *, refresh_pending=False, evidence_review=None):
         },
         "requires_execute": True,
         "control_timeout_s": 120,
+        "reset_timeout_s": 180,
         "cancellation_grace_s": 30,
     }
     write(output / "adapter.json", adapter)
