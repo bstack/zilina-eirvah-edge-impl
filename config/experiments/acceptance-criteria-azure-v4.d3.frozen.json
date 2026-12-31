@@ -1,0 +1,463 @@
+{
+  "schema_version": "1.0",
+  "id": "paper1-acceptance-azure-v4-d3-frozen",
+  "status": "frozen",
+  "enforcement": "D3 formal settings and analysis frozen by the study owner before main collection. Actual deployment E0 and source-matched adapter qualification remain required. No Azure deployment or spending authorised.",
+  "agreed_constraints": {
+    "currency": "USD",
+    "total_spending_ceiling": 200,
+    "planned_envelope": 150,
+    "contingency_reserve": 50,
+    "all_clusters_hosted_in_azure": true,
+    "real_self_managed_openstack": true,
+    "provisioning_authorized": false,
+    "regions_by_scenario": {
+      "D1": "northeurope",
+      "D2": "northeurope",
+      "D3": "swedencentral"
+    }
+  },
+  "scenarios": {
+    "D1": {
+      "azure_billed_vms": 5,
+      "openstack_guest_vms": 3,
+      "azure_vcpu": 16,
+      "azure_ram_gib": 88,
+      "fs_v2_vcpu": 4,
+      "ds_v5_vcpu": 4,
+      "es_v5_vcpu": 8,
+      "compute_per_hour": 0.97,
+      "disk_estimate_per_hour": 0.17021232876712328,
+      "public_ip_per_hour": 0.025,
+      "total_estimate_per_hour": 1.1652123287671232,
+      "scheduled_minutes": 780,
+      "region": "northeurope",
+      "status": "historical planning allocation/20-December quote; availability and cost not revalidated for this revision"
+    },
+    "D2": {
+      "azure_billed_vms": 8,
+      "openstack_guest_vms": 3,
+      "azure_vcpu": 22,
+      "azure_ram_gib": 108,
+      "fs_v2_vcpu": 6,
+      "ds_v5_vcpu": 8,
+      "es_v5_vcpu": 8,
+      "compute_per_hour": 1.28,
+      "disk_estimate_per_hour": 0.21215890410958904,
+      "public_ip_per_hour": 0.04,
+      "total_estimate_per_hour": 1.532158904109589,
+      "scheduled_minutes": 840,
+      "region": "northeurope",
+      "status": "historical planning allocation/20-December quote; availability and cost not revalidated for this revision"
+    },
+    "D3": {
+      "azure_billed_vms": 7,
+      "openstack_guest_vms": 0,
+      "azure_vcpu": 18,
+      "azure_ram_gib": 72,
+      "fs_v2_vcpu": 0,
+      "ds_v5_vcpu": 0,
+      "es_v5_vcpu": 0,
+      "compute_per_hour": 0.963,
+      "disk_estimate_per_hour": 0.10765808219178083,
+      "public_ip_per_hour": 0.035,
+      "total_estimate_per_hour": 1.1056580821917807,
+      "scheduled_minutes": 2375,
+      "region": "swedencentral",
+      "ds_v6_vcpu": 18,
+      "accelerated_networking": true,
+      "disk_controller_type": "NVMe",
+      "vm_size": "Five Standard_D2s_v6 plus two Standard_D4s_v6 cloud workers",
+      "vm_sizes": {
+        "Standard_D2s_v6": 5,
+        "Standard_D4s_v6": 2
+      }
+    }
+  },
+  "proposed_acceptance": {
+    "mandatory_e0_expected_verdicts_detected_fraction": 1.0,
+    "unexpected_invalid_writes_or_duplicate_effects": 0,
+    "id_accounting_fraction": 1.0,
+    "protected_command_primary_endpoint": "driver submission at authenticated boundary to correlated acknowledged result; monotonic same-driver duration",
+    "protected_command_p95_limit_s": 1.0,
+    "valid_command_completion_fraction": 0.99,
+    "valid_industrial_data_completion_fraction": 0.99,
+    "achieved_offered_schedule_fraction": 0.98,
+    "drain_limit_s": 180,
+    "backlog_allowance": "max(5, ceil(0.001 * offered_valid_industrial_data_count)) additional unfinished IDs between comparable boundary windows",
+    "backlog_trend_allowance": "final-five-minute unfinished-ID slope <= 0.001 * offered_rate; retain raw trajectory",
+    "native_readback_limit_s": 5,
+    "thermal_response_limit_s": 45,
+    "thermal_tolerance_c": 0.75,
+    "thermal_distinct_updates": 3,
+    "resource_sample_interval_s": 5,
+    "resource_sample_coverage_fraction": 0.95,
+    "maximum_relevant_resource_gap_s": 15,
+    "p99_enabled_by_default": false
+  },
+  "proposed_effects": {
+    "fixed_three_vs_one_capacity_ratio_min": 1.5,
+    "isolation_command_processing_p95_reduction_fraction_min": 0.2,
+    "hpa_compute_integral_reduction_vs_fixed_three_min": 0.2,
+    "hpa_p95_relative_penalty_max": 0.1,
+    "confidence_requirement": "Five paired blocks; frozen paired run-level 95% percentile bootstrap with 10000 resamples and seed 20261230. For bootstrap endpoints, require practical mean effect threshold and interval excluding zero improvement; five blocks are not a power guarantee.",
+    "e2_consumer_changes": "canonical variant requires zero downstream consumer code/config changes; source-specific variant must require at least one legitimate change for a consumer-stability benefit claim"
+  },
+  "run_design": {
+    "warmup_s": 120,
+    "measurement_s": 600,
+    "drain_s": 180,
+    "paired_blocks_proposed": 5,
+    "e3_trials_per_scenario_proposed": 3,
+    "protected_manual_command_rate_per_s": 1,
+    "steady_rates": [
+      125,
+      375,
+      750,
+      1125
+    ],
+    "rates_status": "Frozen: common E1 rates 125/375/750/1125; independent E2 nominal rate 5/s.",
+    "hpa_min": 1,
+    "hpa_max": 3,
+    "hpa_scale_up_ready_limit_s": 120,
+    "hpa_scale_down_ready_limit_s": 180,
+    "hpa_scope": "pod replicas, not Azure VM/node autoscaling",
+    "e1_fixed_runs": 40,
+    "e1_waveform_runs": 15,
+    "e1_isolation_runs": 10,
+    "e1_runs": 65,
+    "e2_runs_proposed": 20,
+    "e2_design": "2 integration variants x before/after source addition x 5 paired blocks at one calibrated nominal workload; both primary protocols covered within each applicable run, not an extra timing factorial",
+    "between_run_reset_allowance_s": 120,
+    "e2_source_addition_tasks": 2,
+    "e2_human_effort_scope": "one recorded engineering task per variant; single-operator descriptive evidence, not five independent learning-free developer trials",
+    "e2_nominal_rate": 5
+  },
+  "session_lifecycle": {
+    "default_max_session_hours": 6,
+    "export_evidence_before_destroy": true,
+    "retain_history_within_recovery_test_session": true,
+    "preserve_state_and_evidence_outside_ephemeral_stack": true,
+    "fresh_session_is_new_realization": true,
+    "no_spot_for_main_runs": true,
+    "destroy_nested_guests_before_openstack_host": true,
+    "openstack_bootstrap_exception_hours": 8,
+    "bootstrap_exception_status": "planning allowance only; not implemented or enforced",
+    "between_sessions": "Export evidence and destroy or deallocate; retained disks/IPs keep billing. Never clear ledgers within a recovery test to manufacture a pass."
+  },
+  "stage_budget_usd": {
+    "scenario_sessions_estimate": 80.36361735159817,
+    "between_session_disk_ip_estimate": 7.157939726027397,
+    "additional_storage_network_rounding_allowance": 10.0,
+    "operating_estimate_before_tax": 97.52155707762556,
+    "contingency_reserve": 50.0,
+    "operating_plus_reserve": 147.52155707762557,
+    "uncommitted_headroom_to_ceiling": 52.47844292237443,
+    "total_spending_ceiling": 200.0,
+    "status": "Mixed-date planning total only: D3 repriced for Sweden Central; D1/D2 carry unverified historical North Europe quotes."
+  },
+  "not_yet_verified": [
+    "18 regional and DSv6-family vCPUs and D4s_v6 eligibility/capacity in Sweden Central; previous 14-vCPU approval is insufficient; no new account quota check performed for this revision",
+    "actual remaining credit and expiry; all costs here are USD, not an assumed EUR balance",
+    "D1/D2 region, control/driver/OpenStack SKU eligibility, quotas, topology alignment and updated full-session prices; their old allocations remain planning-only",
+    "Actual Sweden Central allocation capacity, protected connections, NVMe/accelerated-networking operation and target-host installation",
+    "eight-vCPU host KVM, memory and CPU headroom with three private guests",
+    "pilot rates, variance, final repetition count and all timing allowances",
+    "full multi-cluster orchestration, prospective capture capacity and unattended teardown",
+    "billed rounding, retained resources, traffic, taxes and exchange rate"
+  ],
+  "revision_date": "2026-12-30",
+  "schedule": {
+    "status": "calculated_baseline_pending_pilot_not_an_executable_cloud_schedule",
+    "run_window_minutes": 15,
+    "timed_e1_e2_minutes": 1275,
+    "session_minutes": 3995,
+    "sessions": [
+      {
+        "id": "S01",
+        "scenario": "D3",
+        "minutes": 240,
+        "activity": "First cloud pilot: deploy and smoke checks (90m), calibrate (120m), review/export/cleanup (30m)",
+        "basis": "allowance",
+        "cost_usd": 4.422632328767123
+      },
+      {
+        "id": "S02",
+        "scenario": "D3",
+        "minutes": 360,
+        "activity": "E0 suite (180m), E2 golden/semantic checks (60m), two source-addition tasks (90m), preflight/export/cleanup (30m)",
+        "basis": "allowances; task effort is descriptive",
+        "cost_usd": 6.633948493150685
+      },
+      {
+        "id": "S03",
+        "scenario": "D3",
+        "minutes": 319,
+        "activity": "Paired block 1: 13 E1 + 4 E2 runs (255m), 17 resets (34m), session preflight/export/cleanup (30m)",
+        "basis": "calculated run windows plus allowances",
+        "e1_runs": 13,
+        "e2_runs": 4,
+        "cost_usd": 5.878415470319634
+      },
+      {
+        "id": "S04",
+        "scenario": "D3",
+        "minutes": 319,
+        "activity": "Paired block 2: 13 E1 + 4 E2 runs (255m), 17 resets (34m), session preflight/export/cleanup (30m)",
+        "basis": "calculated run windows plus allowances",
+        "e1_runs": 13,
+        "e2_runs": 4,
+        "cost_usd": 5.878415470319634
+      },
+      {
+        "id": "S05",
+        "scenario": "D3",
+        "minutes": 319,
+        "activity": "Paired block 3: 13 E1 + 4 E2 runs (255m), 17 resets (34m), session preflight/export/cleanup (30m)",
+        "basis": "calculated run windows plus allowances",
+        "e1_runs": 13,
+        "e2_runs": 4,
+        "cost_usd": 5.878415470319634
+      },
+      {
+        "id": "S06",
+        "scenario": "D3",
+        "minutes": 319,
+        "activity": "Paired block 4: 13 E1 + 4 E2 runs (255m), 17 resets (34m), session preflight/export/cleanup (30m)",
+        "basis": "calculated run windows plus allowances",
+        "e1_runs": 13,
+        "e2_runs": 4,
+        "cost_usd": 5.878415470319634
+      },
+      {
+        "id": "S07",
+        "scenario": "D3",
+        "minutes": 319,
+        "activity": "Paired block 5: 13 E1 + 4 E2 runs (255m), 17 resets (34m), session preflight/export/cleanup (30m)",
+        "basis": "calculated run windows plus allowances",
+        "e1_runs": 13,
+        "e2_runs": 4,
+        "cost_usd": 5.878415470319634
+      },
+      {
+        "id": "S08",
+        "scenario": "D3",
+        "minutes": 180,
+        "activity": "Three E3 trials (135m), deployment checks and final export/cleanup (45m)",
+        "basis": "trial windows plus allowance",
+        "cost_usd": 3.3169742465753425
+      },
+      {
+        "id": "S09",
+        "scenario": "D1",
+        "minutes": 480,
+        "activity": "Provision all D1 hosts; install fresh OpenStack/k3s, verify KVM and protected connections; checkpoint/export/deallocate",
+        "basis": "fresh-install allowance, not measured",
+        "cost_usd": 9.321698630136986
+      },
+      {
+        "id": "S10",
+        "scenario": "D1",
+        "minutes": 300,
+        "activity": "Prepare or restore D1 (90m), three E3 trials (135m), verify/export/cleanup (75m)",
+        "basis": "trial windows plus allowances",
+        "cost_usd": 5.826061643835616
+      },
+      {
+        "id": "S11",
+        "scenario": "D2",
+        "minutes": 480,
+        "activity": "Provision all D2 hosts; separate fresh OpenStack/k3s installation, KVM and route verification; checkpoint/export/deallocate",
+        "basis": "fresh-install allowance, not measured",
+        "cost_usd": 12.257271232876713
+      },
+      {
+        "id": "S12",
+        "scenario": "D2",
+        "minutes": 360,
+        "activity": "Prepare/restore D2 and verify private/public export policy (150m), three E3 trials (135m), verify/export/cleanup (75m)",
+        "basis": "trial windows plus allowances",
+        "cost_usd": 9.192953424657535
+      }
+    ],
+    "retained_checkpoints": [
+      {
+        "between": [
+          "S09",
+          "S10"
+        ],
+        "scenario": "D1",
+        "deallocated_gap_minutes": 960
+      },
+      {
+        "between": [
+          "S11",
+          "S12"
+        ],
+        "scenario": "D2",
+        "deallocated_gap_minutes": 960
+      }
+    ],
+    "scope": "Provisioned time includes stated setup/reset/export allowances. Compute is deallocated across two budgeted 16-hour checkpoints; retained disks/IPs are charged separately. E3 trials are 15m nominal + 15m fault/recovery + 15m restore/verification."
+  },
+  "revision_scope": "D3 cloud workers increase to two D4s_v6 VMs to retain one-vCPU benchmark replicas. Five other hosts stay D2s_v6. E1 pod memory is reserved at 2 GiB. Research effects, repetitions and durations remain draft and unchanged; D1/D2 historical allocations remain provisional.",
+  "infrastructure": {
+    "D1_D2_proposed": {
+      "control_plane": {
+        "azure_sku": "Standard_F2s_v2",
+        "vcpu": 2,
+        "ram_gib": 4,
+        "managed_os_disk_gib": 64
+      },
+      "worker": {
+        "azure_sku": "Standard_D2s_v5",
+        "vcpu": 2,
+        "ram_gib": 8,
+        "managed_os_disk_gib": 64
+      },
+      "driver": {
+        "azure_sku": "Standard_F2s_v2",
+        "vcpu": 2,
+        "ram_gib": 4,
+        "managed_os_disk_gib": 64
+      },
+      "cluster": {
+        "control_planes": 1,
+        "workers": 2,
+        "vcpu": 6,
+        "ram_gib": 20
+      },
+      "openstack_host": {
+        "azure_sku": "Standard_E8s_v5",
+        "vcpu": 8,
+        "ram_gib": 64,
+        "managed_os_disk_gib": 64,
+        "managed_data_disk_gib": 512,
+        "private_guest_cluster_included_in_host_cost": true,
+        "kvm_required": true,
+        "accelerated_networking_required": true
+      },
+      "disk_tiers": {
+        "os": "Premium SSD P6 LRS",
+        "openstack_data": "Premium SSD P20 LRS"
+      },
+      "main_performance_environment": "D3 direct Azure edge/public VM clusters; no nested OpenStack performance ranking"
+    },
+    "D3_selected": {
+      "region": "swedencentral",
+      "vm_size": "Five Standard_D2s_v6 plus two Standard_D4s_v6 cloud workers",
+      "vm_count": 7,
+      "driver": {
+        "separate_vm": true,
+        "vcpu": 2,
+        "ram_gib": 8
+      },
+      "ubuntu_urn": "Canonical:ubuntu-24_04-lts:server:24.04.202612220",
+      "main_performance_environment": "D3 direct Azure edge/public VM clusters; no nested OpenStack performance ranking",
+      "vm_sizes": {
+        "Standard_D2s_v6": 5,
+        "Standard_D4s_v6": 2
+      },
+      "control_plane": {
+        "vcpu": 2,
+        "ram_gib": 8,
+        "vm_size": "Standard_D2s_v6"
+      },
+      "edge_cluster": {
+        "control_planes": 1,
+        "workers": 2,
+        "vcpu": 6,
+        "ram_gib": 24,
+        "worker_size": "Standard_D2s_v6"
+      },
+      "cloud_cluster": {
+        "control_planes": 1,
+        "workers": 2,
+        "vcpu": 10,
+        "ram_gib": 40,
+        "worker_size": "Standard_D4s_v6"
+      },
+      "host_common": {
+        "managed_os_disk_gib": 64,
+        "accelerated_networking": true,
+        "disk_controller_type": "NVMe",
+        "generation": 2,
+        "architecture": "x64"
+      },
+      "total": {
+        "vcpu": 18,
+        "ram_gib": 72
+      },
+      "benchmark_worker": {
+        "cpu_request": "1",
+        "cpu_limit": "1",
+        "memory_request": "2Gi",
+        "memory_limit": "2Gi",
+        "maximum_replicas": 3,
+        "control_plane_excluded": true
+      }
+    }
+  },
+  "historical_north_europe_compute_hourly_usd": {
+    "Standard_D4s_v5": 0.214,
+    "Standard_D2s_v5": 0.107,
+    "Standard_D16s_v5": 0.856,
+    "Standard_F2s_v2": 0.096,
+    "Standard_E8s_v5": 0.564
+  },
+  "historical_north_europe_other_retail_prices": {
+    "p6_lrs_month_usd": 10.207,
+    "p20_lrs_month_usd": 73.22,
+    "standard_ipv4_hour_usd": 0.005,
+    "disk_proration_hours_per_month": 730
+  },
+  "historical_north_europe_retail_snapshot": "results/azure-planning/2026-12-20-reduced-schedule",
+  "d3_retail_snapshot": {
+    "date": "2026-12-30",
+    "region": "swedencentral",
+    "currency": "USD",
+    "source": "https://prices.azure.com/api/retail/prices",
+    "Standard_D2s_v6_per_hour": 0.107,
+    "P6_LRS_managed_disk_per_month": 11.2272,
+    "Standard_IPv4_per_hour": 0.005,
+    "disk_proration_hours_per_month": 730,
+    "exclusions": "Tax, transfer, optional disk/service meters and extra resources. Public retail estimates are not an invoice, credit balance or spending cap.",
+    "Standard_D4s_v6_per_hour": 0.214
+  },
+  "protocol_review": {
+    "scope": "D3 E1/E2 prospective collection only; D1/D2/OpenStack remain separately planned",
+    "calibration": {
+      "path": "config/experiments/d3-calibration-rate-review.json",
+      "sha256": "f53e33162115fd480b81b055f6c144183fdf479db628fecc965911ce2e54ce08"
+    },
+    "measurement_window": "User confirmed retaining 600-second formal measurements; shortened calibration windows are not formal data.",
+    "final_review_recorded": true,
+    "supervisor_approval_recorded": false,
+    "paired_blocks": 5,
+    "analysis_method": "paired_percentile_bootstrap",
+    "confidence": 0.95,
+    "resamples": 10000,
+    "seed": 20261230,
+    "approval_note": "Study-owner approval recorded by explicit user instruction. No supervisor approval or deployment authorisation asserted.",
+    "cost_note": "Inherited infrastructure prices and schedule are dated planning estimates; this revision neither refreshes Azure prices nor authorises spending.",
+    "analysis_plan": {
+      "path": "config/experiments/d3-analysis-plan-v1.frozen.json",
+      "sha256": "82fe07c50d6da4c2f3630b96570c70e9ffe79fb9be0179e34c0f847f266ca53c"
+    }
+  },
+  "freeze": {
+    "approval": {
+      "approved_by": "Billy Stack, study owner",
+      "approved_at_utc": "2026-12-31T12:13:11.184102+00:00",
+      "basis": "Explicit user instruction: finalise and freeze the formal settings and analysis plan, but do not deploy anything to Azure yet.",
+      "supervisor_approval_recorded": false,
+      "deployment_authorized": false,
+      "scope": "Prospective D3 formal E1/E2 settings and analysis only; no infrastructure, spending or D1/D2 approval"
+    },
+    "supersedes": {
+      "path": "config/experiments/acceptance-criteria-azure-v4.review.json",
+      "sha256": "35fff57cd9aa676ee8501e7f285c8074b1894c8a85db93821aa85c251f89ecbc"
+    },
+    "scope": "D3 E1/E2 design and scientific budgets only. Inherited D1/D2 allocations, dated prices and infrastructure allowances remain planning context, not frozen or newly authorised."
+  }
+}

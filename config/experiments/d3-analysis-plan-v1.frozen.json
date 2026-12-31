@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "id": "paper1-d3-analysis-v1-frozen",
+  "status": "frozen",
+  "approval": {
+    "approved_by": "Billy Stack, study owner",
+    "approved_at_utc": "2026-12-31T12:13:11.184102+00:00",
+    "basis": "Explicit user instruction: finalise and freeze the formal settings and analysis plan, but do not deploy anything to Azure yet.",
+    "supervisor_approval_recorded": false,
+    "deployment_authorized": false,
+    "scope": "Prospective D3 formal E1/E2 settings and analysis only; no infrastructure, spending or D1/D2 approval"
+  },
+  "predecessor_profile": {
+    "path": "config/experiments/acceptance-criteria-azure-v4.review.json",
+    "sha256": "35fff57cd9aa676ee8501e7f285c8074b1894c8a85db93821aa85c251f89ecbc"
+  },
+  "source_commit": "3ed878ba685091a8c914df48caa37b9105d18df5",
+  "implementation": [
+    {
+      "path": "scripts/azure_campaign.py",
+      "sha256": "c374031ff9a7d40a1ecfd92269cbe301ed9553c7753cfe4876622e4e22a0cc2e"
+    },
+    {
+      "path": "scripts/azure_campaign_checks.py",
+      "sha256": "60b6a60240238a216cfdcf0aa1a90c3d19a65cee54a1137637f68aebe5debb24"
+    },
+    {
+      "path": "scripts/azure_campaign_analysis.py",
+      "sha256": "b39fed789466faa780777a24e716ad92a6f6580447bb65d695e9d5c326123b00"
+    }
+  ],
+  "design": {
+    "paired_blocks": 5,
+    "cases_per_block": 17,
+    "e1_runs": 65,
+    "e2_runs": 20,
+    "total_runs": 85,
+    "e1_rates": [
+      125,
+      375,
+      750,
+      1125
+    ],
+    "e2_nominal_rate": 5,
+    "warmup_s": 120,
+    "measurement_s": 600,
+    "drain_limit_s": 180,
+    "protected_command_rate_per_s": 1,
+    "resource_sample_interval_s": 5,
+    "campaign_seed": 20261230,
+    "variant_order": "Existing alternating order by block; fixed-rate order shuffled with campaign seed plus block; E2 before always precedes after"
+  },
+  "statistical_unit": "Within-block run comparison; messages, repeated polls and source-addition task repeats are not independent experimental replicates",
+  "method": {
+    "name": "paired_percentile_bootstrap",
+    "confidence": 0.95,
+    "resamples": 10000,
+    "seed": 20261230,
+    "estimator": "Mean of the five within-block effects",
+    "resampling": "Sample five paired-block effects with replacement for each bootstrap replicate; retain the block pairing",
+    "percentile_indices_zero_based": [
+      250,
+      9750
+    ],
+    "interval_scope": "Unadjusted per-effect 95% intervals, not a simultaneous or omnibus confidence claim",
+    "p95": "statistics.quantiles(values, n=100, method=inclusive)[94] for at least two observed values; sole value if one",
+    "p99_enabled": false
+  },
+  "effects": {
+    "fixed_three_vs_one_capacity": {
+      "within_block_effect": "highest_accepted_rate_three / highest_accepted_rate_one - 1",
+      "practical_threshold": 0.5,
+      "support_rule": "Mean effect >=0.5 and bootstrap lower bound >0",
+      "eligibility": "Each variant requires monotonically passing then failing points on the fixed common grid, with at least one pass and one miss. A passing highest point is right-censored; an all-miss or nonmonotonic grid is unbracketed. The implementation reports unknown without all five eligible pairs.",
+      "interpretation": "A ratio of highest accepted grid points when bracketed; no claim to exact continuous maximum capacity"
+    },
+    "isolation": {
+      "within_block_effect": "1 - separate_processing_p95 / shared_processing_p95",
+      "practical_threshold": 0.2,
+      "support_rule": "Mean effect >=0.2 and bootstrap lower bound >0",
+      "endpoint": "Worker-local processing spans; driver end-to-end command latency is a distinct metric"
+    },
+    "hpa_compute_saving": {
+      "within_block_effect": "1 - HPA_allocated_replica_vcpu_seconds / fixed_three_allocated_replica_vcpu_seconds",
+      "practical_threshold": 0.2,
+      "support_rule": "Mean effect >=0.2 and bootstrap lower bound >0",
+      "endpoint": "Allocated benchmark-worker vCPU-time integrated over the measurement window; retain actual CPU usage separately"
+    },
+    "hpa_latency_penalty": {
+      "within_block_effect": "HPA_protected_command_p95 / fixed_three_protected_command_p95 - 1",
+      "within_budget_rule": "Mean of five paired penalties <=0.1",
+      "interval_claim": "Descriptive paired budget check; no bootstrap confidence claim for this endpoint"
+    },
+    "e2_consumer_stability": {
+      "support_rule": "All complete paired before/after observations preserve semantics; canonical after-addition consumer changes are zero and source-specific changes are at least one in every block",
+      "effort_scope": "One engineering source-addition task per variant, descriptive single-operator evidence; timed workload repetitions are not independent developer-effort trials"
+    }
+  },
+  "decision_rules": {
+    "practical_effect_interpretation": "For bootstrap effects, the point estimate must meet the practical threshold and the interval must exclude zero improvement. This does not claim the entire interval exceeds the practical threshold.",
+    "validity_and_acceptance": "Report capture validity, acceptance budgets and paired effect support separately. A valid performance-budget miss stays in the dataset.",
+    "missing_invalid_or_censored": "Retain raw records and explicit unknown/invalid outcomes. No imputation or zero-filling of missing observations or resources. Report all endpoint outcomes, including unknowns and non-improvements.",
+    "completion_and_latency": "Keep all planned IDs in accounting. Compute p95 from observed completed work, alongside completion/failure/unresolved counts; do not treat unfinished work as zero latency or silently drop it.",
+    "safety": "Unexpected invalid writes and duplicate native effects have zero allowance; invalid/safety evidence stops collection under the existing runner policy.",
+    "replacement": "No retry-until-pass or silent replacement of valid misses. Preserve and identify technical attempts; any replacement or design change needs an explicit recorded revision/selection rationale before further collection.",
+    "pooling": "Pool only matching frozen profile/configuration revisions with eligible export, parking and cleanup provenance. Calibration, synthetic/local tests and earlier engineering qualification captures are excluded.",
+    "small_sample_limit": "Five blocks and a percentile bootstrap do not guarantee power or precise coverage; report the five effects and small-sample limitations. No general improvement claim based on selectively reported endpoints.",
+    "revision": "A changed rate, measurement window, budget, repetition count, endpoint or analysis rule requires a new dated revision. Do not overwrite this freeze or select favourable rates after seeing formal outcomes."
+  }
+}

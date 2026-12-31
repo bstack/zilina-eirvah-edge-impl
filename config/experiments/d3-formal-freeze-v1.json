@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "kind": "prospective_D3_formal_freeze",
+  "status": "frozen_settings_runtime_qualification_pending",
+  "approval": {
+    "approved_by": "Billy Stack, study owner",
+    "approved_at_utc": "2026-12-31T12:13:11.184102+00:00",
+    "basis": "Explicit user instruction: finalise and freeze the formal settings and analysis plan, but do not deploy anything to Azure yet.",
+    "supervisor_approval_recorded": false,
+    "deployment_authorized": false,
+    "scope": "Prospective D3 formal E1/E2 settings and analysis only; no infrastructure, spending or D1/D2 approval"
+  },
+  "profile": {
+    "path": "config/experiments/acceptance-criteria-azure-v4.d3.frozen.json",
+    "sha256": "470f7c3bce98bc3322c20f23ba9aaecc4101f5854da8bdb5ce233aabee548ef9"
+  },
+  "configuration": {
+    "path": "config/experiments/azure-campaign-d3.frozen.json",
+    "sha256": "cc1bf923a979c7d4f1ade7adc4fa64a27c90790027202edbc6015715de4dfb89"
+  },
+  "analysis_plan": {
+    "path": "config/experiments/d3-analysis-plan-v1.frozen.json",
+    "sha256": "82fe07c50d6da4c2f3630b96570c70e9ffe79fb9be0179e34c0f847f266ca53c"
+  },
+  "source_commit": "3ed878ba685091a8c914df48caa37b9105d18df5",
+  "schedule_digest": "813fb5cceb09435a94476decd0702f4c9a0c388db2fac06730472df34f018f7b",
+  "profile_digest": "a4c56f24715719a2b11393201e8208d936b93c43fc95925876323422c9295106",
+  "configuration_digest": "1d179ea462c1a7a729f7f347295fec52775bf868f4c462165277c489885f05f7",
+  "schedule": {
+    "blocks": 5,
+    "cases_per_block": 17,
+    "E1_fixed": 40,
+    "E1_waveform": 15,
+    "E1_isolation": 10,
+    "E2": 20,
+    "total_cases": 85,
+    "maximum_run_reset_allowance_minutes": 1445,
+    "per_block_maximum_run_reset_allowance_minutes": 289
+  },
+  "offline_validation": {
+    "cli_plan": "pass",
+    "all_85_adapter_requests": "pass",
+    "source_and_plan_pins": "pass",
+    "scientific_acceptance_budgets_unchanged": true,
+    "pending_qualification_rejected": "pass",
+    "existing_analysis_regressions": {
+      "passed": 13,
+      "deselected": 47,
+      "command": ".venv/Scripts/python.exe -m pytest tests/scripts/test_azure_campaign.py -k \"analysis or highest_passing or pooling or pooled or frozen_profile or formal_e2 or invalid_explicit_e2\" -q"
+    }
+  },
+  "remaining": [
+    "Supply compatible startup and E0 evidence for the actual new deployment.",
+    "Confirm automated writer reset on that deployment and record explicit source-matched adapter qualification.",
+    "Authorise each Azure session separately, including time/spend allowance, evidence export and teardown."
+  ],
+  "deployment_authorized": false,
+  "azure_contacted": false,
+  "historical_review_note": "The earlier qualification reconciliation retained profile freeze as outstanding at its own review time. This receipt resolves the study-owner settings/analysis approval; it does not rewrite that historical record or qualify runtime changes.",
+  "protocol_document": {
+    "path": "docs/experiments/d3-formal-protocol-frozen.md",
+    "sha256": "0c41242022791ddb828c9b3764f4112c647d955c3704379c29481de86bd3a859"
+  }
+}

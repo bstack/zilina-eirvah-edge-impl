@@ -1,5 +1,7 @@
 # D3 qualification update after calibration
 
+Freeze follow-up: the study owner has now approved the [formal settings and analysis plan](d3-formal-protocol-frozen.md). This resolves the settings-approval item below; deployment-bound E0 and adapter qualification requirements remain.
+
 The saved engineering evidence is reconciled with the current source catalogue. This is an offline review, not a new Azure run or authorisation to deploy.
 
 ## Evidence retained

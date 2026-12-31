@@ -1,5 +1,7 @@
 # D3 formal experiment settings after calibration
 
+This historical review is superseded for formal D3 collection by the [frozen protocol and analysis plan](d3-formal-protocol-frozen.md), approved by the study owner. The review below is retained as recorded before the freeze.
+
 Status: ready for freeze review. No Azure run or spending is authorised by this document. The original draft and saved calibration remain unchanged.
 
 This records the settings for the next collection phase. The user confirmed retaining ten-minute formal measurement windows. Final review of the analysis and repetition count is still required; no approval from Ales is asserted.
