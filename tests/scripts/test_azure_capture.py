@@ -814,6 +814,7 @@ def test_catalogue_pins_saved_review_without_promoting_qualification(tmp_path, m
     adapter = catalogue.registration(tmp_path / "catalogue", evidence_review=review_path)
 
     qualification = read(tmp_path / "catalogue/qualification.json")
+    assert "scripts/e1_completion.py" in {item["path"] for item in adapter["inputs"]}
     assert qualification["status"] == "requires_deployment_qualification"
     assert qualification["remaining"] == review["remaining"]
     assert qualification["evidence_review"] == {
@@ -854,3 +855,25 @@ def test_catalogue_refuses_review_that_claims_readiness_or_omits_gaps(
         catalogue.registration(tmp_path / "catalogue", evidence_review=review_path)
 
     assert not (tmp_path / "catalogue").exists()
+
+
+def test_fixture_enables_capture_bound_worker_tracking_and_mounts_its_helper(request_data):
+    images = {k: "example.org/" + k + "@sha256:" + "a" * 64 for k in ("application", "nats")}
+
+    rendered = documents(request_data, images)
+
+    worker = next(
+        d
+        for d in rendered["cloud"]
+        if d["kind"] == "Deployment" and d["metadata"]["name"] == "worker"
+    )
+    env = {
+        v["name"]: v["value"] for v in worker["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    code = next(
+        d
+        for d in rendered["cloud"]
+        if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "capture-code"
+    )
+    assert env["E1_CAPTURE_ID"] == request_data["request_sha256"]
+    assert "e1_completion.py" in code["data"]

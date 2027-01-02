@@ -1008,3 +1008,70 @@ def test_admission_refuses_incomplete_work_and_preserves_completed_case(
     assert read(tmp_path / "export" / "export-manifest.json")["status"] == "verified_copy"
     if expected_cases:
         assert report["cases"][0]["validity"] == "valid"
+
+
+def test_required_worker_completion_evidence_cannot_be_omitted(setup):
+    profile, request, evidence = sample(setup)
+    request["adapter_options"]["worker_completion_tracking"] = True
+    request["request_sha256"] = digest({k: v for k, v in request.items() if k != "request_sha256"})
+    evidence["request_sha256"] = request["request_sha256"]
+
+    report = assess(request, evidence, profile)
+
+    assert report["validity"] == "invalid"
+    assert report["acceptance"] == "unknown"
+    assert any("Required worker processing evidence" in p for p in report["problems"])
+
+
+def test_late_worker_recovery_does_not_rewrite_the_original_response_target(setup, tmp_path):
+    from types import SimpleNamespace
+
+    from e1_completion import ProcessingTracker, WorkerTelemetry
+
+    profile, request, evidence = sample(setup)
+    request["adapter_options"]["worker_completion_tracking"] = True
+    request["request_sha256"] = digest({k: v for k, v in request.items() if k != "request_sha256"})
+    evidence["request_sha256"] = request["request_sha256"]
+    tracker = ProcessingTracker(request["request_sha256"], tmp_path / "processing.jsonl")
+    telemetry = WorkerTelemetry(request["request_sha256"], "worker-1")
+    sequence = 0
+    for row in evidence["requests"]:
+        row["processing_expected"] = False
+        if row["flow"] == "data":
+            row.update(status="unresolved", completed_s=None)
+            tracker.register(row, "measurement", 0.0)
+            sequence += 1
+            tracker.record(
+                SimpleNamespace(
+                    data=json.dumps({"correlation_id": row["id"], "status": "ok"}).encode(),
+                    headers={
+                        "X-Eirvah-Worker": "worker-1",
+                        "X-Eirvah-Worker-Epoch": telemetry.epoch,
+                        "X-Eirvah-Completion-Sequence": str(sequence),
+                    },
+                ),
+                observed_at=min(row["submitted_s"] + 25.0, request["measurement_s"]),
+            )
+    telemetry.completed = telemetry.reply_published = sequence
+    state = telemetry.snapshot(
+        {"shared": SimpleNamespace(qsize=lambda: 0)},
+        [
+            SimpleNamespace(subject="e1." + flow, pending_msgs=0, pending_bytes=0)
+            for flow in ("data", "command", "event")
+        ],
+    )
+    evidence["worker_processing"] = tracker.evidence(
+        {"expected_workers": ["worker-1"], "workers": [state], "errors": []}
+    )
+
+    report = assess(request, evidence, profile)
+
+    assert report["validity"] == "valid"
+    assert report["acceptance"] == "fail"
+    assert report["checks"]["data_completion"] == "fail"
+    assert report["checks"]["worker_queue_drained"] == "pass"
+    assert report["metrics"]["data_completed"] == 0
+    assert (
+        report["metrics"]["worker_processing"]["measurement"]["processing_successful"] == sequence
+    )
+    tracker.close()

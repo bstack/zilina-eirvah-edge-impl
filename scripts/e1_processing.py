@@ -7,11 +7,13 @@ The command operation deliberately is not the authenticated actuation pipeline.
 from __future__ import annotations
 
 import asyncio
+import json
 import multiprocessing
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import uvicorn
 from actuation_event_validator.service import NodePolicy, load_policy, validate_request
@@ -23,8 +25,12 @@ from eirvah_contracts.inspection import BottleInspection
 from eirvah_observability.health import HealthApp
 from eirvah_observability.metrics import make_counter, make_gauge, make_histogram
 from nats.aio.msg import Msg
+from nats.aio.subscription import Subscription
 from rdflib import Graph
 from uns_auto_contextualizer.service import handle_contextualize_request, load_ontology
+
+if TYPE_CHECKING:
+    from e1_completion import WorkerTelemetry
 
 _graph: Graph | None = None
 _policies: dict[str, NodePolicy] = {}
@@ -45,6 +51,7 @@ def initialize(ontology: str, policy: str) -> None:
 
 def compute(kind: str, body: bytes) -> bytes:
     envelope = NATSEnvelope.model_validate_json(body)
+    reply: NATSEnvelope
     try:
         if kind == "data":
             assert _graph is not None
@@ -78,6 +85,12 @@ class Processing:
             key: asyncio.Queue(maxsize=value["capacity"]) for key, value in self.plan.items()
         }
         self.ready = False
+        self.telemetry: WorkerTelemetry | None = None
+        self._capture_subscriptions: list[Subscription] = []
+        if capture_id := os.environ.get("E1_CAPTURE_ID"):
+            from e1_completion import WorkerTelemetry
+
+            self.telemetry = WorkerTelemetry(capture_id, os.environ.get("HOSTNAME", "local"))
         self.count = make_counter(
             "e1_completed", "Selected comparison handlers", labelnames=["flow", "status"]
         )
@@ -92,13 +105,21 @@ class Processing:
     async def accept(self, message: Msg) -> None:
         flow = message.subject.rsplit(".", 1)[-1]
         pool = "shared" if self.mode == "shared" else "data" if flow == "data" else "control"
-        await self.queues[pool].put((message, time.monotonic()))
+        if self.telemetry:
+            self.telemetry.admission_waiting += 1
+        try:
+            await self.queues[pool].put((message, time.monotonic()))
+        finally:
+            if self.telemetry:
+                self.telemetry.admission_waiting -= 1
 
     async def pump(self, pool: str, executor: ProcessPoolExecutor) -> None:
         queue = self.queues[pool]
         while True:
             message, queued = await queue.get()
             flow = message.subject.rsplit(".", 1)[-1]
+            if self.telemetry:
+                self.telemetry.in_flight += 1
             self.wait.labels(flow=flow).observe(time.monotonic() - queued)
             started = time.monotonic()
             try:
@@ -116,8 +137,27 @@ class Processing:
                     + os.environ.get("HOSTNAME", "local"),
                     "X-Eirvah-Correlation": parsed.correlation_id,
                 }
-                await message.respond(reply)
+                if self.telemetry:
+                    self.telemetry.completed += 1
+                    self.telemetry.processing_errors += parsed.status != "ok"
+                    message.headers.update(
+                        {
+                            "X-Eirvah-Worker-Epoch": self.telemetry.epoch,
+                            "X-Eirvah-Completion-Sequence": str(self.telemetry.completed),
+                        }
+                    )
+                try:
+                    await message.respond(reply)
+                except Exception:
+                    if self.telemetry:
+                        self.telemetry.reply_errors += 1
+                    raise
+                else:
+                    if self.telemetry:
+                        self.telemetry.reply_published += 1
             finally:
+                if self.telemetry:
+                    self.telemetry.in_flight -= 1
                 self.duration.labels(flow=flow).observe(time.monotonic() - started)
                 queue.task_done()
 
@@ -155,7 +195,18 @@ class Processing:
                     asyncio.create_task(self.pump(pool, executor)) for _ in range(spec["workers"])
                 )
             for flow in ("data", "command", "event"):
-                await subscribe_queue_group(nc=bus.nc, subject="e1." + flow, handler=self.accept)
+                sub = await subscribe_queue_group(
+                    nc=bus.nc, subject="e1." + flow, handler=self.accept
+                )
+                self._capture_subscriptions.append(sub)
+            if self.telemetry:
+
+                async def capture_status(message: Msg) -> None:
+                    assert self.telemetry is not None
+                    body = self.telemetry.snapshot(self.queues, self._capture_subscriptions)
+                    await message.respond(json.dumps(body).encode())
+
+                await bus.nc.subscribe(self.telemetry.subject, cb=capture_status)
             await bus.nc.flush()
             self.ready = True
             await asyncio.gather(*tasks)

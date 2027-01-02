@@ -1,0 +1,17 @@
+{
+  "kind": "engineering_qualification_reconciliation_not_execution_authority",
+  "id": "d3-worker-completion-drain-v1",
+  "formal_ready": false,
+  "deployment_authorized": false,
+  "scope": "Independent benchmark worker reply/completion tracking and bounded server queue-drain evidence; no changes to scientific rates, response deadlines or maximum drain allowance.",
+  "historical_case": "formal-b01-20261231T163130Z/b01-01-fixed-one-steady-1125",
+  "historical_archive_sha256": "6c3fffb3704f971f0e4e43f18f9d22f2e61d6a5a02a0964acb9b8c648c60ff5f",
+  "historical_evidence_limit": "Timely responses were absent during measurement. Eventual Azure per-ID processing cannot be reconstructed or retroactively promoted by the new capture.",
+  "source_change": "Opt-in worker counters/status probes and an independent observer of normal NATS replies. Client outcomes stay unchanged; server recovery is assessed separately.",
+  "remaining": [
+    "Qualify the changed observer/drain capture on the selected driver at the formal record/rate bound, including missing telemetry and worker lifecycle handling; local bounded recovery is not Azure qualification.",
+    "Supply current deployment-bound startup/E0 evidence and verify the actual writer reset/journal/ledger conditions before any authorised cloud collection.",
+    "Record prospective capture-version and pooling decisions. Keep old evidence and frozen settings intact; unresolved claim/E2 review items are not closed by this change.",
+    "Obtain a separately bounded Azure execution authorisation, evidence export and teardown plan. This registration does not authorise deployment or spending."
+  ]
+}

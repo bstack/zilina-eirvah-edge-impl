@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "status": "requires_deployment_qualification",
+  "scope": "azure_formal",
+  "entrypoint_sha256": "6a0b62db0ad76ec71e0f89e027f4ade7bcdda7cd8e0b3ebdfe2555316cb38343",
+  "input_sha256": "aad2597ca3ad1c93c8b387e46695e12726e21f3bdc09dcae0ab352d3392481ba",
+  "remaining": [
+    "Qualify the changed observer/drain capture on the selected driver at the formal record/rate bound, including missing telemetry and worker lifecycle handling; local bounded recovery is not Azure qualification.",
+    "Supply current deployment-bound startup/E0 evidence and verify the actual writer reset/journal/ledger conditions before any authorised cloud collection.",
+    "Record prospective capture-version and pooling decisions. Keep old evidence and frozen settings intact; unresolved claim/E2 review items are not closed by this change.",
+    "Obtain a separately bounded Azure execution authorisation, evidence export and teardown plan. This registration does not authorise deployment or spending."
+  ],
+  "evidence_review": {
+    "path": "config/experiments/d3-worker-completion-drain-v1.json",
+    "sha256": "d417bc7cbb7c01b66de632e0288cf73c692972e0f6cce3cc3ed672bf2d9ab2c8"
+  }
+}

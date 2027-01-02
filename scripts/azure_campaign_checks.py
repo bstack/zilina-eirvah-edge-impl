@@ -8,6 +8,8 @@ import math
 from itertools import pairwise
 from statistics import quantiles
 
+from e1_completion import assess_processing
+
 ACCEPTANCE_KEYS = {
     "mandatory_e0_expected_verdicts_detected_fraction",
     "unexpected_invalid_writes_or_duplicate_effects",
@@ -290,6 +292,26 @@ def assess(request, evidence, profile):
                     flow + "_offered_schedule",
                     schedule >= budgets["achieved_offered_schedule_fraction"],
                 )
+        if (
+            request.get("adapter_options", {}).get("worker_completion_tracking")
+            and "worker_processing" not in evidence
+        ):
+            raise ValueError("Required worker processing evidence absent")
+        if "worker_processing" in evidence:
+            processing_checks, processing_metrics = assess_processing(
+                evidence["worker_processing"],
+                records,
+                request["request_sha256"],
+                measurement_end_s=duration + window["drain_s"],
+            )
+            for name, passed in processing_checks.items():
+                if name == "worker_processing_successful":
+                    # Describe processing errors without silently replacing the
+                    # existing 99% client-completion budget with a zero-error SLA.
+                    metrics["worker_processing_all_successful"] = passed
+                else:
+                    check(name, passed)
+            metrics["worker_processing"] = processing_metrics
         if case["family"] == "isolation":
             processing = []
             for row in records:

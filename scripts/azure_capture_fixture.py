@@ -18,6 +18,7 @@ SCRIPTS = (
     "azure_capture_worker.py",
     "azure_capture_semantics.py",
     "e1_processing.py",
+    "e1_completion.py",
     "interoperability.py",
     "e2_native_fixture.py",
 )
@@ -121,6 +122,9 @@ def documents(request, images):
                     {"name": "cases", "emptyDir": {}},
                 ]
                 if role == "worker":
+                    container["env"].append(
+                        {"name": "E1_CAPTURE_ID", "value": request["request_sha256"]}
+                    )
                     container["resources"] = copy.deepcopy(WORKER_RESOURCES)
                     container.update(
                         ports=[{"containerPort": 8080}],

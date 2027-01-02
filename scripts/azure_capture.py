@@ -25,6 +25,7 @@ from control import build_command, send
 from d3_pilot import configuration, preflight
 from d3_pilot_resources import sample_binding
 from e0_capture import Cluster, validate_fence
+from e1_completion import ProcessingTracker, query_worker_snapshots, wait_for_worker_drain
 from e1_rehearsal import context_jobs
 from e2_native import read_native, selected_cases
 from eirvah_contracts.envelope import NATSEnvelope
@@ -373,7 +374,8 @@ async def measure(request, fixture, output, stack):
     else:
         raise TimeoutError("Native fixture initialization not acknowledged")
     template = NATSEnvelope.model_validate_json(context_jobs(1, 1)[0][2])
-    nc = await nats.connect(f"nats://127.0.0.1:{nc_port}")
+    inbox = "_INBOX.eirvah." + request["request_sha256"]
+    nc = await nats.connect(f"nats://127.0.0.1:{nc_port}", inbox_prefix=inbox)
     ua = UaClient(f"opc.tcp://127.0.0.1:{ua_port}/eirvah/simulator")
     await ua.connect()
     index = await ua.get_namespace_index("https://eirvah.uniza/zilina/factory1")
@@ -402,6 +404,39 @@ async def measure(request, fixture, output, stack):
     locks = {p: asyncio.Lock() for p in profile["protocols"]}
     native_lock = asyncio.Lock()
     processing_counter = 0
+
+    tracker = ProcessingTracker(request["request_sha256"], output / "worker-completions.jsonl")
+    observer = await nats.connect(f"nats://127.0.0.1:{nc_port}", error_cb=tracker.collection_error)
+    try:
+        observer_sub = await observer.subscribe(inbox + ".>", cb=tracker.receive)
+        await observer.flush()
+    except BaseException:
+        await observer.close()
+        tracker.close()
+        raise
+
+    last_worker_snapshot = {"expected_workers": [], "workers": [], "errors": ["not_probed"]}
+
+    async def worker_snapshot(timeout):
+        nonlocal last_worker_snapshot
+        started = time.monotonic()
+        pods = json.loads(
+            await asyncio.to_thread(
+                fixture.clusters["cloud"].run,
+                "get",
+                "pods",
+                "-l",
+                "app.kubernetes.io/name=worker",
+                "-o",
+                "json",
+                timeout=max(0.05, timeout / 2),
+            )
+        )["items"]
+        names = [p["metadata"]["name"] for p in pods if not p["metadata"].get("deletionTimestamp")]
+        last_worker_snapshot = await query_worker_snapshots(
+            nc, request["request_sha256"], names, max(0.01, timeout - (time.monotonic() - started))
+        )
+        return last_worker_snapshot
 
     async def window(duration, warmup):
         nonlocal processing_counter
@@ -433,6 +468,7 @@ async def measure(request, fixture, output, stack):
                     else:
                         payload = template.payload
                     message = NATSEnvelope(correlation_id=row["id"], payload=payload)
+                    tracker.register(row, "warmup" if warmup else "measurement", started)
                     reply = await nc.request(
                         "e1.data", message.model_dump_json().encode(), timeout=20
                     )
@@ -444,12 +480,14 @@ async def measure(request, fixture, output, stack):
                         semantics[parsed.payload["protocol"]] = parsed.payload
                     row["completed_s"] = now()
                     row["status"] = "completed"
+                    tracker.mark_client_reply(row)
                 else:
                     command = build_command(
                         "temperature", "set", 22.0 if warmup else 26.0
                     ).model_copy(update={"correlation_id": row["id"]})
                     if request["case"]["family"] == "isolation":
                         row["processing_request_s"] = now()
+                        tracker.register(row, "warmup" if warmup else "measurement", started)
                         reply = await nc.request(
                             "e1.command",
                             NATSEnvelope(
@@ -461,6 +499,7 @@ async def measure(request, fixture, output, stack):
                         )
                         parsed = NATSEnvelope.model_validate_json(reply.data)
                         row["processing_reply_s"] = now()
+                        tracker.mark_client_reply(row)
                         if (
                             parsed.correlation_id != row["id"]
                             or parsed.status != "ok"
@@ -522,6 +561,7 @@ async def measure(request, fixture, output, stack):
                     "completed_s": None,
                     "status": "not_submitted",
                     "native_effect_count": 0,
+                    "processing_expected": False,
                 }
                 rows.append(row)
                 admitted_at = now()
@@ -626,7 +666,19 @@ async def measure(request, fixture, output, stack):
             remaining = max(0, started + duration + request["drain_s"] - time.monotonic())
             if pending:
                 await asyncio.wait(tuple(pending), timeout=remaining)
-            # Include final observation collection in the actual drain window; never hide an overrun.
+            if not warmup:
+                drain_report = await wait_for_worker_drain(
+                    tracker, worker_snapshot, deadline=started + duration + request["drain_s"]
+                )
+                if observer_sub.pending_msgs:
+                    tracker.errors["observer_pending_at_cutoff"] += 1
+                await observer_sub.unsubscribe()
+                observed_until = time.monotonic()
+                # Evidence construction/serialization is post-observation work. Retain the
+                # actual queue-observation boundary, including any probe/unsubscribe overrun.
+                evidence["worker_processing"] = tracker.evidence(drain_report["last_snapshot"])
+                evidence["worker_processing"]["drain"] = drain_report
+                return rows, max(0, observed_until - started - duration)
             return rows, max(0, time.monotonic() - started - duration)
         finally:
             for helper in helpers:
@@ -639,6 +691,7 @@ async def measure(request, fixture, output, stack):
     try:
         warm_rows, _ = await window(request["warmup_s"], True)
         write(output / "warmup.json", warm_rows)
+        evidence["processing_warmup_boundary"] = await worker_snapshot(3.0)
         pods = json.loads(
             edge.run(
                 "get",
@@ -696,6 +749,20 @@ async def measure(request, fixture, output, stack):
             evidence["hpa"] = hpa_ready_events(request, evidence["hpa_raw"])
         return evidence
     finally:
+        await observer.close()
+        tracker.close()
+        write(
+            output / "worker-processing-close.json",
+            {
+                "capture_id": request["request_sha256"],
+                "processing_evidence_constructed": "worker_processing" in evidence,
+                "processing_registered": len(tracker.entries),
+                "processing_observed": len(tracker.completions),
+                "collection_errors": dict(tracker.errors),
+                "cohorts": tracker.cohort_summary(),
+                "last_worker_snapshot": last_worker_snapshot,
+            },
+        )
         await nc.close()
         await ua.disconnect()
 

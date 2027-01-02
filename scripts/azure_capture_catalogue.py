@@ -41,6 +41,7 @@ def registration(output, *, refresh_pending=False, evidence_review=None):
             "azure_campaign_checks.py",
             "azure_campaign_analysis.py",
             "e1_processing.py",
+            "e1_completion.py",
             "e1_rehearsal.py",
             "e0_capture.py",
             "campaign_e0.py",
